@@ -579,6 +579,7 @@ class Game {
   }
 
   endTurn() {
+    if (this.state !== 'play') return;      // trava de estado: fim de jogada só é processado uma vez
     this.clearHitPegs();
     if (this.fever) { this.finishLevel(); return; }
     if (this.ballsLeft <= 0) {
@@ -589,6 +590,7 @@ class Game {
   }
 
   finishLevel() {
+    if (this.state === 'win') return;       // idempotente: o bônus de fase é pago uma vez só
     const bonus = this.ballsLeft * 5000;
     if (bonus) this.score += bonus;
     this.bonus = bonus;
@@ -599,6 +601,8 @@ class Game {
   }
 
   saveBest() {
+    // relê o valor salvo antes de decidir: outra aba pode ter gravado um recorde maior
+    try { this.best = Math.max(this.best, +localStorage.getItem('templo-best') || 0); } catch (e) { /* sem storage */ }
     if (this.score > this.best) {
       this.best = this.score;
       try { localStorage.setItem('templo-best', String(this.best)); } catch (e) { /* ignora */ }
