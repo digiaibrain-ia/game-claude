@@ -1,0 +1,9 @@
+{
+  "name": "templo-dourado",
+  "private": true,
+  "description": "Jogo HTML5 mobile: pinos + pinball, tema egípcio",
+  "scripts": {
+    "test": "node tests/run.js",
+    "build": "node tools/build-single.js"
+  }
+}

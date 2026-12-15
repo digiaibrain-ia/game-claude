@@ -1241,7 +1241,8 @@ const canvas = document.getElementById('c');
 const audio = new AudioSynth();
 const game = new Game(audio);
 const view = new Renderer25D(canvas, game);
-window.__game = game;           // gancho para testes automatizados
+window.__game = game;           // ganchos para testes automatizados (tests/)
+window.__view = view;
 
 const pointers = new Map();     // pointerId -> { mode: 'aim' | 'flip', side: 'L' | 'R' }
 
@@ -1301,7 +1302,7 @@ addEventListener('keyup', e => {
 let last = performance.now();
 function frame(now) {
   const dt = (now - last) / 1000; last = now;
-  game.update(dt);
+  if (!window.__pauseLoop) game.update(dt);   // nos testes o tempo é avançado à mão (determinístico)
   view.render();
   requestAnimationFrame(frame);
 }
