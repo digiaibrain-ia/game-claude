@@ -1,0 +1,68 @@
+# Auditoria dos 5 fundamentos (Mano Deyvin) — Fase A
+
+Data: 2026-12-15. Ordem aplicada: 5 → 3 → 1 → 2 (o 4, separação de responsabilidades, fica para a Fase C).
+Comando de teste: `npm test` (ou `node tests/run.js`; filtro: `node tests/run.js corrida`).
+
+## Resumo
+
+| Fundamento | Resultado | Provado por teste? |
+|---|---|---|
+| 5. Testes de integração | 34 testes de fluxo contra o jogo real (Chromium), semente fixa, trava de rede | Sim |
+| 3. Nunca confie no cliente | Jogo 100% offline → risco aceito. Nenhuma chave/token. Relatório em `docs/AUDITORIA_CLIENTE.md` | Trava de rede: sim. Resto: análise |
+| 1. Race condition | 10 testes "mesmo quadro". **3 falhas reais encontradas e corrigidas** | Sim |
+| 2. Idempotência | 16 testes (8 concessões × 2 em sequência / 2 ao mesmo tempo) | Sim |
+
+Total: **60 testes passando, 0 falhando, 7 pendentes** (recursos da Fase B que ainda não existem).
+
+## 1. Race condition: cada "ler, decidir, gravar"
+
+"Mesmo quadro" = dois eventos processados no mesmo trecho síncrono, antes do próximo `update()`.
+
+| Ponto | Lê → decide → grava | Se dois eventos chegam no mesmo quadro | Proteção | Teste |
+|---|---|---|---|---|
+| Disparo (`fire`) | estado `aim` e bolas > 0 → cria bola → estado `play` | O segundo encontra `play` e é ignorado: uma bola só | Estado único (já existia) | 2 testes (API e 2 dedos reais) |
+| Toque em menu/vitória/derrota (`tap`) | estado + tempo no estado → carrega fase | O segundo encontra `aim` com tempo 0 e é ignorado | Estado único (já existia) | 2 testes |
+| Fim de jogada (`endTurn`) | bolas = 0 → vitória/derrota/mira | **Antes: o bônus de fase era pago 2× e a derrota tocava 2×.** Agora o segundo é ignorado | **Corrigido:** só roda com estado `play` | 2 testes |
+| Bônus de fase (`finishLevel`) | estado → soma bônus → `win` | Agora paga uma vez | **Corrigido:** retorna se já está em `win` | idempotência |
+| Palhetas (2 dedos) | conta ponteiros por lado | Cada lado é independente; soltar um dedo não solta o outro | Contagem por `pointerId` (já existia) | 1 teste |
+| Toque no pino (`registerHit`) | `peg.hit` → pontos → marca | Duas bolas no mesmo pino: pontua uma vez | Flag `hit` (já existia) | 1 teste |
+| Início da Extreme Fever | laranjas restantes = 0 e sem fever → inicia | Duas bolas no último laranja: inicia uma vez | Flag `fever` (já existia) | 1 teste |
+| Recorde (`saveBest`) | recorde em memória → compara → grava no storage | **Antes: uma aba com recorde menor sobrescrevia o maior de outra aba.** Agora relê o storage antes de comparar | **Corrigido** | 1 teste (duas abas) |
+| Balde / caldeirão (mesma bola) | bola viva → prêmio → bola morta | O segundo encontra a bola morta | Flag `dead` (já existia) | idempotência |
+
+Observação: desabilitar botão seria só conforto. Toda proteção acima está na lógica (`PeggleBoard.js`).
+
+## 2. Idempotência: tudo que concede algo
+
+| Concessão | Chave de "já processado" | 2× seguidas | 2× ao mesmo tempo |
+|---|---|---|---|
+| Bônus de fim de fase | estado `win` | ✓ | ✓ |
+| Pontos de um pino | `peg.hit` | ✓ | ✓ |
+| Multibola do pino verde | `peg.hit` | ✓ | ✓ |
+| Bola grátis do balde | `ball.dead` | ✓ | ✓ |
+| Prêmio do caldeirão da Fever | `ball.dead` | ✓ | ✓ |
+| Sol do topo (rollover) | `rollover.lit` | ✓ | ✓ |
+| "Próxima fase" na vitória | estado + tempo no estado | ✓ | ✓ |
+| Salvar recorde | máximo (naturalmente idempotente) | ✓ | ✓ |
+
+Valores e regras de premiação **não** foram alterados.
+
+**Regra para a Fase B (baús, recompensa diária, moedas):** cada concessão persistida terá um **ID de ação**
+(ex.: `bau:fase-3:primeira-vitoria`, `diaria:2026-12-15`) gravado no `localStorage` junto com o efeito,
+na mesma escrita. Antes de conceder, verifica se o ID já existe. Nenhum dado pessoal é usado como chave.
+Os testes pendentes já estão escritos como `test.todo`.
+
+## O que foi provado por teste × o que depende de aparelho real
+
+| Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |
+|---|---|
+| Fluxos de abrir, iniciar, atirar, vencer, perder, pontuação, recompensas, recorde | Sensação do toque (tamanho das áreas, atraso) |
+| As 5 fases são vencíveis pelo robô e não travam em 60 jogadas aleatórias | Desempenho (60 fps) em celular médio |
+| Toques simultâneos (eventos de ponteiro reais) e duas abas | Multitoque físico de verdade, gestos do sistema |
+| `localStorage` bloqueado não quebra o jogo | Modo anônimo / armazenamento cheio em navegadores móveis |
+| Arquivo único em dia com os módulos e jogável | Som e vibração |
+
+## Ganchos de teste adicionados ao jogo
+- `window.__game` e `window.__view` (já existia o primeiro).
+- `window.__pauseLoop`: quando verdadeiro, o laço não avança o jogo (o teste avança o tempo).
+  Em jogo normal é `undefined`: nenhum efeito.
