@@ -58,6 +58,7 @@ class Game {
     this.launcher = { x: 270, y: 92 };
     this.time = 0; this.simT = 0; this.stateT = 0;
     this.shakeT = 0; this.hitstopT = 0;
+    this.devOpen = false; this.devInfiniteBalls = false;   // painel DEV: não entra em loadLevel, sobrevive à troca de fase
     this.loadLevel(0, 'menu');
   }
 
@@ -122,6 +123,18 @@ class Game {
     else if (this.state === 'lose') this.loadLevel(this.levelIdx, 'aim');
   }
 
+  /* ---------- DEV: atalhos de depuração (botão na tela); não afetam moedas/estrelas reais além do pedido ---------- */
+  devGoToLevel(i) {
+    const idx = ((i % LevelData.count) + LevelData.count) % LevelData.count;
+    this.loadLevel(idx, 'aim');
+  }
+  devWinLevel() {
+    if (this.state === 'menu') this.loadLevel(0, 'aim');
+    if (this.state !== 'win') this.finishLevel();
+  }
+  devAddCoins(n) { this.coins += n; this.saveProgress(); }
+  devToggleInfiniteBalls() { this.devInfiniteBalls = !this.devInfiniteBalls; }
+
   setAim(x, y) {
     let a = Math.atan2(y - this.launcher.y, x - this.launcher.x);
     if (a < 0.17) a = x > this.launcher.x ? 0.17 : Math.PI - 0.17;
@@ -130,8 +143,9 @@ class Game {
   }
 
   fire() {
-    if (this.state !== 'aim' || (this.ballsLeft <= 0 && !this.freeShotPending)) return;
-    if (this.freeShotPending) this.freeShotPending = false; else this.ballsLeft--;
+    if (this.state !== 'aim' || (this.ballsLeft <= 0 && !this.freeShotPending && !this.devInfiniteBalls)) return;
+    if (this.freeShotPending) this.freeShotPending = false;
+    else if (!this.devInfiniteBalls) this.ballsLeft--;   // DEV: bolas infinitas
     this.shotHits = 0; this.noHitT = 0;
     this.saverT = SAVER_T; this.saverUsed = false;       // marco B2: salva-bola novo a cada disparo
     this.powerX2 = false;                                // marco B3: poder novo (ou nenhum) a cada disparo

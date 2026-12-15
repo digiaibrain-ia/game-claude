@@ -8,6 +8,8 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
   independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo.
 - Teclado: ←/→ ou A/D = palhetas, Espaço = atirar.
 - O HUD mostra a fase atual ("Fase N/8"), além de bolas, pontos, laranjas e moedas.
+- Botão **DEV** (canto superior direito, abaixo do contador de laranjas): abre um painel de atalhos para
+  testar sem precisar jogar — fase anterior/próxima, vencer a fase na hora, +1000 moedas e bolas infinitas.
 
 ## Desenvolver
 | Comando | O que faz |
@@ -23,8 +25,9 @@ Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballEl
 Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
 uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas), `b3` (vasos com
 poderes), `b4` (moedas, estrelas, baús, diária, roleta), `feedback` (correções pedidas pelo usuário: anti-
-ressonância do magneto, faixa central de palhetas, palhetas laterais verticais, mira automática do canhão).
-`bot.js` é o robô que joga dentro da página.
+ressonância do magneto, faixa central de palhetas, palhetas laterais verticais, mira automática do canhão),
+`dev` (painel DEV: trocar de fase, vencer na hora, moedas, bolas infinitas). `bot.js` é o robô que joga
+dentro da página.
 
 ## Elementos da mesa
 - **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.

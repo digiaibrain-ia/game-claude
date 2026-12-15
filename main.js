@@ -20,10 +20,25 @@ function recountFlip() {
   game.ptrL = l; game.ptrR = r;
 }
 
+function handleDevTap(clientX, clientY) {
+  const raw = view.toRaw(clientX, clientY);
+  const action = view.devHitTest(raw[0], raw[1]);
+  if (action == null) return false;
+  if (action === 'toggle') game.devOpen = true;
+  else if (action === 'close' || action === 'outside') game.devOpen = false;
+  else if (action === 'prev') game.devGoToLevel(game.levelIdx - 1);
+  else if (action === 'next') game.devGoToLevel(game.levelIdx + 1);
+  else if (action === 'win') { game.devWinLevel(); game.devOpen = false; }
+  else if (action === 'coins') game.devAddCoins(1000);
+  else if (action === 'infinite') game.devToggleInfiniteBalls();
+  return true;
+}
+
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   audio.resume();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
+  if (handleDevTap(e.clientX, e.clientY)) return;      // botão/painel DEV: nunca mira nem aciona palheta
   const p = view.toLogical(e.clientX, e.clientY);
   if (game.state !== 'aim' && game.state !== 'play') { game.tap(); return; }
   if (game.state === 'aim') {

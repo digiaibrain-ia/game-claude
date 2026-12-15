@@ -52,6 +52,11 @@ class Renderer25D {
     const sx = (clientX - r.left - this.ox) / this.k, sy = (clientY - r.top - this.oy) / this.k;
     return [270 + (sx - 270) / this.s(sy), sy];
   }
+  /* tela -> espaço "achatado" da mesa (sem a distorção trapezoidal): usado pela UI (HUD, telas, DEV) */
+  toRaw(clientX, clientY) {
+    const r = this.cv.getBoundingClientRect();
+    return [(clientX - r.left - this.ox) / this.k, (clientY - r.top - this.oy) / this.k];
+  }
   poly(c, pts) { c.beginPath(); pts.forEach((p, i) => { const q = this.P(p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); }
 
   /* ---------- sprites pré-renderizados (pinos e bola) ---------- */
@@ -190,6 +195,7 @@ class Renderer25D {
     this.drawEffects(c, g);
     this.drawHUD(c, g);
     this.drawOverlay(c, g);
+    this.drawDevUI(c, g);
   }
 
   circ(c, x, y, r) { const p = this.P(x, y); c.arc(p[0], p[1], r * this.s(y), 0, TAU); }
@@ -689,6 +695,48 @@ class Renderer25D {
     this.cartouche(c, faseX, 60, faseW, 22);
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 13px Georgia, serif'; c.fillStyle = '#d9c08a';
     c.fillText('Fase ' + (g.levelIdx + 1) + '/' + LevelData.count, TABLE.W / 2, 71);
+    c.textBaseline = 'alphabetic';
+  }
+
+  /* ---------- DEV: botão e painel de atalhos (avançar fase sem jogar, moedas, bolas infinitas) ---------- */
+  devToggleRect() { return { x: TABLE.W - 70, y: 60, w: 64, h: 22 }; }
+  devPanelLayout() {
+    const g = this.game, bx = 60, bw = TABLE.W - 120, bh = 46, gap = 10, y0 = 220;
+    const items = [
+      { action: 'prev', label: '◀ Fase anterior' },
+      { action: 'next', label: 'Próxima fase ▶' },
+      { action: 'win', label: 'Vencer fase agora' },
+      { action: 'coins', label: '+1000 moedas' },
+      { action: 'infinite', label: 'Bolas infinitas: ' + (g.devInfiniteBalls ? 'ON' : 'OFF') },
+      { action: 'close', label: 'Fechar' }
+    ];
+    return items.map((it, i) => ({ ...it, x: bx, y: y0 + i * (bh + gap), w: bw, h: bh }));
+  }
+  /* (x,y) em espaço "achatado" (this.toRaw); devolve a ação do botão tocado, 'outside' (fecha sem agir) ou null */
+  devHitTest(x, y) {
+    const g = this.game;
+    if (!g.devOpen) {
+      const r = this.devToggleRect();
+      return (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ? 'toggle' : null;
+    }
+    for (const b of this.devPanelLayout()) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.action;
+    return 'outside';
+  }
+  drawDevUI(c, g) {
+    const r = this.devToggleRect();
+    this.rr(c, r.x, r.y, r.w, r.h, 8); c.fillStyle = g.devOpen ? '#ffd86b' : 'rgba(40,24,6,0.85)'; c.fill();
+    c.strokeStyle = '#c99a2e'; c.lineWidth = 2; this.rr(c, r.x, r.y, r.w, r.h, 8); c.stroke();
+    c.fillStyle = g.devOpen ? '#2a1800' : '#d9c08a'; c.font = 'bold 13px Georgia, serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DEV', r.x + r.w / 2, r.y + r.h / 2 + 1);
+    c.textBaseline = 'alphabetic';
+    if (!g.devOpen) return;
+    c.fillStyle = 'rgba(12,7,2,0.85)'; c.fillRect(0, 0, TABLE.W, TABLE.H);
+    for (const b of this.devPanelLayout()) {
+      this.rr(c, b.x, b.y, b.w, b.h, 10); c.fillStyle = 'rgba(40,24,6,0.95)'; c.fill();
+      c.strokeStyle = '#c99a2e'; c.lineWidth = 2; this.rr(c, b.x, b.y, b.w, b.h, 10); c.stroke();
+      c.fillStyle = '#ffe9a0'; c.font = 'bold 16px Georgia, serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+    }
     c.textBaseline = 'alphabetic';
   }
 
