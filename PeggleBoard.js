@@ -30,7 +30,7 @@ class Game {
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
     this.slings = [new Sling(-1), new Sling(1)];
-    this.guides = [new Guide(-1), new Guide(1)];
+    this.guides = [];                       // palhetas isoladas: sem guias ligando à parede
     this.kickers = [new Kicker(40, 300, 280, -560)];
     this.ramp = new Ramp();
     this.rollovers = [215, 270, 325].map(x => ({ x, y: 76, lit: false, flash: 0, resetT: 0 }));
