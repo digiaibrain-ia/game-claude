@@ -1,7 +1,8 @@
 'use strict';
 /* Renderer25D.js — desenho com profundidade 2.5D. A física é 2D; aqui aplicamos:
    - projeção trapezoidal (topo 86% da largura, base 100%) simulando mesa inclinada;
-   - sombras projetadas (+6px X, +10px Y); rampa eleva a bola (escala 1,12x e sombra mais longe);
+   - sombras projetadas (+6px X, +10px Y); a altura z (rampa, voo do canhão) afasta a sombra e aumenta a bola;
+   - rampas desenhadas como aqueduto dourado sobre colunas, com canal de lápis-lazúli;
    - gradientes radiais, brilho especular e glow nos itens ativados. */
 
 const TAU = Math.PI * 2;
@@ -158,17 +159,33 @@ class Renderer25D {
     this.drawPegs(c, g);
     this.drawFlippers(c, g);
     this.drawBottom(c, g);
-    this.drawBalls(c, g, 0);
-    this.drawRamp(c, g);
-    this.drawBalls(c, g, 1);
+    this.drawBalls(c, g, false);          // bolas na mesa passam por baixo da rampa
+    this.drawTracks(c, g);
+    this.drawBalls(c, g, true);           // bolas na rampa ou voando
     this.drawEffects(c, g);
     this.drawHUD(c, g);
     this.drawOverlay(c, g);
   }
 
   circ(c, x, y, r) { const p = this.P(x, y); c.arc(p[0], p[1], r * this.s(y), 0, TAU); }
+  /* retângulo de cantos redondos (sem depender de ctx.roundRect, que celulares antigos não têm) */
+  rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  glowAt(c, x, y, size, alpha) {
+    if (alpha <= 0) return;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, alpha);
+    c.drawImage(this.sp.glow, x - size / 2, y - size / 2, size, size);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  /* Altura z (px) -> deslocamento da sombra, escala e opacidade da sombra (efeito limitado a 120 px) */
+  elev(z) {
+    const q = Math.min(Math.max(z || 0, 0), 120);
+    return { dx: 6 + q / 3, dy: 10 + q * 0.58, k: 1 + q / 200, a: Math.max(0.2, 0.3 * (1 - q / 240)) };
+  }
 
-  /* bumpers, slingshots, kickers, rollovers, girador */
+  /* bumpers, slingshots, kickers, rollovers e os elementos do marco B1 que ficam no nível da mesa */
   drawTable(c, g) {
     // sombras
     c.fillStyle = 'rgba(0,0,0,0.28)';
@@ -210,14 +227,138 @@ class Renderer25D {
       c.beginPath(); c.arc(p[0], p[1], rr, 0, TAU); c.fill(); c.stroke();
       if (r.lit || r.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = r.lit ? 0.8 : r.flash; c.drawImage(this.sp.glow, p[0] - rr * 3, p[1] - rr * 3, rr * 6, rr * 6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     }
-    // girador (cata-vento)
-    const sp = g.spinner, p = this.P(sp.x, sp.y), k = this.s(sp.y);
-    c.save(); c.translate(p[0], p[1]); c.scale(k, k * 0.55);
-    c.rotate(sp.angle); c.lineCap = 'round';
-    c.strokeStyle = '#4a2f00'; c.lineWidth = 11; c.beginPath(); c.moveTo(-26, 0); c.lineTo(26, 0); c.stroke();
-    c.strokeStyle = '#e6b43c'; c.lineWidth = 7; c.stroke();
+    for (const sp of g.spinners) this.drawSpinner(c, sp);
+    for (const r of g.rubbers) this.drawRubber(c, r);
+    for (const pt of g.portals) this.drawPortal(c, g, pt);
+    for (const m of g.magnets) this.drawMagnet(c, g, m);
+    for (const bk of g.dropBanks) this.drawDropBank(c, bk);
+    for (const cn of g.cannons) this.drawCannon(c, g, cn);
+  }
+
+  /* Spinner: placa dourada num eixo atravessando a pista; a largura aparente muda com o giro */
+  drawSpinner(c, sp) {
+    const a = this.P(sp.a[0], sp.a[1]), b = this.P(sp.b[0], sp.b[1]);
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const cs = Math.cos(sp.angle), w = 1 + 6 * Math.abs(cs);
+    const p0 = [a[0] + dx * 0.12, a[1] + dy * 0.12], p1 = [a[0] + dx * 0.88, a[1] + dy * 0.88];
+    c.lineCap = 'round'; c.strokeStyle = '#4a2f00'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.beginPath();
+    c.moveTo(p0[0] + nx * w, p0[1] + ny * w); c.lineTo(p1[0] + nx * w, p1[1] + ny * w);
+    c.lineTo(p1[0] - nx * w, p1[1] - ny * w); c.lineTo(p0[0] - nx * w, p0[1] - ny * w); c.closePath();
+    c.fillStyle = cs > 0 ? '#f1c453' : '#8a5f12'; c.fill();
+    c.strokeStyle = '#4a2f00'; c.lineWidth = 1.5; c.stroke();
+    for (const q of [a, b]) { c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(q[0], q[1], 4, 0, TAU); c.fill(); }
+  }
+
+  /* Borracha: faixa preta entre dois postes dourados; pisca ao rebater */
+  drawRubber(c, r) {
+    const a = this.P(r.a[0], r.a[1]), b = this.P(r.b[0], r.b[1]), k = this.s((r.a[1] + r.b[1]) / 2);
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 10 * k;
+    c.beginPath(); c.moveTo(a[0] + 5, a[1] + 8); c.lineTo(b[0] + 5, b[1] + 8); c.stroke();
+    c.strokeStyle = r.flash > 0 ? '#fffbe0' : '#1a120a'; c.lineWidth = 9 * k;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(a[0], a[1] - 2.5 * k); c.lineTo(b[0], b[1] - 2.5 * k); c.stroke();
+    for (const q of [a, b]) {
+      c.fillStyle = '#d9a62f'; c.beginPath(); c.arc(q[0], q[1], 6 * k, 0, TAU); c.fill();
+      c.strokeStyle = '#4a2f00'; c.lineWidth = 2; c.stroke();
+    }
+  }
+
+  /* Portal: poço de lápis-lazúli com ondas (entrada) e anel com seta (saída) */
+  drawPortal(c, g, pt) {
+    const A = this.P(pt.a.x, pt.a.y), r = pt.a.r * this.s(pt.a.y);
+    const gr = c.createRadialGradient(A[0], A[1], 1, A[0], A[1], r + 3);
+    gr.addColorStop(0, '#050d1f'); gr.addColorStop(0.62, '#1f4fa8'); gr.addColorStop(1, '#9fe8ff');
+    c.fillStyle = gr; c.beginPath(); c.arc(A[0], A[1], r + 3, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.strokeStyle = 'rgba(159,232,255,0.75)'; c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const a0 = g.time * 2.2 + i * Math.PI;
+      c.beginPath(); c.arc(A[0], A[1], r * (0.42 + 0.26 * i), a0, a0 + 2.1); c.stroke();
+    }
+    const B = this.P(pt.b.x, pt.b.y), rb = 11 * this.s(pt.b.y);
+    c.fillStyle = 'rgba(31,79,168,0.35)'; c.beginPath(); c.arc(B[0], B[1], rb, 0, TAU); c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.save(); c.translate(B[0], B[1]); c.rotate(pt.b.angle);
+    c.fillStyle = '#9fe8ff'; c.beginPath(); c.moveTo(rb + 8, 0); c.lineTo(rb, -5); c.lineTo(rb, 5); c.closePath(); c.fill();
     c.restore();
-    c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(p[0], p[1], 4 * k, 0, TAU); c.fill();
+    if (pt.flash > 0) { this.glowAt(c, A[0], A[1], r * 5, pt.flash); this.glowAt(c, B[0], B[1], rb * 5, pt.flash); }
+  }
+
+  /* Magneto "Olho de Hórus": disco de faiança turquesa; o campo pontilhado gira só quando está pronto */
+  drawMagnet(c, g, m) {
+    const p = this.P(m.x, m.y), k = this.s(m.y), ready = m.cool <= 0 && !m.busy;
+    if (ready) {
+      c.strokeStyle = 'rgba(56,182,168,' + (0.22 + 0.12 * Math.sin(g.time * 3)) + ')';
+      c.lineWidth = 2; c.setLineDash([4, 6]); c.lineDashOffset = -g.time * 14;
+      c.beginPath(); c.arc(p[0], p[1], m.R * k, 0, TAU); c.stroke();
+      c.setLineDash([]); c.lineDashOffset = 0;
+    }
+    c.save(); c.translate(p[0], p[1]); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.arc(5, 8, 16, 0, TAU); c.fill();
+    c.globalAlpha = ready ? 1 : 0.6;
+    const gr = c.createRadialGradient(-5, -6, 2, 0, 0, 16);
+    gr.addColorStop(0, '#7fe0d0'); gr.addColorStop(0.55, '#1f8a8c'); gr.addColorStop(1, '#0b3d4a');
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 15, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.fillStyle = '#fff3d6'; c.beginPath();                                   // olho (amêndoa)
+    c.moveTo(-10, 0); c.quadraticCurveTo(0, -8, 10, 0); c.quadraticCurveTo(0, 6, -10, 0); c.fill();
+    c.strokeStyle = '#1a1206'; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = '#1f4fa8'; c.beginPath(); c.arc(0, -0.6, 3.4, 0, TAU); c.fill();
+    c.fillStyle = '#0b1530'; c.beginPath(); c.arc(0, -0.6, 1.5, 0, TAU); c.fill();
+    c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-11, -6); c.quadraticCurveTo(0, -13, 11, -6); c.stroke();   // sobrancelha
+    c.beginPath(); c.moveTo(-3, 4); c.lineTo(-4.5, 11); c.stroke();                      // lágrima
+    c.beginPath(); c.moveTo(4, 3.5); c.quadraticCurveTo(10, 9, 4.5, 12); c.stroke();     // espiral
+    c.restore();
+    if (m.glow > 0) this.glowAt(c, p[0], p[1], 70 * k, m.glow);
+  }
+
+  /* Banco de alvos: tabuletas de cornalina em pé; caídas viram uma fenda escura */
+  drawDropBank(c, bk) {
+    for (const t of bk.targets) {
+      const a = this.P(t.x - t.w / 2, t.y), b = this.P(t.x + t.w / 2, t.y), k = this.s(t.y), w = b[0] - a[0];
+      if (t.up) {
+        const h = 10 * k;
+        c.fillStyle = 'rgba(0,0,0,0.28)'; this.rr(c, a[0] + 4, a[1] - h / 2 + 6, w, h, 3); c.fill();
+        const gr = c.createLinearGradient(0, a[1] - h / 2, 0, a[1] + h / 2);
+        gr.addColorStop(0, '#ff9a6c'); gr.addColorStop(1, '#a3260f');
+        c.fillStyle = gr; this.rr(c, a[0], a[1] - h / 2, w, h, 3); c.fill();
+        c.strokeStyle = t.flash > 0 ? '#fffbe0' : '#c99a2e'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(a[0] + 4, a[1] - h / 2 + 2, w - 8, 1.6);
+      } else {
+        c.fillStyle = '#3a2606'; c.fillRect(a[0] + 1, a[1] - 1.5, w - 2, 3);
+        if (t.flash > 0) this.glowAt(c, (a[0] + b[0]) / 2, a[1], 40, t.flash);
+      }
+    }
+  }
+
+  /* Canhão lateral: cano de basalto apontado para o pouso; lâmpada de cornalina acesa = carregado */
+  drawCannon(c, g, cn) {
+    const p = this.P(cn.x, cn.y), k = this.s(cn.y);
+    if (cn.lit) {                                   // seta na pista avisando que o canhão pega a bola
+      const z = cn.zone, m = this.P((z[0] + z[1]) / 2, (z[2] + z[3]) / 2);
+      c.strokeStyle = 'rgba(255,106,61,' + (0.45 + 0.35 * Math.sin(g.time * 5)) + ')'; c.lineWidth = 3.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(m[0] - 8, m[1] - 5); c.lineTo(m[0], m[1] + 3); c.lineTo(m[0] + 8, m[1] - 5); c.stroke();
+    }
+    c.save(); c.translate(p[0], p[1]); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(6, 10, 16, 0, TAU); c.fill();
+    c.save(); c.rotate(cn.aimAngle);
+    c.fillStyle = '#2b1d12'; this.rr(c, 0, -7, 30, 14, 4); c.fill();
+    c.fillStyle = '#c99a2e'; c.fillRect(22, -7, 4, 14);
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(3, -5, 24, 2.5);
+    c.restore();
+    const gr = c.createRadialGradient(-4, -5, 2, 0, 0, 15);
+    gr.addColorStop(0, '#6a5444'); gr.addColorStop(1, '#1e140c');
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.fillStyle = cn.lit ? '#ff6a3d' : '#3a2606'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill();
+    c.restore();
+    if (cn.lit) this.glowAt(c, p[0], p[1], 46 * k, 0.35 + 0.2 * Math.sin(g.time * 4));
+    if (cn.glow > 0) this.glowAt(c, p[0], p[1], 90 * k, cn.glow);
   }
 
   drawLauncher(c, g) {
@@ -263,6 +404,12 @@ class Renderer25D {
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.2 * Math.sin(g.time * 6);
         c.drawImage(this.sp.glow, q[0] - r * 2, q[1] - r * 2, r * 4, r * 4);
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      }
+      if (p.spin) {                                           // pino que gira: listras em cruz girando
+        c.save(); c.translate(q[0], q[1]); c.rotate(p.rot);
+        c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 2; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-r * 0.55, 0); c.lineTo(r * 0.55, 0); c.moveTo(0, -r * 0.55); c.lineTo(0, r * 0.55); c.stroke();
+        c.restore();
       }
     }
   }
@@ -321,39 +468,80 @@ class Renderer25D {
     }
   }
 
-  drawBalls(c, g, z) {
+  /* up=false: bolas na mesa (antes da rampa); up=true: bolas na rampa ou voando (por cima de tudo).
+     A altura aparece na sombra (mais longe e mais clara) e num leve aumento da bola. */
+  drawBalls(c, g, up) {
     for (const b of g.balls) {
-      if ((b.z || 0) !== z) continue;
-      const sc = this.s(b.y) * (z ? 1.12 : 1), r = b.r * sc;
-      // rastro
-      for (let i = 0; i < b.trail.length; i++) {
+      if (!!(b.track || b.air) !== up) continue;
+      const e = this.elev(b.z), sc = this.s(b.y) * e.k, r = b.r * sc;
+      for (let i = 0; i < b.trail.length; i++) {                     // rastro
         const t = b.trail[i], q = this.P(t[0], t[1]), a = (i + 1) / b.trail.length;
         c.globalAlpha = a * 0.25; c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(q[0], q[1], r * (0.4 + 0.5 * a), 0, TAU); c.fill();
       }
       c.globalAlpha = 1;
-      const off = z ? 14 : 6, offY = z ? 24 : 10;                // rampa: sombra mais afastada (altura)
-      const sh = this.P(b.x + off, b.y + offY);
-      c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(sh[0], sh[1], r, 0, TAU); c.fill();
+      const sh = this.P(b.x + e.dx, b.y + e.dy);
+      c.fillStyle = 'rgba(0,0,0,' + e.a.toFixed(3) + ')';
+      c.beginPath(); c.arc(sh[0], sh[1], r / e.k, 0, TAU); c.fill();
       const q = this.P(b.x, b.y);
       c.drawImage(this.sp.ball, q[0] - r, q[1] - r, r * 2, r * 2);
     }
   }
 
-  drawRamp(c, g) {
-    const pts = g.ramp.path.map(p => this.P(p[0], p[1]));
+  /* Rampas: aqueduto dourado sobre colunas, com canal de lápis-lazúli. A sombra se afasta com a altura.
+     Camadas desenhadas trecho a trecho na mesma ordem (sem emenda visível entre trechos). */
+  drawTracks(c, g) {
     c.lineCap = 'round'; c.lineJoin = 'round';
-    const path = () => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
-    c.globalAlpha = 0.92;
-    path(); c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 30; c.save(); c.translate(8, 10); c.stroke(); c.restore();
-    path(); c.strokeStyle = '#4a2f00'; c.lineWidth = 28; c.stroke();
-    path(); c.strokeStyle = '#d9a62f'; c.lineWidth = 22; c.stroke();
-    path(); c.strokeStyle = 'rgba(150,230,255,0.45)'; c.lineWidth = 14; c.stroke();
-    path(); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3; c.save(); c.translate(-4, -2); c.stroke(); c.restore();
-    c.globalAlpha = 1;
-    // seta de entrada
-    const e = g.ramp.entry, a = this.P((e.x0 + e.x1) / 2, e.y1 - 12);
-    c.fillStyle = 'rgba(255,240,170,' + (0.5 + 0.4 * Math.sin(g.time * 5)) + ')';
-    c.beginPath(); c.moveTo(a[0], a[1] - 12); c.lineTo(a[0] - 9, a[1] + 4); c.lineTo(a[0] + 9, a[1] + 4); c.closePath(); c.fill();
+    for (const tr of g.tracks) {
+      const segs = Object.keys(tr.segs).map(k => tr.segs[k]);
+      const path = (sg, ox = 0, oy = 0) => {
+        c.beginPath();
+        sg.pts.forEach((pt, i) => { const q = this.P(pt[0] + ox, pt[1] + oy); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+      };
+      c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 15;                // sombra
+      for (const sg of segs) {
+        c.beginPath();
+        sg.pts.forEach((pt, i) => { const e = this.elev(sg.z[i]), q = this.P(pt[0] + e.dx, pt[1] + e.dy); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+        c.stroke();
+      }
+      for (const sg of segs) {                                         // colunas
+        for (let s = 14; s < sg.len; s += 34) {
+          const z = sg.zAt(s);
+          if (z < 6) continue;
+          const pt = sg.pos(s), top = this.P(pt[0], pt[1]), bot = this.P(pt[0], pt[1] + z * 0.5);
+          c.strokeStyle = '#5e3f00'; c.lineWidth = 6; c.beginPath(); c.moveTo(top[0], top[1]); c.lineTo(bot[0], bot[1]); c.stroke();
+          c.strokeStyle = '#c99a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(top[0] - 1.5, top[1]); c.lineTo(bot[0] - 1.5, bot[1]); c.stroke();
+        }
+      }
+      for (const [color, w] of [['#4a2f00', 16], ['#d9a62f', 12], ['#2c58a6', 6]]) {   // largura total 16 px
+        c.strokeStyle = color; c.lineWidth = w;
+        for (const sg of segs) { path(sg); c.stroke(); }
+      }
+      c.strokeStyle = 'rgba(255,243,184,0.75)'; c.lineWidth = 1.5;        // brilho na borda
+      for (const sg of segs) { path(sg, -2, -2.5); c.stroke(); }
+
+      const d = tr.diverter;                                           // desvio: aponta o próximo caminho
+      if (d) {
+        const at = tr.segs[d.at], j = at.pts[at.pts.length - 1], t = tr.segs[d.options[d.idx]].tan(0);
+        const p0 = this.P(j[0], j[1]), p1 = this.P(j[0] + t[0] * 16, j[1] + t[1] * 16);
+        c.strokeStyle = '#4a2f00'; c.lineWidth = 7; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
+        c.strokeStyle = d.flash > 0 ? '#fffbe0' : '#ffe9a0'; c.lineWidth = 4; c.stroke();
+        c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(p0[0], p0[1], 4.5, 0, TAU); c.fill();
+        if (d.flash > 0) this.glowAt(c, p0[0], p0[1], 50, d.flash);
+      }
+      const m = tr.mouth;                                              // porta: setas acendendo em sequência
+      if (m) {
+        const px = -m.dir[1], py = m.dir[0];
+        for (let i = 0; i < 3; i++) {                                  // desenhadas sobre o trilho, longe dos pinos
+          const f = (i + 0.5) / 3, x = m.a[0] + (m.b[0] - m.a[0]) * f + m.dir[0] * 13, y = m.a[1] + (m.b[1] - m.a[1]) * f + m.dir[1] * 13;
+          const al = 0.3 + 0.6 * Math.max(0, Math.sin(g.time * 4 - i * 0.9));
+          const tip = this.P(x + m.dir[0] * 5, y + m.dir[1] * 5);
+          const l = this.P(x - m.dir[0] * 4 + px * 8, y - m.dir[1] * 4 + py * 8), r = this.P(x - m.dir[0] * 4 - px * 8, y - m.dir[1] * 4 - py * 8);
+          c.strokeStyle = 'rgba(40,20,0,0.6)'; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(tip[0], tip[1]); c.lineTo(r[0], r[1]); c.stroke();
+          c.strokeStyle = 'rgba(159,232,255,' + al.toFixed(3) + ')'; c.lineWidth = 3.5; c.stroke();
+        }
+      }
+    }
   }
 
   drawEffects(c, g) {

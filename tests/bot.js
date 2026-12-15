@@ -27,11 +27,14 @@ window.__bot = (() => {
     G.aim = best ? best.a : Math.PI / 2;
   }
 
-  /* Palhetas: sobe a do lado da bola quando ela desce perto delas. */
+  /* Palhetas: sobe a do lado da bola quando ela desce perto delas (bola no ar, na rampa ou presa não conta). */
   function autoFlip() {
     const G = g();
     let L = false, R = false;
-    for (const b of G.balls) if (b.vy > 0 && b.y > 470 && b.y < 575) { if (b.x < 270) L = true; else R = true; }
+    for (const b of G.balls) {
+      if (b.air || b.track || b.hold) continue;
+      if (b.vy > 0 && b.y > 470 && b.y < 575) { if (b.x < 270) L = true; else R = true; }
+    }
     G.keyL = L; G.keyR = R;
   }
 

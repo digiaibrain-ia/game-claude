@@ -14,13 +14,26 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
 | `node tests/run.js corrida` | Roda só os testes cujo nome contém "corrida" |
 | `npm run build` (ou `node tools/build-single.js`) | Gera `templo-dourado.html` a partir dos módulos |
 
-Módulos: `PhysicsEngine.js`, `PinballElements.js`, `PeggleBoard.js` (regras), `LevelData.js` (fases),
-`AudioSynth.js` (sons procedurais), `Renderer25D.js` (desenho), `main.js` (entrada e laço).
+Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballElements.js`,
+`PeggleBoard.js` (regras), `LevelData.js` (fases e mesa), `AudioSynth.js` (sons procedurais),
+`Renderer25D.js` (desenho), `main.js` (entrada e laço).
+
+Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
+uma vez), `b1` (física de rampa e elementos de pinball). `bot.js` é o robô que joga dentro da página.
+
+## Elementos da mesa
+- **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.
+  No alto, o desvio alterna o trecho A (cai sobre os pinos) e o B (trilho até a pista esquerda). Fase 2: loop.
+  Fase 3: espiral.
+- **Canhões** embaixo das palhetas: pegam a bola que desce pela lateral e a lançam pelo ar até o topo.
+  Acesos no início; reacendem com o banco de alvos (os dois) e com a rampa completa (um).
+- **Olho de Hórus** (magneto), **portal**, **4 alvos que caem**, **spinner**, **kicker**, **borrachas** embaixo,
+  **pinos que giram** (verdes; anel interno da fase 2), bumpers, estilingues, sóis do topo e balde.
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.
 - `docs/AUDITORIA_5_FUNDAMENTOS.md` — race condition, idempotência e o que foi provado por teste.
 - `docs/AUDITORIA_CLIENTE.md` — "nunca confie no cliente" e chaves.
-- `docs/BUGS_ENCONTRADOS.md` — bugs anotados e ainda não corrigidos.
+- `docs/BUGS_ENCONTRADOS.md` — bugs anotados: abertos e corrigidos.
 
 `star-dodge/` é um protótipo antigo e independente.

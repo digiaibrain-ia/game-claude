@@ -1,12 +1,24 @@
-# Bugs e observações encontrados (ainda NÃO corrigidos)
+# Bugs e observações encontrados
 
-Lista separada, como pedido: nada aqui foi alterado. Cada item indica a fase em que deve ser tratado.
+Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
+
+## Abertos (ainda não corrigidos)
 
 | # | Onde | O que acontece | Como foi visto | Tratar em |
 |---|---|---|---|---|
 | 1 | Fase 2 "Anéis do Sol" (`LevelData.js`) | O anel giratório externo (R=120) passa por cima dos anéis laterais: pinos se sobrepõem (distância mínima 15,7 px; o mínimo seria 22) | Varredura das distâncias entre pinos | B5 (validador de sobreposição) |
 | 2 | Fase 5 "Arcos de Karnak" | A roda de estrela giratória atravessa pinos dos arcos (distância 6,8 px) | Idem | B5 |
-| 3 | Equilíbrio geral | Com as palhetas bem usadas, uma jogada dura até ~79 s e a fase 4 foi vencida com 1 bola só pelo robô: o jogo fica fácil e longo demais | Robô com palheta automática | B2/B5 (balanceamento) |
+| 3 | Equilíbrio geral | Fase A: jogadas de até ~79 s. **Depois do B1 ficou mais forte:** o robô vence as 5 fases com 1 ou 2 bolas e a jogada mais longa chegou a 119 s (fase 3), porque agora há mais formas de a bola voltar para cima | Robô com palheta automática | B5 (balanceamento) |
 | 4 | `PeggleBoard.js` `stepBall` (balde) | O balde só confere a posição X da bola depois que ela passa da linha da base; uma bola que entra "por baixo" (teleporte) é contada. Hoje só acontece em teste, não em jogo | Montagem de teste | Observação |
 | 5 | `PeggleBoard.js` trava de 30 s | A jogada é encerrada se passar 30 s **simulados** sem acertar pino novo; na Fever (câmera lenta) isso leva mais tempo real | Leitura do código | B2 (revisar com ball saver) |
-| 6 | `PeggleBoard.js` `unstick` | O anti-travamento conta os pinos vizinhos removidos como acertos (pontua e pode concluir laranjas) | Leitura do código | Decisão de design (B1) |
+| 6 | `PeggleBoard.js` `unstick` | O anti-travamento conta os pinos vizinhos removidos como acertos (pontua e pode concluir laranjas) | Leitura do código | Decisão de design (pendente; entra no balanceamento do B5) |
+
+## Corrigidos no marco B1
+
+| # | Onde | O que acontecia | Correção | Teste |
+|---|---|---|---|---|
+| 7 | Girador antigo (`PeggleBoard.js`) | Pontuava dentro do passo de cada bola: com 3 bolas em jogo, o mesmo giro pagava 3× | Spinner novo pontua por meia-volta da placa, uma vez por sub-passo, fora do passo das bolas | `[corrida] spinner paga por meia-volta…` |
+| 8 | Kicker | Podia segurar duas bolas ao mesmo tempo; as duas saíam sobrepostas, no mesmo vetor | Trava `busy`: uma bola por vez (o mesmo vale para magneto e canhão) | `[corrida] duas bolas no kicker…` |
+| 9 | Sóis do topo | O sol do meio (270, 76) ficava atrás do lançador | Sóis movidos para o alto à esquerda (130/170/210, 94) | `[B1 layout]` e `[recompensa] acender os 3 sóis…` |
+| 10 | Rampa (projeto do B1) | A boca embaixo da pista direita era quase inalcançável (estilingue logo abaixo, bumper central na frente dos tiros rasos) | Porta lateral com funil | `[B1 rampa] …porta lateral…` |
+| 11 | Posições do B1 | Magneto encostava no bumper esquerdo da fase 3 e o portal num pino da fase 2 | Busca por cálculo de pontos livres em todas as fases (inclusive pinos que se movem): magneto (120, 468), portal (420, 468) | `[B1 layout]` |

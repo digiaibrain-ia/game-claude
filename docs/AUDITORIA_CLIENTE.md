@@ -1,6 +1,7 @@
 # Auditoria: nunca confie no cliente (fundamento 3)
 
 Data: 2026-12-15. Versão auditada: commit `8214ebb`. Só relatório: **nenhum código foi alterado** nesta etapa.
+Revisto no marco B1: continua 100% offline, sem rede nova e sem chave; os prêmios novos entraram na tabela.
 
 ## Premissa
 Tudo que roda no celular pode ser lido e alterado (DevTools, app modificado, edição do `localStorage`).
@@ -20,6 +21,7 @@ Não há prejuízo para outras pessoas nem receita envolvida.
 | Regra | Onde | Quem pode alterar | Risco hoje | Se ficar online |
 |---|---|---|---|---|
 | Pontuação (pinos, bumpers, rampa, kickers, sóis, girador) | `PeggleBoard.js` `registerHit`, `addScore`, `stepBall` | Jogador (console ou storage) | Aceito | Servidor recalcula; ver abaixo |
+| Prêmios do B1: alvos e banco, canhões, magneto, portal, rampa (trecho e volta), spinner, borracha | `PeggleBoard.js` `dropTarget`, `onTrack`, `stepBall`, `stepWorld` | Jogador | Aceito | Servidor recalcula (física determinística com semente) |
 | Multiplicador 1x a 10x | `PeggleBoard.js` `updateMult` | Jogador | Aceito | Servidor recalcula |
 | Bola grátis no balde | `PeggleBoard.js` `stepBall` | Jogador | Aceito | Servidor limita por jogada |
 | Bônus de fim de fase (5.000 × bolas) | `PeggleBoard.js` `finishLevel` | Jogador | Aceito | Servidor recalcula |

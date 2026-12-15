@@ -1,6 +1,7 @@
 'use strict';
-/* PinballElements.js — atuadores e sensores de pinball: flippers, pop bumpers, slingshots,
-   kickers (VUK), rampa elevada (zLayer), balde de bola grátis. */
+/* PinballElements.js — atuadores e sensores de pinball: flippers, pop bumpers, slingshots, kickers (VUK),
+   spinner, magneto, portal, alvos que caem, canhões, trampolins de borracha e balde de bola grátis.
+   As rampas com física ficam em RampTrack.js. */
 
 /* Flipper de meio de campo, preso à parede lateral. Cinemático: o ângulo é movido à taxa fixa
    (56° em 0,05s) e a velocidade da superfície no ponto de contato é somada ao impulso da bola. */
@@ -74,53 +75,140 @@ class Sling {
   }
 }
 
-/* Kicker / VUK: captura a bola por 0,5s e a dispara com vetor fixo de volta ao topo */
+/* Kicker / VUK: captura a bola por 0,5s e a dispara com vetor fixo de volta ao topo (uma bola por vez) */
 class Kicker {
-  constructor(x, y, vx, vy) { this.x = x; this.y = y; this.r = 16; this.vx = vx; this.vy = vy; this.cool = 0; this.glow = 0; }
+  constructor(x, y, vx, vy) { this.x = x; this.y = y; this.r = 16; this.vx = vx; this.vy = vy; this.cool = 0; this.glow = 0; this.busy = false; }
 }
 
-/* Rampa/habitrail elevado: a bola sobe pela canaleta (zLayer = 1) e volta ao topo */
-class Ramp {
-  constructor() {
-    this.path = [[505, 490], [505, 160], [492, 118], [440, 100]];
-    this.entry = { x0: 486, x1: 520, y0: 380, y1: 490 };
-    this.speed = 780;
-    this.exitV = [-300, 40];
-    this.seg = []; this.total = 0;
-    for (let i = 1; i < this.path.length; i++) {
-      const l = Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]);
-      this.seg.push(l); this.total += l;
-    }
+/* Spinner de verdade: placa num eixo atravessando a pista. A bola atravessa (não bloqueia), dá giro
+   proporcional à velocidade com que cruza e perde um pouco de velocidade. A pontuação por meia-volta
+   é contada no PeggleBoard (uma vez por sub-step, não por bola). */
+class SpinnerGate {
+  constructor(a, b) {
+    this.a = a; this.b = b;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    this.n = [-dy / L, dx / L];
+    this.angle = 0; this.omega = 0; this.acc = 0;
   }
-  canEnter(b) {
-    const e = this.entry;
-    return b.z === 0 && (b.rampUses || 0) < 2 && b.vy < -220 && b.x >= e.x0 && b.x <= e.x1 && b.y >= e.y0 && b.y <= e.y1;
+  cross(ball) {
+    if (!segCross(ball.px, ball.py, ball.x, ball.y, this.a[0], this.a[1], this.b[0], this.b[1])) return false;
+    const vn = Math.abs(ball.vx * this.n[0] + ball.vy * this.n[1]);
+    this.omega = Math.min(60, this.omega + vn * 0.03);
+    ball.vx *= 0.96; ball.vy *= 0.96;
+    return true;
   }
-  enter(b) { b.rampUses = (b.rampUses || 0) + 1; b.z = 1; b.ramp = { s: Math.max(0, this.path[0][1] - b.y) }; b.vx = 0; b.vy = 0; }
-  posAt(s) {
-    let acc = 0;
-    for (let i = 0; i < this.seg.length; i++) {
-      if (s <= acc + this.seg[i]) {
-        const t = (s - acc) / this.seg[i], p = this.path[i], q = this.path[i + 1];
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      }
-      acc += this.seg[i];
-    }
-    return this.path[this.path.length - 1];
+  /* Gira e devolve quantas meias-voltas completou neste passo */
+  update(h) {
+    this.angle += this.omega * h; this.acc += this.omega * h;
+    let n = 0;
+    while (this.acc >= Math.PI) { this.acc -= Math.PI; n++; }
+    this.omega *= Math.pow(0.996, h * 240);
+    if (this.omega < 0.05) this.omega = 0;
+    return n;
   }
-  /* Avança a bola pela rampa; devolve true quando ela desce de volta à mesa */
-  advance(b, h) {
-    b.ramp.s += this.speed * h;
-    if (b.ramp.s >= this.total) {
-      const e = this.path[this.path.length - 1];
-      b.x = e[0]; b.y = e[1]; b.px = b.x; b.py = b.y;
-      b.vx = this.exitV[0]; b.vy = this.exitV[1];
-      b.z = 0; b.ramp = null;
-      return true;
-    }
-    const p = this.posAt(b.ramp.s);
-    b.x = p[0]; b.y = p[1]; b.px = b.x; b.py = b.y;
+}
+
+/* Magneto "Olho de Hórus": puxa a bola para o centro, segura um instante e a lança na direção do
+   pino laranja mais próximo. Segura uma bola por vez; depois de lançar, desliga por um tempo. */
+class Magnet {
+  constructor(x, y, R = 34) {
+    this.x = x; this.y = y; this.R = R;
+    this.force = 1400; this.throwSpeed = 560; this.hold = 0.45; this.coolTime = 1.8;
+    this.cool = 0; this.busy = false; this.glow = 0;
+  }
+  /* Campo de atração; devolve true quando a bola chega ao centro devagar o bastante (captura) */
+  pull(b, h) {
+    if (this.cool > 0 || this.busy) return false;
+    const dx = this.x - b.x, dy = this.y - b.y, d = Math.hypot(dx, dy);
+    if (d >= this.R) return false;
+    if (d < 9 && b.speed < 520) return true;
+    const a = this.force * (1 - d / this.R) / (d || 1);
+    b.vx += dx * a * h; b.vy += dy * a * h;
     return false;
+  }
+}
+
+/* Portal de mão única: entrou no A, sai pelo B na direção de saída, com velocidade limitada */
+class Portal {
+  constructor(def) {
+    this.a = { ...def.a }; this.b = { ...def.b };
+    this.minV = 300; this.maxV = 620; this.flash = 0;
+  }
+  tryWarp(ball) {
+    if ((ball.portalCool || 0) > 0) return false;
+    if (Math.hypot(ball.x - this.a.x, ball.y - this.a.y) >= this.a.r) return false;
+    const sp = Math.max(this.minV, Math.min(this.maxV, ball.speed));
+    ball.px = ball.x = this.b.x; ball.py = ball.y = this.b.y;
+    ball.vx = Math.cos(this.b.angle) * sp; ball.vy = Math.sin(this.b.angle) * sp;
+    ball.portalCool = 0.6; ball.trail = [];
+    this.flash = 1;
+    return true;
+  }
+}
+
+/* Banco de alvos que caem: cada alvo cai ao ser atingido; com todos caídos o PeggleBoard paga o bônus,
+   e o banco volta a subir depois de um tempo (só quando nenhuma bola está em cima de um alvo). */
+class DropBank {
+  constructor(def) {
+    this.targets = def.targets.map(([x, y]) => ({ x, y, w: 22, rad: 3.5, up: true, flash: 0 }));
+    this.bonus = def.bonus || 2000;
+    this.done = false; this.resetT = 0;
+  }
+  seg(t) { return [t.x - t.w / 2 + t.rad, t.y, t.x + t.w / 2 - t.rad, t.y]; }
+  /* Colisão com os alvos em pé; devolve o alvo derrubado (ou null) */
+  collide(b) {
+    for (const t of this.targets) {
+      if (!t.up) continue;
+      const [ax, ay, bx, by] = this.seg(t);
+      if (bounceCapsule(b, ax, ay, bx, by, t.rad, 0.5, null)) { t.up = false; t.flash = 1; return t; }
+    }
+    return null;
+  }
+  get allDown() { return this.targets.every(t => !t.up); }
+  update(h, balls) {
+    if (this.resetT <= 0) return;
+    this.resetT -= h;
+    if (this.resetT > 0) return;
+    const blocked = this.targets.some(t => balls.some(b => {
+      const [ax, ay, bx, by] = this.seg(t), c = closestOnSegment(b.x, b.y, ax, ay, bx, by);
+      return Math.hypot(b.x - c.x, b.y - c.y) < b.r + t.rad + 2;
+    }));
+    if (blocked) { this.resetT = 0.2; return; }
+    this.targets.forEach(t => { t.up = true; t.flash = 1; });
+    this.done = false;
+  }
+}
+
+/* Canhão lateral (embaixo das palhetas): captura a bola que desce pela lateral e a lança pelo ar, por cima
+   dos pinos, num tiro balístico que pousa exatamente em "land" (no alto da subida). Gasta a carga. */
+class Cannon {
+  constructor(def) {
+    this.side = def.side; this.x = def.x; this.y = def.y;
+    this.zone = def.zone; this.land = def.land;
+    this.lit = true; this.glow = 0; this.hold = 0.5; this.busy = false;
+  }
+  inZone(b) { const z = this.zone; return b.x >= z[0] && b.x <= z[1] && b.y >= z[2] && b.y <= z[3]; }
+  get aimAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
+  /* No ar não há atrito da mesa: vy0 leva a bola até a altura de "land"; vz faz o voo durar o mesmo tempo */
+  launch(b) {
+    const dy = this.y - this.land[1];
+    const vy = -Math.sqrt(2 * PHYS.g * dy), T = -vy / PHYS.g;
+    b.px = b.x = this.x; b.py = b.y = this.y;
+    b.vx = (this.land[0] - this.x) / T; b.vy = vy;
+    b.air = true; b.z = 0.01; b.vz = GZ * T / 2;
+  }
+}
+
+/* Trampolim de borracha: rebate com pelo menos "boost" px/s na direção da normal */
+class Rubber {
+  constructor(a, b) { this.a = a; this.b = b; this.rad = 5; this.e = 0.6; this.boost = 380; this.flash = 0; }
+  collide(ball) {
+    const r = bounceCapsule(ball, this.a[0], this.a[1], this.b[0], this.b[1], this.rad, this.e, null);
+    if (!r || r.vn > -30) return null;              // encostada/rolando: sem impulso extra
+    const vn = ball.vx * r.nx + ball.vy * r.ny;
+    if (vn < this.boost) { ball.vx += r.nx * (this.boost - vn); ball.vy += r.ny * (this.boost - vn); }
+    this.flash = 1;
+    return r;
   }
 }
 

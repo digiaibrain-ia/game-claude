@@ -71,6 +71,20 @@ class AudioSynth {
   prize()   { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.3, null, i * 0.1)); }
   win()     { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.3, null, i * 0.12)); }
   lose()    { [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.35, 'sawtooth', 0.18, null, i * 0.16)); }
+  // marco B1: rampa, alvos, portal, magneto, canhão, borracha
+  rampIn()  { this.tone(260, 0.15, 'triangle', 0.16, 520); }
+  rollback(){ this.tone(520, 0.3, 'triangle', 0.14, 180); }
+  loop()    { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.14, 'triangle', 0.26, null, i * 0.05)); }
+  drop()    { this.tone(1200, 0.08, 'square', 0.12, 700); }
+  bank()    { [659, 784, 988, 1319, 1568].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.28, null, i * 0.07)); }
+  portal()  { this.tone(300, 0.18, 'sine', 0.22, 1400); this.tone(1400, 0.2, 'sine', 0.14, 500, 0.16); }
+  magnet()  { this.tone(110, 0.35, 'sawtooth', 0.12, 220); }
+  throw()   { this.tone(220, 0.18, 'square', 0.14, 880); }
+  cannonLoad() { this.tone(180, 0.2, 'square', 0.14, 120); }
+  cannon()  { this.tone(160, 0.45, 'sawtooth', 0.28, 40); this.tone(900, 0.25, 'triangle', 0.12, 1800, 0.05); }
+  light()   { this.tone(1319, 0.12, 'sine', 0.2); this.tone(1760, 0.16, 'sine', 0.16, null, 0.08); }
+  rubber()  { this.tone(200, 0.12, 'triangle', 0.16, 420); }
+  land()    { this.tone(90, 0.12, 'sine', 0.22, 60); }
 }
 
 </script>
@@ -111,6 +125,59 @@ const LevelData = (() => {
     return { x: p.x, y: p.y, motion: { type: 'orbit', cx, cy, R: Math.hypot(dx, dy), a: Math.atan2(dy, dx), w } };
   });
 
+  /* ---------- Mesa comum (marco B1): elementos de pinball fora da zona dos pinos ----------
+     Zona dos pinos: x 50..482, y 150..432. Os elementos ficam no alto (y < 150), nas pistas laterais,
+     na faixa entre os pinos e as palhetas (acima dos estilingues) e embaixo das palhetas.
+     Magneto e portal: folga >= 13 px de qualquer pino (inclusive os móveis) e bumper de todas as fases. */
+  const BASE_TABLE = {
+    rollovers: [[130, 94], [170, 94], [210, 94]],      // sóis do alto à esquerda (o lançador esconderia o do meio)
+    kickers: [{ x: 40, y: 300, vx: 280, vy: -560 }],
+    spinners: [{ a: [22, 240], b: [62, 240] }],
+    magnets: [{ x: 120, y: 468, R: 34 }],
+    portals: [{ a: { x: 420, y: 468, r: 16 }, b: { x: 150, y: 128, r: 16, angle: Math.PI / 3 } }],
+    dropBanks: [{ targets: [[352, 128], [380, 128], [408, 128], [436, 128]], bonus: 2000 }],
+    cannons: [
+      { side: -1, x: 48, y: 700, zone: [20, 112, 646, 682], land: [210, 94] },   // pousa no sol da direita
+      { side: 1, x: 492, y: 700, zone: [428, 520, 646, 682], land: [395, 104] }  // pousa sobre os alvos
+    ],
+    rubbers: [{ a: [22, 846], b: [104, 880] }, { a: [518, 846], b: [436, 880] }]
+  };
+
+  /* Pontos de um arco (sentido de "a0" para "a1"), com raio variando de r0 a r1 (espiral quando r0 ≠ r1) */
+  const coil = (cx, cy, r0, r1, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, a = a0 + (a1 - a0) * t, r = r0 + (r1 - r0) * t;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  });
+  const ramp = (from, to, n) => Array.from({ length: n }, (_, i) => from + (to - from) * (n === 1 ? 0 : i / (n - 1)));
+
+  /* Rampa do Sol: sobe pela pista direita; no topo o desvio alterna A (cai sobre os pinos) e B (trilho pelo
+     alto até a pista esquerda). variant: 'padrao' | 'loop' | 'espiral' muda o fim do trecho B.
+     Entrada: porta lateral na pista direita (x 486, y 300..424); a bola que entra indo para a direita é
+     desviada pelo funil para cima. Devagar demais, desce de volta e sai embaixo da pista (no estilingue). */
+  function sunRamp(variant = 'padrao') {
+    const deg = Math.PI / 180;
+    const segs = {
+      main: { pts: [[502, 424], [502, 180], [500, 146], [490, 120], [472, 102]], z: [0, 18, 22, 24, 24] },
+      A: { pts: [[472, 102], [452, 96], [430, 96]], z: [24, 12, 0], label: 'A' }
+    };
+    if (variant === 'loop') {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 66], [72, 72]], z: [24, 26, 26, 22, 22, 22], next: 'loop', label: 'B' };
+      const pts = coil(72, 98, 26, 26, -90 * deg, -540 * deg, 30);
+      segs.loop = { pts, z: pts.map(() => 22), next: 'out', award: 500, loop: { minV: 150, from: 0.55, to: 0.85 }, label: 'LOOP!' };
+      segs.out = { pts: [[46, 98], [42, 124], [38, 150]], z: [22, 10, 0] };
+    } else if (variant === 'espiral') {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 64], [70, 68]], z: [24, 26, 26, 22, 22, 22], next: 'spiral', label: 'B' };
+      const pts = coil(70, 100, 32, 13, -90 * deg, -540 * deg, 36);
+      segs.spiral = { pts, z: ramp(22, 6, pts.length), next: 'out', award: 300, label: 'ESPIRAL!' };
+      const e = pts[pts.length - 1];
+      segs.out = { pts: [e, [e[0] - 3, 126], [48, 150]], z: [6, 3, 0] };
+    } else {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 64], [66, 80], [46, 108], [38, 150]], z: [24, 26, 26, 22, 20, 16, 8, 0], award: 200, label: 'B' };
+    }
+    return { id: 'sol', name: 'Rampa do Sol', mouth: { a: [486, 300], b: [486, 424], dir: [1, 0] }, start: 'main', segs,
+      diverter: { at: 'main', options: ['A', 'B'] } };
+  }
+
   const levels = [
     { // 1 — pirâmide em grade hexagonal
       name: 'Pirâmide de Rá', orange: 22,
@@ -125,11 +192,11 @@ const LevelData = (() => {
       }
     },
     { // 2 — anéis do sol, girando em sentidos opostos
-      name: 'Anéis do Sol', orange: 22,
+      name: 'Anéis do Sol', orange: 22, ramp: 'loop',
       bumpers: [{ x: 270, y: 468, r: 22 }],
       gen() {
         return [].concat(
-          ring(270, 285, 40, 7),
+          ring(270, 285, 40, 7).map(p => ({ ...p, spin: 220 })),     // anel interno: pinos que giram
           ring(270, 285, 80, 14, 0, -0.8),
           ring(270, 285, 120, 20, 0, 0.6),
           ring(125, 300, 34, 6), ring(415, 300, 34, 6),
@@ -137,7 +204,7 @@ const LevelData = (() => {
       }
     },
     { // 3 — espiral dupla que gira devagar
-      name: 'Espiral de Osíris', orange: 20,
+      name: 'Espiral de Osíris', orange: 20, ramp: 'espiral',
       bumpers: [{ x: 270, y: 468, r: 22 }, { x: 150, y: 425, r: 20 }, { x: 390, y: 425, r: 20 }],
       gen() {
         const cx = 270, cy = 290, out = [];
@@ -199,11 +266,13 @@ const LevelData = (() => {
     for (let k = idx.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
     pegs.forEach(p => { p.type = 'blue'; });
     idx.slice(0, orange).forEach(k => { pegs[k].type = 'orange'; });
-    idx.slice(orange, orange + 2).forEach(k => { pegs[k].type = 'green'; });
-    return { name: L.name, pegs, bumpers, orange };
+    idx.slice(orange, orange + 2).forEach((k, n) => { pegs[k].type = 'green'; pegs[k].spin = n ? -240 : 240; });
+    const table = JSON.parse(JSON.stringify(BASE_TABLE));          // cópia: cada partida tem seus elementos
+    table.tracks = [sunRamp(L.ramp)];
+    return { name: L.name, pegs, bumpers, orange, table };
   }
 
-  return { levels, build, count: levels.length };
+  return { levels, build, count: levels.length, sunRamp, BASE_TABLE };
 })();
 
 </script>
@@ -230,10 +299,13 @@ class Ball {
     this.x = x; this.y = y; this.px = x; this.py = y;
     this.vx = vx; this.vy = vy;
     this.r = PHYS.ballR;
-    this.z = 0;              // 0 = térreo, 1 = rampa elevada
-    this.ramp = null;        // estado enquanto percorre a rampa
-    this.captured = 0;       // tempo restante preso num kicker
-    this.kicker = null;
+    this.z = 0;              // altura em px (0 = na mesa); só a rampa e o voo levantam a bola
+    this.vz = 0;             // velocidade vertical durante o voo
+    this.air = false;        // voando: passa por cima de tudo, só as paredes contam
+    this.track = null;       // estado enquanto anda numa rampa (RampTrack.js)
+    this.hold = null;        // presa num kicker, magneto ou canhão: { kind, el, t }
+    this.trackCool = 0;      // tempo sem poder entrar numa rampa
+    this.portalCool = 0;     // tempo sem poder entrar num portal
     this.slowT = 0;          // tempo seguido quase parada (anti-travamento)
     this.clearedHit = false;
     this.dead = false;
@@ -289,6 +361,27 @@ function collideWalls(b) {
   return hit;
 }
 
+/* O segmento A-B (movimento da bola no sub-step) cruza o segmento C-D (boca de rampa, spinner)? */
+function segCross(ax, ay, bx, by, cx, cy, dx, dy) {
+  const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+  const d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+  const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+
+/* Pino que gira: colide como um pino parado e, pelo atrito, passa à bola parte da velocidade da superfície
+   (spin em px/s, sinal = sentido do giro). */
+function bounceCircleSpin(b, cx, cy, cr, e, spin) {
+  const r = bounceCircle(b, cx, cy, cr, e);
+  if (!r || !spin) return r;
+  const tx = -r.ny, ty = r.nx;
+  const vt = b.vx * tx + b.vy * ty;
+  const dv = (spin - vt) * 0.45;
+  b.vx += tx * dv; b.vy += ty * dv;
+  return r;
+}
+
 function limitSpeed(b) {
   const s = Math.hypot(b.vx, b.vy);
   if (s > PHYS.maxSpeed) { const k = PHYS.maxSpeed / s; b.vx *= k; b.vy *= k; }
@@ -297,8 +390,183 @@ function limitSpeed(b) {
 </script>
 <script>
 'use strict';
-/* PinballElements.js — atuadores e sensores de pinball: flippers, pop bumpers, slingshots,
-   kickers (VUK), rampa elevada (zLayer), balde de bola grátis. */
+/* RampTrack.js — rampas e trilhos com física 1D (marco B1).
+   Na rampa a bola anda ao longo de um caminho (polilinha) com altura z em cada vértice.
+   Aceleração ao longo do caminho = gravidade da mesa projetada na direção do caminho
+                                  - gravidade vertical na subida (z) - atrito de rolamento - arrasto.
+   - Entrada por uma "porta" (segmento): a bola que a cruza no sentido de "dir" cai no trilho no ponto mais
+     próximo e segue para a frente; o funil guarda mais velocidade quanto mais a bola já vem na direção da rampa.
+   - Bola lenta sobe, para e desce de volta: sai pelo começo do trilho (rollback).
+   - Trechos encadeados (next); desvio (diverter) alterna o próximo trecho a cada passagem.
+   - Trecho com "loop": devagar demais na parte de cima, a bola cai (fica no ar e pousa na mesa).
+   - Saída num ponto alto: a bola sai voando (no ar) e pousa adiante. */
+
+const GZ = 1000;                     // gravidade vertical (px/s²): subida/descida em z e voo da bola
+const TRACK = {
+  mu: 40,                            // atrito de rolamento (px/s²)
+  kd: 0.00015,                       // arrasto (px/s² por (px/s)²)
+  stallV: 4, stallT: 0.4, push: 60,  // anti-encalhe num trecho plano: empurrão para a frente
+  rollbackCool: 0.35,                // tempo sem poder reentrar depois de descer de volta
+  funnelMin: 0.6, funnelMax: 0.95    // fração da velocidade que sobra no funil (de lado .. já alinhada)
+};
+
+/* Um trecho: polilinha com comprimentos acumulados e altura por vértice */
+class TrackPath {
+  constructor(pts, z) {
+    this.pts = pts;
+    this.z = z || pts.map(() => 0);
+    this.cum = [0];
+    for (let i = 1; i < pts.length; i++) {
+      this.cum.push(this.cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    }
+    this.len = this.cum[this.cum.length - 1];
+  }
+  /* [índice do segmento, fração 0..1] para a distância s */
+  locate(s) {
+    const n = this.pts.length - 1;
+    if (s <= 0) return [0, 0];
+    if (s >= this.len) return [n - 1, 1];
+    let i = 0;
+    while (i < n - 1 && this.cum[i + 1] < s) i++;
+    const L = this.cum[i + 1] - this.cum[i];
+    return [i, L > 0 ? (s - this.cum[i]) / L : 0];
+  }
+  pos(s) {
+    const [i, t] = this.locate(s), p = this.pts[i], q = this.pts[i + 1];
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  }
+  tan(s) {
+    const [i] = this.locate(s), p = this.pts[i], q = this.pts[i + 1];
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+  }
+  zAt(s) { const [i, t] = this.locate(s); return this.z[i] + (this.z[i + 1] - this.z[i]) * t; }
+  slopeZ(s) { const [i] = this.locate(s), L = (this.cum[i + 1] - this.cum[i]) || 1; return (this.z[i + 1] - this.z[i]) / L; }
+  /* Distância s do ponto do trecho mais próximo de (x,y) */
+  nearest(x, y) {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < this.pts.length - 1; i++) {
+      const p = this.pts[i], q = this.pts[i + 1], c = closestOnSegment(x, y, p[0], p[1], q[0], q[1]);
+      const d = Math.hypot(x - c.x, y - c.y);
+      if (d < bd) { bd = d; best = this.cum[i] + c.t * (this.cum[i + 1] - this.cum[i]); }
+    }
+    return best;
+  }
+}
+
+class Track {
+  constructor(def) {
+    this.id = def.id;
+    this.name = def.name || def.id;
+    this.mouth = def.mouth || null;           // { a:[x,y], b:[x,y], dir:[dx,dy] } — porta de entrada
+    this.start = def.start || 'main';
+    this.segs = {};
+    for (const k of Object.keys(def.segs)) {
+      const d = def.segs[k], p = new TrackPath(d.pts, d.z);
+      p.key = k; p.next = d.next || null; p.loop = d.loop || null; p.award = d.award || 0; p.label = d.label || null;
+      this.segs[k] = p;
+    }
+    this.diverter = def.diverter ? { at: def.diverter.at, options: def.diverter.options.slice(), idx: 0, flash: 0 } : null;
+  }
+
+  /* Próximo trecho depois do fim de "key". O desvio alterna a opção a cada passagem para a frente. */
+  route(key) {
+    const d = this.diverter;
+    if (d && d.at === key) {
+      const k = d.options[d.idx];
+      d.idx = (d.idx + 1) % d.options.length;
+      d.flash = 1;
+      return k;
+    }
+    return this.segs[key].next;
+  }
+
+  /* A bola (no chão) cruzou a porta no sentido "dir"? Então cai no trilho no ponto mais próximo e segue
+     para a frente com a velocidade que sobra no funil. */
+  tryEnter(b) {
+    const m = this.mouth;
+    if (!m || b.air || b.z > 0 || (b.trackCool || 0) > 0) return false;
+    if (!segCross(b.px, b.py, b.x, b.y, m.a[0], m.a[1], m.b[0], m.b[1])) return false;
+    const sp = Math.hypot(b.vx, b.vy);
+    if (sp < 1 || b.vx * m.dir[0] + b.vy * m.dir[1] <= 0) return false;
+    const seg = this.segs[this.start], s = seg.nearest(b.x, b.y), t = seg.tan(s);
+    const along = Math.max(0, (b.vx * t[0] + b.vy * t[1]) / sp);     // 1 = já vem na direção da rampa
+    this.place(b, this.start, s, sp * (TRACK.funnelMin + (TRACK.funnelMax - TRACK.funnelMin) * along));
+    return true;
+  }
+
+  /* Coloca a bola num trecho (entrada normal e testes) */
+  place(b, key, s, v) {
+    b.track = { track: this, seg: key, s, v, stack: [], stallT: 0, paid: {} };
+    b.air = false; b.vz = 0;
+    this.sync(b);
+  }
+
+  sync(b) {
+    const st = b.track, seg = this.segs[st.seg], p = seg.pos(st.s), t = seg.tan(st.s);
+    b.px = b.x = p[0]; b.py = b.y = p[1];
+    b.z = seg.zAt(st.s);
+    b.vx = t[0] * st.v; b.vy = t[1] * st.v;
+  }
+
+  /* Um sub-step. on(evento) é chamado para: 'seg' (passou para outro trecho), 'complete' (saiu pelo fim),
+     'rollback' (voltou e saiu pela entrada), 'falloff' (caiu do loop). */
+  step(b, h, on) {
+    const st = b.track;
+    let seg = this.segs[st.seg];
+    const t = seg.tan(st.s);
+    let a = PHYS.g * t[1] - GZ * seg.slopeZ(st.s);
+    const fr = TRACK.mu + TRACK.kd * st.v * st.v;
+    if (Math.abs(st.v) > TRACK.stallV) a -= Math.sign(st.v) * fr;
+    else if (Math.abs(a) <= TRACK.mu) a = 0;              // atrito estático segura a bola num trecho plano
+    st.v += a * h;
+    if (a === 0 && Math.abs(st.v) <= TRACK.stallV) {      // anti-encalhe
+      st.stallT += h;
+      if (st.stallT > TRACK.stallT) { st.v = TRACK.push; st.stallT = 0; }
+    } else st.stallT = 0;
+    st.s += st.v * h;
+
+    while (st.s > seg.len) {                              // passou do fim do trecho
+      const over = st.s - seg.len, done = seg;
+      const nk = this.route(st.seg);
+      if (!nk) { this.release(b, 'complete', done, on); return; }
+      st.stack.push(st.seg);
+      st.seg = nk; seg = this.segs[nk]; st.s = over;
+      if (on) on({ type: 'seg', from: done.key, to: nk, track: this, paid: st.paid });
+    }
+    while (st.s < 0) {                                    // voltou além do começo do trecho
+      if (!st.stack.length) { this.release(b, 'rollback', seg, on); return; }
+      const pk = st.stack.pop();
+      seg = this.segs[pk]; st.seg = pk; st.s += seg.len;
+    }
+    const L = seg.loop;
+    if (L && Math.abs(st.v) < L.minV && st.s >= L.from * seg.len && st.s <= L.to * seg.len) {
+      this.release(b, 'falloff', seg, on); return;
+    }
+    this.sync(b);
+  }
+
+  /* Solta a bola da rampa. Num ponto alto ela sai voando (z > 0) e pousa adiante. */
+  release(b, type, seg, on) {
+    const st = b.track;
+    const s = type === 'complete' ? seg.len : type === 'rollback' ? 0 : st.s;
+    const p = seg.pos(s), t = seg.tan(s), z = seg.zAt(s);
+    b.track = null;
+    b.px = b.x = p[0]; b.py = b.y = p[1];
+    b.vx = t[0] * st.v; b.vy = t[1] * st.v;
+    if (z > 0.5) { b.air = true; b.z = z; b.vz = type === 'falloff' ? 0 : st.v * seg.slopeZ(s); }
+    else { b.air = false; b.z = 0; b.vz = 0; }
+    b.trackCool = type === 'rollback' ? TRACK.rollbackCool : 0.2;
+    if (on) on({ type, seg: seg.key, track: this, paid: st.paid });
+  }
+}
+
+</script>
+<script>
+'use strict';
+/* PinballElements.js — atuadores e sensores de pinball: flippers, pop bumpers, slingshots, kickers (VUK),
+   spinner, magneto, portal, alvos que caem, canhões, trampolins de borracha e balde de bola grátis.
+   As rampas com física ficam em RampTrack.js. */
 
 /* Flipper de meio de campo, preso à parede lateral. Cinemático: o ângulo é movido à taxa fixa
    (56° em 0,05s) e a velocidade da superfície no ponto de contato é somada ao impulso da bola. */
@@ -372,53 +640,140 @@ class Sling {
   }
 }
 
-/* Kicker / VUK: captura a bola por 0,5s e a dispara com vetor fixo de volta ao topo */
+/* Kicker / VUK: captura a bola por 0,5s e a dispara com vetor fixo de volta ao topo (uma bola por vez) */
 class Kicker {
-  constructor(x, y, vx, vy) { this.x = x; this.y = y; this.r = 16; this.vx = vx; this.vy = vy; this.cool = 0; this.glow = 0; }
+  constructor(x, y, vx, vy) { this.x = x; this.y = y; this.r = 16; this.vx = vx; this.vy = vy; this.cool = 0; this.glow = 0; this.busy = false; }
 }
 
-/* Rampa/habitrail elevado: a bola sobe pela canaleta (zLayer = 1) e volta ao topo */
-class Ramp {
-  constructor() {
-    this.path = [[505, 490], [505, 160], [492, 118], [440, 100]];
-    this.entry = { x0: 486, x1: 520, y0: 380, y1: 490 };
-    this.speed = 780;
-    this.exitV = [-300, 40];
-    this.seg = []; this.total = 0;
-    for (let i = 1; i < this.path.length; i++) {
-      const l = Math.hypot(this.path[i][0] - this.path[i - 1][0], this.path[i][1] - this.path[i - 1][1]);
-      this.seg.push(l); this.total += l;
-    }
+/* Spinner de verdade: placa num eixo atravessando a pista. A bola atravessa (não bloqueia), dá giro
+   proporcional à velocidade com que cruza e perde um pouco de velocidade. A pontuação por meia-volta
+   é contada no PeggleBoard (uma vez por sub-step, não por bola). */
+class SpinnerGate {
+  constructor(a, b) {
+    this.a = a; this.b = b;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    this.n = [-dy / L, dx / L];
+    this.angle = 0; this.omega = 0; this.acc = 0;
   }
-  canEnter(b) {
-    const e = this.entry;
-    return b.z === 0 && (b.rampUses || 0) < 2 && b.vy < -220 && b.x >= e.x0 && b.x <= e.x1 && b.y >= e.y0 && b.y <= e.y1;
+  cross(ball) {
+    if (!segCross(ball.px, ball.py, ball.x, ball.y, this.a[0], this.a[1], this.b[0], this.b[1])) return false;
+    const vn = Math.abs(ball.vx * this.n[0] + ball.vy * this.n[1]);
+    this.omega = Math.min(60, this.omega + vn * 0.03);
+    ball.vx *= 0.96; ball.vy *= 0.96;
+    return true;
   }
-  enter(b) { b.rampUses = (b.rampUses || 0) + 1; b.z = 1; b.ramp = { s: Math.max(0, this.path[0][1] - b.y) }; b.vx = 0; b.vy = 0; }
-  posAt(s) {
-    let acc = 0;
-    for (let i = 0; i < this.seg.length; i++) {
-      if (s <= acc + this.seg[i]) {
-        const t = (s - acc) / this.seg[i], p = this.path[i], q = this.path[i + 1];
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      }
-      acc += this.seg[i];
-    }
-    return this.path[this.path.length - 1];
+  /* Gira e devolve quantas meias-voltas completou neste passo */
+  update(h) {
+    this.angle += this.omega * h; this.acc += this.omega * h;
+    let n = 0;
+    while (this.acc >= Math.PI) { this.acc -= Math.PI; n++; }
+    this.omega *= Math.pow(0.996, h * 240);
+    if (this.omega < 0.05) this.omega = 0;
+    return n;
   }
-  /* Avança a bola pela rampa; devolve true quando ela desce de volta à mesa */
-  advance(b, h) {
-    b.ramp.s += this.speed * h;
-    if (b.ramp.s >= this.total) {
-      const e = this.path[this.path.length - 1];
-      b.x = e[0]; b.y = e[1]; b.px = b.x; b.py = b.y;
-      b.vx = this.exitV[0]; b.vy = this.exitV[1];
-      b.z = 0; b.ramp = null;
-      return true;
-    }
-    const p = this.posAt(b.ramp.s);
-    b.x = p[0]; b.y = p[1]; b.px = b.x; b.py = b.y;
+}
+
+/* Magneto "Olho de Hórus": puxa a bola para o centro, segura um instante e a lança na direção do
+   pino laranja mais próximo. Segura uma bola por vez; depois de lançar, desliga por um tempo. */
+class Magnet {
+  constructor(x, y, R = 34) {
+    this.x = x; this.y = y; this.R = R;
+    this.force = 1400; this.throwSpeed = 560; this.hold = 0.45; this.coolTime = 1.8;
+    this.cool = 0; this.busy = false; this.glow = 0;
+  }
+  /* Campo de atração; devolve true quando a bola chega ao centro devagar o bastante (captura) */
+  pull(b, h) {
+    if (this.cool > 0 || this.busy) return false;
+    const dx = this.x - b.x, dy = this.y - b.y, d = Math.hypot(dx, dy);
+    if (d >= this.R) return false;
+    if (d < 9 && b.speed < 520) return true;
+    const a = this.force * (1 - d / this.R) / (d || 1);
+    b.vx += dx * a * h; b.vy += dy * a * h;
     return false;
+  }
+}
+
+/* Portal de mão única: entrou no A, sai pelo B na direção de saída, com velocidade limitada */
+class Portal {
+  constructor(def) {
+    this.a = { ...def.a }; this.b = { ...def.b };
+    this.minV = 300; this.maxV = 620; this.flash = 0;
+  }
+  tryWarp(ball) {
+    if ((ball.portalCool || 0) > 0) return false;
+    if (Math.hypot(ball.x - this.a.x, ball.y - this.a.y) >= this.a.r) return false;
+    const sp = Math.max(this.minV, Math.min(this.maxV, ball.speed));
+    ball.px = ball.x = this.b.x; ball.py = ball.y = this.b.y;
+    ball.vx = Math.cos(this.b.angle) * sp; ball.vy = Math.sin(this.b.angle) * sp;
+    ball.portalCool = 0.6; ball.trail = [];
+    this.flash = 1;
+    return true;
+  }
+}
+
+/* Banco de alvos que caem: cada alvo cai ao ser atingido; com todos caídos o PeggleBoard paga o bônus,
+   e o banco volta a subir depois de um tempo (só quando nenhuma bola está em cima de um alvo). */
+class DropBank {
+  constructor(def) {
+    this.targets = def.targets.map(([x, y]) => ({ x, y, w: 22, rad: 3.5, up: true, flash: 0 }));
+    this.bonus = def.bonus || 2000;
+    this.done = false; this.resetT = 0;
+  }
+  seg(t) { return [t.x - t.w / 2 + t.rad, t.y, t.x + t.w / 2 - t.rad, t.y]; }
+  /* Colisão com os alvos em pé; devolve o alvo derrubado (ou null) */
+  collide(b) {
+    for (const t of this.targets) {
+      if (!t.up) continue;
+      const [ax, ay, bx, by] = this.seg(t);
+      if (bounceCapsule(b, ax, ay, bx, by, t.rad, 0.5, null)) { t.up = false; t.flash = 1; return t; }
+    }
+    return null;
+  }
+  get allDown() { return this.targets.every(t => !t.up); }
+  update(h, balls) {
+    if (this.resetT <= 0) return;
+    this.resetT -= h;
+    if (this.resetT > 0) return;
+    const blocked = this.targets.some(t => balls.some(b => {
+      const [ax, ay, bx, by] = this.seg(t), c = closestOnSegment(b.x, b.y, ax, ay, bx, by);
+      return Math.hypot(b.x - c.x, b.y - c.y) < b.r + t.rad + 2;
+    }));
+    if (blocked) { this.resetT = 0.2; return; }
+    this.targets.forEach(t => { t.up = true; t.flash = 1; });
+    this.done = false;
+  }
+}
+
+/* Canhão lateral (embaixo das palhetas): captura a bola que desce pela lateral e a lança pelo ar, por cima
+   dos pinos, num tiro balístico que pousa exatamente em "land" (no alto da subida). Gasta a carga. */
+class Cannon {
+  constructor(def) {
+    this.side = def.side; this.x = def.x; this.y = def.y;
+    this.zone = def.zone; this.land = def.land;
+    this.lit = true; this.glow = 0; this.hold = 0.5; this.busy = false;
+  }
+  inZone(b) { const z = this.zone; return b.x >= z[0] && b.x <= z[1] && b.y >= z[2] && b.y <= z[3]; }
+  get aimAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
+  /* No ar não há atrito da mesa: vy0 leva a bola até a altura de "land"; vz faz o voo durar o mesmo tempo */
+  launch(b) {
+    const dy = this.y - this.land[1];
+    const vy = -Math.sqrt(2 * PHYS.g * dy), T = -vy / PHYS.g;
+    b.px = b.x = this.x; b.py = b.y = this.y;
+    b.vx = (this.land[0] - this.x) / T; b.vy = vy;
+    b.air = true; b.z = 0.01; b.vz = GZ * T / 2;
+  }
+}
+
+/* Trampolim de borracha: rebate com pelo menos "boost" px/s na direção da normal */
+class Rubber {
+  constructor(a, b) { this.a = a; this.b = b; this.rad = 5; this.e = 0.6; this.boost = 380; this.flash = 0; }
+  collide(ball) {
+    const r = bounceCapsule(ball, this.a[0], this.a[1], this.b[0], this.b[1], this.rad, this.e, null);
+    if (!r || r.vn > -30) return null;              // encostada/rolando: sem impulso extra
+    const vn = ball.vx * r.nx + ball.vy * r.ny;
+    if (vn < this.boost) { ball.vx += r.nx * (this.boost - vn); ball.vy += r.ny * (this.boost - vn); }
+    this.flash = 1;
+    return r;
   }
 }
 
@@ -447,10 +802,12 @@ class Guide {
 <script>
 'use strict';
 /* PeggleBoard.js — regras do jogo: pinos, pontuação, multiplicador, turnos, Extreme Fever,
-   integração com os elementos de pinball. Nada aqui desenha na tela. */
+   integração com os elementos de pinball e as rampas. Nada aqui desenha na tela. */
 
 const FEVER_POINTS = [10000, 50000, 100000, 50000, 10000];
 const PEG_COLORS = { blue: '#4f86ff', orange: '#ff8a1f', green: '#2fd46b', purple: '#b866ff' };
+/* Pontos dos elementos de pinball do marco B1 (alvo e banco de alvos multiplicam pelo multiplicador) */
+const AWARD = { drop: 200, bank: 2000, ramp: 300, spin: 25, magnet: 150, portal: 100, cannon: 500, rubber: 10 };
 
 class Game {
   constructor(audio) {
@@ -467,22 +824,31 @@ class Game {
   setState(s) { this.state = s; this.stateT = 0; }
 
   loadLevel(i, state = 'aim') {
-    const d = LevelData.build(i);
+    const d = LevelData.build(i), T = d.table;
     this.levelIdx = i % LevelData.count;
     this.levelName = d.name;
     this.pegs = d.pegs.map(p => ({
       x: p.x, y: p.y, x0: p.x, y0: p.y, r: PHYS.pegR, type: p.type,
-      hit: false, cleared: false, glow: 0, purple: false, motion: p.motion ? { ...p.motion } : null
+      hit: false, cleared: false, glow: 0, purple: false, motion: p.motion ? { ...p.motion } : null,
+      spin: p.spin || 0, rot: 0                 // pino que gira: velocidade da superfície (px/s) e ângulo
     }));
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
     this.slings = [new Sling(-1), new Sling(1)];
     this.guides = [];                       // palhetas isoladas: sem guias ligando à parede
-    this.kickers = [new Kicker(40, 300, 280, -560)];
-    this.ramp = new Ramp();
-    this.rollovers = [215, 270, 325].map(x => ({ x, y: 76, lit: false, flash: 0, resetT: 0 }));
-    this.spinner = { x: 48, y: 240, angle: 0, omega: 0, acc: 0 };
+    // elementos de pinball da mesa (LevelData: BASE_TABLE + rampa da fase)
+    this.kickers = T.kickers.map(k => new Kicker(k.x, k.y, k.vx, k.vy));
+    this.tracks = T.tracks.map(t => new Track(t));
+    this.rollovers = T.rollovers.map(([x, y]) => ({ x, y, lit: false, flash: 0 }));
+    this.spinners = T.spinners.map(s => new SpinnerGate(s.a, s.b));
+    this.magnets = T.magnets.map(m => new Magnet(m.x, m.y, m.R));
+    this.portals = T.portals.map(p => new Portal(p));
+    this.dropBanks = T.dropBanks.map(b => new DropBank(b));
+    this.cannons = T.cannons.map(c => new Cannon(c));
+    this.rubbers = T.rubbers.map(r => new Rubber(r.a, r.b));
     this.bucket = new Bucket();
+    this.stats = { ramps: 0, rollbacks: 0, falloffs: 0, loops: 0, spins: 0, kicks: 0, magnets: 0,
+      portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0 };
     this.balls = []; this.particles = []; this.floaters = [];
     this.ballsLeft = 10; this.score = 0; this.shotHits = 0;
     this.orangeTotal = this.pegs.filter(p => p.type === 'orange').length;
@@ -635,23 +1001,31 @@ class Game {
     }
 
     // efeitos (tempo real)
+    const fade = (v, k) => Math.max(0, v - dt * k);
     for (const b of this.balls) { b.trail.push([b.x, b.y]); if (b.trail.length > 8) b.trail.shift(); }
     for (const p of this.pegs) p.glow = Math.max(0, p.glow - dt * (p.hit ? 0.5 : 3));
-    for (const b of this.bumpers) b.pulse = Math.max(0, b.pulse - dt * 5);
-    for (const s of this.slings) s.flash = Math.max(0, s.flash - dt * 6);
-    for (const k of this.kickers) k.glow = Math.max(0, k.glow - dt * 2);
-    for (const r of this.rollovers) r.flash = Math.max(0, r.flash - dt * 3);
-    this.bucket.flash = Math.max(0, this.bucket.flash - dt * 2);
+    for (const b of this.bumpers) b.pulse = fade(b.pulse, 5);
+    for (const s of this.slings) s.flash = fade(s.flash, 6);
+    for (const k of this.kickers) k.glow = fade(k.glow, 2);
+    for (const r of this.rollovers) r.flash = fade(r.flash, 3);
+    for (const m of this.magnets) m.glow = fade(m.glow, 2);
+    for (const p of this.portals) p.flash = fade(p.flash, 2);
+    for (const c of this.cannons) c.glow = fade(c.glow, 2);
+    for (const r of this.rubbers) r.flash = fade(r.flash, 5);
+    for (const bk of this.dropBanks) for (const t of bk.targets) t.flash = fade(t.flash, 3);
+    for (const t of this.tracks) if (t.diverter) t.diverter.flash = fade(t.diverter.flash, 2);
+    this.bucket.flash = fade(this.bucket.flash, 2);
     for (const p of this.particles) { p.life -= dt; p.vy += 300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.particles = this.particles.filter(p => p.life > 0);
     for (const f of this.floaters) { f.life -= dt; f.y -= 30 * dt; }
     this.floaters = this.floaters.filter(f => f.life > 0);
   }
 
-  /* Tudo que se move sem ser bola: pinos móveis, flippers, balde, girador, kickers */
+  /* Tudo que se move sem ser bola: pinos móveis, flippers, balde, spinner, tempos de recarga */
   stepWorld(h) {
     this.simT += h;
     for (const p of this.pegs) {
+      if (p.spin) p.rot += p.spin / p.r * h;          // listras do pino que gira (só visual)
       const m = p.motion;
       if (!m) continue;
       if (m.type === 'orbit') { m.a += m.w * h; p.x = m.cx + Math.cos(m.a) * m.R; p.y = m.cy + Math.sin(m.a) * m.R; }
@@ -660,9 +1034,14 @@ class Game {
     for (const f of this.flippers) f.update(h);
     for (const s of this.slings) s.cool = Math.max(0, s.cool - h);
     for (const k of this.kickers) k.cool = Math.max(0, k.cool - h);
+    for (const m of this.magnets) m.cool = Math.max(0, m.cool - h);
+    for (const bk of this.dropBanks) bk.update(h, this.balls);
     this.bucket.update(h);
-    const sp = this.spinner;
-    sp.angle += sp.omega * h; sp.omega *= Math.pow(0.992, h * 240);
+    // spinner: pontua por meia-volta, uma vez por sub-passo (não por bola)
+    for (const s of this.spinners) {
+      const n = s.update(h);
+      if (n && this.state === 'play') { this.score += AWARD.spin * n; this.stats.spins += n; this.audio.tick(); }
+    }
   }
 
   substep(h) {
@@ -675,41 +1054,78 @@ class Game {
 
   stepBall(b, h) {
     if (b.dead) return;
-    if (b.ramp) {                                   // percorrendo a rampa elevada
-      if (this.ramp.advance(b, h)) this.audio.tick();
+    if (b.trackCool > 0) b.trackCool -= h;
+    if (b.portalCool > 0) b.portalCool -= h;
+
+    if (b.track) {                                  // na rampa: física 1D ao longo do trilho
+      b.track.track.step(b, h, ev => this.onTrack(b, ev));
+      if (!b.track) this.resetStuck(b);
       return;
     }
-    if (b.captured > 0) {                           // preso no kicker
-      b.captured -= h;
-      if (b.captured <= 0) {
-        b.captured = 0; b.vx = b.kicker.vx; b.vy = b.kicker.vy; b.kicker.cool = 0.8;
-        this.audio.kick();
-      }
+    if (b.hold) {                                   // presa num kicker, magneto ou canhão
+      b.hold.t -= h;
+      if (b.hold.t <= 0) this.releaseHold(b);
       return;
     }
+
     b.px = b.x; b.py = b.y;
     b.vy += PHYS.g * h;
-    b.vx *= PHYS.drag; b.vy *= PHYS.drag;
+    if (b.air) { b.vz -= GZ * h; b.z += b.vz * h; } // no ar não há atrito da mesa
+    else { b.vx *= PHYS.drag; b.vy *= PHYS.drag; }
     limitSpeed(b);
     b.x += b.vx * h; b.y += b.vy * h;
     collideWalls(b);
+    if (b.air) {                                    // voando por cima de tudo: só as paredes contam
+      if (b.z > 0) { if (b.y > TABLE.H + 30) b.dead = true; return; }
+      this.land(b);
+    }
 
     for (const f of this.flippers) f.collide(b, h);
     for (const gd of this.guides) gd.collide(b);
+    for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
     for (const bp of this.bumpers) if (bp.collide(b)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
+    for (const bk of this.dropBanks) { const t = bk.collide(b); if (t) this.dropTarget(bk, t); }
 
-    for (const k of this.kickers) {                 // kicker: captura por 0,5 s
-      if (k.cool <= 0 && Math.hypot(b.x - k.x, b.y - k.y) < k.r) {
-        b.captured = 0.5; b.kicker = k; b.x = k.x; b.y = k.y; b.vx = 0; b.vy = 0;
-        k.glow = 1; this.addScore(200, k.x, k.y, '#ffe08a'); this.burst(k.x, k.y, '#ffd86b', 10);
+    for (const k of this.kickers) {                 // kicker: segura 0,5 s e dispara de volta ao topo
+      if (k.cool <= 0 && !k.busy && Math.hypot(b.x - k.x, b.y - k.y) < k.r) {
+        this.grab(b, 'kicker', k, 0.5);
+        k.glow = 1; this.stats.kicks++;
+        this.addScore(200, k.x, k.y, '#ffe08a'); this.burst(k.x, k.y, '#ffd86b', 10);
         this.audio.kick();
         return;
       }
     }
-    if (this.ramp.canEnter(b)) {                    // rampa elevada
-      this.ramp.enter(b); this.addScore(300, 480, 300, '#9fe8ff'); this.audio.ramp();
-      return;
+    for (const c of this.cannons) {                 // canhão aceso: pega a bola que desce pela lateral
+      if (c.lit && !c.busy && c.inZone(b)) {
+        c.lit = false; c.glow = 1; this.stats.cannons++;
+        this.grab(b, 'cannon', c, c.hold);
+        this.addScore(AWARD.cannon, c.x, c.y - 24, '#ffcf8a', 18);
+        this.audio.cannonLoad();
+        return;
+      }
+    }
+    for (const m of this.magnets) {                 // magneto: puxa; no centro, segura e lança
+      if (m.pull(b, h)) {
+        m.glow = 1; this.stats.magnets++;
+        this.grab(b, 'magnet', m, m.hold);
+        this.addScore(AWARD.magnet, m.x, m.y - 18, '#e9c4ff', 15);
+        this.audio.magnet();
+        return;
+      }
+    }
+    for (const p of this.portals) {                 // portal: entra no A, sai pelo B
+      if (p.tryWarp(b)) {
+        this.stats.portals++;
+        this.addScore(AWARD.portal, p.b.x, p.b.y + 22, '#9fe8ff', 14);
+        this.burst(p.a.x, p.a.y, '#9fe8ff', 10, 120); this.burst(p.b.x, p.b.y, '#9fe8ff', 10, 120);
+        this.audio.portal();
+        this.resetStuck(b);
+        return;
+      }
+    }
+    for (const t of this.tracks) {                  // porta da rampa
+      if (t.tryEnter(b)) { this.audio.rampIn(); return; }
     }
     for (const r of this.rollovers) {               // rollovers do topo
       if (!r.lit && Math.hypot(b.x - r.x, b.y - r.y) < 14) {
@@ -722,15 +1138,12 @@ class Game {
         }
       }
     }
-    const sp = this.spinner;                        // girador
-    if (Math.hypot(b.x - sp.x, b.y - sp.y) < 28) sp.omega = Math.min(40, sp.omega + b.speed * 0.01);
-    sp.acc += Math.abs(sp.omega) * h;
-    if (sp.acc > Math.PI) { sp.acc -= Math.PI; this.score += 25; this.audio.tick(); }
+    for (const s of this.spinners) s.cross(b);       // spinner: a bola atravessa e faz a placa girar
 
     for (const p of this.pegs) {                    // pinos (só no térreo)
       if (p.cleared) continue;
       if (Math.abs(b.x - p.x) > b.r + p.r || Math.abs(b.y - p.y) > b.r + p.r) continue;
-      if (bounceCircle(b, p.x, p.y, p.r, PHYS.pegE)) this.registerHit(p);
+      if (bounceCircleSpin(b, p.x, p.y, p.r, PHYS.pegE, p.spin)) this.registerHit(p);
     }
 
     // anti-travamento: bola quase parada (<25 px/s) OU confinada num raio de 20 px por tempo demais
@@ -739,7 +1152,7 @@ class Game {
     b.slowT = b.speed < 25 ? b.slowT + h : 0;
     const stuckT = Math.max(b.slowT, b.anchorT - 0.5);
     if (stuckT > 0.8 && !b.clearedHit) { this.clearHitPegs(); b.clearedHit = true; }
-    if (stuckT > 1.0) { this.unstick(b); b.slowT = 0; b.anchorT = 0; b.ax = undefined; b.clearedHit = false; }
+    if (stuckT > 1.0) { this.unstick(b); this.resetStuck(b); }
 
     // fundo da mesa: balde (bola grátis) ou caldeirões da Extreme Fever
     if (b.y > TABLE.H - 45) {
@@ -759,6 +1172,114 @@ class Game {
       }
     }
     if (b.y > TABLE.H + 30) b.dead = true;
+  }
+
+  /* Zera o anti-travamento (depois de rampa, segurada, portal ou pouso a bola recomeça do zero) */
+  resetStuck(b) { b.ax = undefined; b.slowT = 0; b.anchorT = 0; b.clearedHit = false; }
+
+  /* Pouso depois de um voo (canhão ou queda do loop) */
+  land(b) {
+    b.air = false; b.z = 0; b.vz = 0;
+    this.burst(b.x, b.y, '#fff3b8', 6, 90);
+    this.audio.land();
+    this.resetStuck(b);
+  }
+
+  /* Segura a bola num elemento (kicker, magneto, canhão): um de cada vez */
+  grab(b, kind, el, t) {
+    b.hold = { kind, el, t };
+    el.busy = true;
+    b.px = b.x = el.x; b.py = b.y = el.y; b.vx = 0; b.vy = 0;
+  }
+
+  releaseHold(b) {
+    const { kind, el } = b.hold;
+    b.hold = null; el.busy = false;
+    this.resetStuck(b);
+    if (kind === 'kicker') {
+      b.vx = el.vx; b.vy = el.vy; el.cool = 0.8;
+      this.audio.kick();
+    } else if (kind === 'magnet') {
+      const [dx, dy] = this.magnetAim(el);
+      b.vx = dx * el.throwSpeed; b.vy = dy * el.throwSpeed;
+      el.cool = el.coolTime;
+      this.audio.throw();
+    } else if (kind === 'cannon') {
+      el.launch(b);
+      this.burst(el.x, el.y - 12, '#ffb347', 14, 200);
+      this.audio.cannon();
+    }
+  }
+
+  /* Direção do lançamento do magneto: o laranja ainda não tocado mais próximo, compensando a queda
+     pela gravidade no caminho; sem laranja, para cima. */
+  magnetAim(m) {
+    let best = null, bd = Infinity;
+    for (const p of this.pegs) {
+      if (p.cleared || p.hit || p.type !== 'orange') continue;
+      const d = Math.hypot(p.x - m.x, p.y - m.y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (!best) return [0, -1];
+    const t = bd / m.throwSpeed, ty = best.y - 0.5 * PHYS.g * t * t;
+    const dx = best.x - m.x, dy = ty - m.y, L = Math.hypot(dx, dy) || 1;
+    return [dx / L, dy / L];
+  }
+
+  /* Alvo derrubado: paga uma vez (o alvo já caiu); banco completo paga o bônus uma vez e acende os canhões */
+  dropTarget(bk, t) {
+    this.addScore(AWARD.drop * this.mult, t.x, t.y - 12, '#9fe8ff', 14);
+    this.stats.drops++;
+    this.burst(t.x, t.y, '#9fe8ff', 6, 100);
+    this.audio.drop();
+    if (bk.allDown && !bk.done) {
+      bk.done = true; bk.resetT = 1.2;
+      const cx = bk.targets.reduce((s, q) => s + q.x, 0) / bk.targets.length;
+      this.addScore(AWARD.bank * this.mult, cx, bk.targets[0].y + 26, '#9fe8ff', 20);
+      this.say('ALVOS COMPLETOS!', '#9fe8ff', 200);
+      this.stats.banks++;
+      this.cannons.forEach(c => this.lightCannon(c));
+      this.audio.bank();
+    }
+  }
+
+  lightCannon(c) {
+    if (!c || c.lit) return false;
+    c.lit = true; c.glow = 1;
+    this.audio.light();
+    return true;
+  }
+
+  /* Eventos da rampa: pontos de trecho pagos uma vez por volta (paid), rampa completa, volta e queda */
+  onTrack(b, ev) {
+    const tr = ev.track;
+    if (ev.type === 'seg') {
+      const from = tr.segs[ev.from];
+      if (from.award && !ev.paid[ev.from]) {          // completou um loop ou uma espiral
+        ev.paid[ev.from] = true;
+        this.addScore(from.award, b.x, b.y - 14, '#ffe08a', 18);
+        if (from.label) this.say(from.label, '#ffe08a', 210);
+        this.stats.loops++;
+        this.audio.loop();
+      }
+      if (tr.diverter && ev.from === tr.diverter.at) this.audio.tick();
+    } else if (ev.type === 'complete') {
+      const seg = tr.segs[ev.seg];
+      let pts = AWARD.ramp;
+      if (seg.award && !ev.paid[ev.seg]) { ev.paid[ev.seg] = true; pts += seg.award; }
+      this.addScore(pts, b.x, b.y - 14, '#9fe8ff', 20);
+      this.stats.ramps++;
+      this.lightCannon(this.cannons.find(c => !c.lit));
+      this.burst(b.x, b.y, '#9fe8ff', 12, 140);
+      this.audio.ramp();
+    } else if (ev.type === 'rollback') {
+      this.stats.rollbacks++;
+      this.audio.rollback();
+    } else if (ev.type === 'falloff') {
+      this.stats.falloffs++;
+      this.floaters.push({ x: b.x + 30, y: b.y, text: 'QUASE!', life: 1, max: 1, color: '#ffb866', size: 15 });
+      this.audio.rollback();
+    }
   }
 
   /* Bola praticamente parada por >1 s: limpa os pinos vizinhos e dá um impulso de escape */
@@ -782,6 +1303,11 @@ class Game {
       if (y < TABLE.T + PHYS.ballR) { y = TABLE.T + PHYS.ballR; vy = -vy * PHYS.wallE; }
       for (const p of this.pegs) if (!p.cleared && Math.hypot(x - p.x, y - p.y) < p.r + PHYS.ballR) return pts;
       for (const bp of this.bumpers) if (Math.hypot(x - bp.x, y - bp.y) < bp.r + PHYS.ballR) return pts;
+      for (const bk of this.dropBanks) for (const t of bk.targets) {
+        if (!t.up) continue;
+        const [ax, ay, bx, by] = bk.seg(t), q = closestOnSegment(x, y, ax, ay, bx, by);
+        if (Math.hypot(x - q.x, y - q.y) < t.rad + PHYS.ballR) return pts;
+      }
       if (y > 560) return pts;
       if (i % 5 === 0) pts.push([x, y]);
     }
@@ -798,7 +1324,8 @@ class Game {
 'use strict';
 /* Renderer25D.js — desenho com profundidade 2.5D. A física é 2D; aqui aplicamos:
    - projeção trapezoidal (topo 86% da largura, base 100%) simulando mesa inclinada;
-   - sombras projetadas (+6px X, +10px Y); rampa eleva a bola (escala 1,12x e sombra mais longe);
+   - sombras projetadas (+6px X, +10px Y); a altura z (rampa, voo do canhão) afasta a sombra e aumenta a bola;
+   - rampas desenhadas como aqueduto dourado sobre colunas, com canal de lápis-lazúli;
    - gradientes radiais, brilho especular e glow nos itens ativados. */
 
 const TAU = Math.PI * 2;
@@ -955,17 +1482,33 @@ class Renderer25D {
     this.drawPegs(c, g);
     this.drawFlippers(c, g);
     this.drawBottom(c, g);
-    this.drawBalls(c, g, 0);
-    this.drawRamp(c, g);
-    this.drawBalls(c, g, 1);
+    this.drawBalls(c, g, false);          // bolas na mesa passam por baixo da rampa
+    this.drawTracks(c, g);
+    this.drawBalls(c, g, true);           // bolas na rampa ou voando
     this.drawEffects(c, g);
     this.drawHUD(c, g);
     this.drawOverlay(c, g);
   }
 
   circ(c, x, y, r) { const p = this.P(x, y); c.arc(p[0], p[1], r * this.s(y), 0, TAU); }
+  /* retângulo de cantos redondos (sem depender de ctx.roundRect, que celulares antigos não têm) */
+  rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  glowAt(c, x, y, size, alpha) {
+    if (alpha <= 0) return;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, alpha);
+    c.drawImage(this.sp.glow, x - size / 2, y - size / 2, size, size);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  /* Altura z (px) -> deslocamento da sombra, escala e opacidade da sombra (efeito limitado a 120 px) */
+  elev(z) {
+    const q = Math.min(Math.max(z || 0, 0), 120);
+    return { dx: 6 + q / 3, dy: 10 + q * 0.58, k: 1 + q / 200, a: Math.max(0.2, 0.3 * (1 - q / 240)) };
+  }
 
-  /* bumpers, slingshots, kickers, rollovers, girador */
+  /* bumpers, slingshots, kickers, rollovers e os elementos do marco B1 que ficam no nível da mesa */
   drawTable(c, g) {
     // sombras
     c.fillStyle = 'rgba(0,0,0,0.28)';
@@ -1007,14 +1550,138 @@ class Renderer25D {
       c.beginPath(); c.arc(p[0], p[1], rr, 0, TAU); c.fill(); c.stroke();
       if (r.lit || r.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = r.lit ? 0.8 : r.flash; c.drawImage(this.sp.glow, p[0] - rr * 3, p[1] - rr * 3, rr * 6, rr * 6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     }
-    // girador (cata-vento)
-    const sp = g.spinner, p = this.P(sp.x, sp.y), k = this.s(sp.y);
-    c.save(); c.translate(p[0], p[1]); c.scale(k, k * 0.55);
-    c.rotate(sp.angle); c.lineCap = 'round';
-    c.strokeStyle = '#4a2f00'; c.lineWidth = 11; c.beginPath(); c.moveTo(-26, 0); c.lineTo(26, 0); c.stroke();
-    c.strokeStyle = '#e6b43c'; c.lineWidth = 7; c.stroke();
+    for (const sp of g.spinners) this.drawSpinner(c, sp);
+    for (const r of g.rubbers) this.drawRubber(c, r);
+    for (const pt of g.portals) this.drawPortal(c, g, pt);
+    for (const m of g.magnets) this.drawMagnet(c, g, m);
+    for (const bk of g.dropBanks) this.drawDropBank(c, bk);
+    for (const cn of g.cannons) this.drawCannon(c, g, cn);
+  }
+
+  /* Spinner: placa dourada num eixo atravessando a pista; a largura aparente muda com o giro */
+  drawSpinner(c, sp) {
+    const a = this.P(sp.a[0], sp.a[1]), b = this.P(sp.b[0], sp.b[1]);
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const cs = Math.cos(sp.angle), w = 1 + 6 * Math.abs(cs);
+    const p0 = [a[0] + dx * 0.12, a[1] + dy * 0.12], p1 = [a[0] + dx * 0.88, a[1] + dy * 0.88];
+    c.lineCap = 'round'; c.strokeStyle = '#4a2f00'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.beginPath();
+    c.moveTo(p0[0] + nx * w, p0[1] + ny * w); c.lineTo(p1[0] + nx * w, p1[1] + ny * w);
+    c.lineTo(p1[0] - nx * w, p1[1] - ny * w); c.lineTo(p0[0] - nx * w, p0[1] - ny * w); c.closePath();
+    c.fillStyle = cs > 0 ? '#f1c453' : '#8a5f12'; c.fill();
+    c.strokeStyle = '#4a2f00'; c.lineWidth = 1.5; c.stroke();
+    for (const q of [a, b]) { c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(q[0], q[1], 4, 0, TAU); c.fill(); }
+  }
+
+  /* Borracha: faixa preta entre dois postes dourados; pisca ao rebater */
+  drawRubber(c, r) {
+    const a = this.P(r.a[0], r.a[1]), b = this.P(r.b[0], r.b[1]), k = this.s((r.a[1] + r.b[1]) / 2);
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 10 * k;
+    c.beginPath(); c.moveTo(a[0] + 5, a[1] + 8); c.lineTo(b[0] + 5, b[1] + 8); c.stroke();
+    c.strokeStyle = r.flash > 0 ? '#fffbe0' : '#1a120a'; c.lineWidth = 9 * k;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(a[0], a[1] - 2.5 * k); c.lineTo(b[0], b[1] - 2.5 * k); c.stroke();
+    for (const q of [a, b]) {
+      c.fillStyle = '#d9a62f'; c.beginPath(); c.arc(q[0], q[1], 6 * k, 0, TAU); c.fill();
+      c.strokeStyle = '#4a2f00'; c.lineWidth = 2; c.stroke();
+    }
+  }
+
+  /* Portal: poço de lápis-lazúli com ondas (entrada) e anel com seta (saída) */
+  drawPortal(c, g, pt) {
+    const A = this.P(pt.a.x, pt.a.y), r = pt.a.r * this.s(pt.a.y);
+    const gr = c.createRadialGradient(A[0], A[1], 1, A[0], A[1], r + 3);
+    gr.addColorStop(0, '#050d1f'); gr.addColorStop(0.62, '#1f4fa8'); gr.addColorStop(1, '#9fe8ff');
+    c.fillStyle = gr; c.beginPath(); c.arc(A[0], A[1], r + 3, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.strokeStyle = 'rgba(159,232,255,0.75)'; c.lineWidth = 1.6; c.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const a0 = g.time * 2.2 + i * Math.PI;
+      c.beginPath(); c.arc(A[0], A[1], r * (0.42 + 0.26 * i), a0, a0 + 2.1); c.stroke();
+    }
+    const B = this.P(pt.b.x, pt.b.y), rb = 11 * this.s(pt.b.y);
+    c.fillStyle = 'rgba(31,79,168,0.35)'; c.beginPath(); c.arc(B[0], B[1], rb, 0, TAU); c.fill();
+    c.lineWidth = 2.5; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.save(); c.translate(B[0], B[1]); c.rotate(pt.b.angle);
+    c.fillStyle = '#9fe8ff'; c.beginPath(); c.moveTo(rb + 8, 0); c.lineTo(rb, -5); c.lineTo(rb, 5); c.closePath(); c.fill();
     c.restore();
-    c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(p[0], p[1], 4 * k, 0, TAU); c.fill();
+    if (pt.flash > 0) { this.glowAt(c, A[0], A[1], r * 5, pt.flash); this.glowAt(c, B[0], B[1], rb * 5, pt.flash); }
+  }
+
+  /* Magneto "Olho de Hórus": disco de faiança turquesa; o campo pontilhado gira só quando está pronto */
+  drawMagnet(c, g, m) {
+    const p = this.P(m.x, m.y), k = this.s(m.y), ready = m.cool <= 0 && !m.busy;
+    if (ready) {
+      c.strokeStyle = 'rgba(56,182,168,' + (0.22 + 0.12 * Math.sin(g.time * 3)) + ')';
+      c.lineWidth = 2; c.setLineDash([4, 6]); c.lineDashOffset = -g.time * 14;
+      c.beginPath(); c.arc(p[0], p[1], m.R * k, 0, TAU); c.stroke();
+      c.setLineDash([]); c.lineDashOffset = 0;
+    }
+    c.save(); c.translate(p[0], p[1]); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.arc(5, 8, 16, 0, TAU); c.fill();
+    c.globalAlpha = ready ? 1 : 0.6;
+    const gr = c.createRadialGradient(-5, -6, 2, 0, 0, 16);
+    gr.addColorStop(0, '#7fe0d0'); gr.addColorStop(0.55, '#1f8a8c'); gr.addColorStop(1, '#0b3d4a');
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 15, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.fillStyle = '#fff3d6'; c.beginPath();                                   // olho (amêndoa)
+    c.moveTo(-10, 0); c.quadraticCurveTo(0, -8, 10, 0); c.quadraticCurveTo(0, 6, -10, 0); c.fill();
+    c.strokeStyle = '#1a1206'; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = '#1f4fa8'; c.beginPath(); c.arc(0, -0.6, 3.4, 0, TAU); c.fill();
+    c.fillStyle = '#0b1530'; c.beginPath(); c.arc(0, -0.6, 1.5, 0, TAU); c.fill();
+    c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-11, -6); c.quadraticCurveTo(0, -13, 11, -6); c.stroke();   // sobrancelha
+    c.beginPath(); c.moveTo(-3, 4); c.lineTo(-4.5, 11); c.stroke();                      // lágrima
+    c.beginPath(); c.moveTo(4, 3.5); c.quadraticCurveTo(10, 9, 4.5, 12); c.stroke();     // espiral
+    c.restore();
+    if (m.glow > 0) this.glowAt(c, p[0], p[1], 70 * k, m.glow);
+  }
+
+  /* Banco de alvos: tabuletas de cornalina em pé; caídas viram uma fenda escura */
+  drawDropBank(c, bk) {
+    for (const t of bk.targets) {
+      const a = this.P(t.x - t.w / 2, t.y), b = this.P(t.x + t.w / 2, t.y), k = this.s(t.y), w = b[0] - a[0];
+      if (t.up) {
+        const h = 10 * k;
+        c.fillStyle = 'rgba(0,0,0,0.28)'; this.rr(c, a[0] + 4, a[1] - h / 2 + 6, w, h, 3); c.fill();
+        const gr = c.createLinearGradient(0, a[1] - h / 2, 0, a[1] + h / 2);
+        gr.addColorStop(0, '#ff9a6c'); gr.addColorStop(1, '#a3260f');
+        c.fillStyle = gr; this.rr(c, a[0], a[1] - h / 2, w, h, 3); c.fill();
+        c.strokeStyle = t.flash > 0 ? '#fffbe0' : '#c99a2e'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(a[0] + 4, a[1] - h / 2 + 2, w - 8, 1.6);
+      } else {
+        c.fillStyle = '#3a2606'; c.fillRect(a[0] + 1, a[1] - 1.5, w - 2, 3);
+        if (t.flash > 0) this.glowAt(c, (a[0] + b[0]) / 2, a[1], 40, t.flash);
+      }
+    }
+  }
+
+  /* Canhão lateral: cano de basalto apontado para o pouso; lâmpada de cornalina acesa = carregado */
+  drawCannon(c, g, cn) {
+    const p = this.P(cn.x, cn.y), k = this.s(cn.y);
+    if (cn.lit) {                                   // seta na pista avisando que o canhão pega a bola
+      const z = cn.zone, m = this.P((z[0] + z[1]) / 2, (z[2] + z[3]) / 2);
+      c.strokeStyle = 'rgba(255,106,61,' + (0.45 + 0.35 * Math.sin(g.time * 5)) + ')'; c.lineWidth = 3.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(m[0] - 8, m[1] - 5); c.lineTo(m[0], m[1] + 3); c.lineTo(m[0] + 8, m[1] - 5); c.stroke();
+    }
+    c.save(); c.translate(p[0], p[1]); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(6, 10, 16, 0, TAU); c.fill();
+    c.save(); c.rotate(cn.aimAngle);
+    c.fillStyle = '#2b1d12'; this.rr(c, 0, -7, 30, 14, 4); c.fill();
+    c.fillStyle = '#c99a2e'; c.fillRect(22, -7, 4, 14);
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(3, -5, 24, 2.5);
+    c.restore();
+    const gr = c.createRadialGradient(-4, -5, 2, 0, 0, 15);
+    gr.addColorStop(0, '#6a5444'); gr.addColorStop(1, '#1e140c');
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
+    c.fillStyle = cn.lit ? '#ff6a3d' : '#3a2606'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill();
+    c.restore();
+    if (cn.lit) this.glowAt(c, p[0], p[1], 46 * k, 0.35 + 0.2 * Math.sin(g.time * 4));
+    if (cn.glow > 0) this.glowAt(c, p[0], p[1], 90 * k, cn.glow);
   }
 
   drawLauncher(c, g) {
@@ -1060,6 +1727,12 @@ class Renderer25D {
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.2 * Math.sin(g.time * 6);
         c.drawImage(this.sp.glow, q[0] - r * 2, q[1] - r * 2, r * 4, r * 4);
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      }
+      if (p.spin) {                                           // pino que gira: listras em cruz girando
+        c.save(); c.translate(q[0], q[1]); c.rotate(p.rot);
+        c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 2; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-r * 0.55, 0); c.lineTo(r * 0.55, 0); c.moveTo(0, -r * 0.55); c.lineTo(0, r * 0.55); c.stroke();
+        c.restore();
       }
     }
   }
@@ -1118,39 +1791,80 @@ class Renderer25D {
     }
   }
 
-  drawBalls(c, g, z) {
+  /* up=false: bolas na mesa (antes da rampa); up=true: bolas na rampa ou voando (por cima de tudo).
+     A altura aparece na sombra (mais longe e mais clara) e num leve aumento da bola. */
+  drawBalls(c, g, up) {
     for (const b of g.balls) {
-      if ((b.z || 0) !== z) continue;
-      const sc = this.s(b.y) * (z ? 1.12 : 1), r = b.r * sc;
-      // rastro
-      for (let i = 0; i < b.trail.length; i++) {
+      if (!!(b.track || b.air) !== up) continue;
+      const e = this.elev(b.z), sc = this.s(b.y) * e.k, r = b.r * sc;
+      for (let i = 0; i < b.trail.length; i++) {                     // rastro
         const t = b.trail[i], q = this.P(t[0], t[1]), a = (i + 1) / b.trail.length;
         c.globalAlpha = a * 0.25; c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(q[0], q[1], r * (0.4 + 0.5 * a), 0, TAU); c.fill();
       }
       c.globalAlpha = 1;
-      const off = z ? 14 : 6, offY = z ? 24 : 10;                // rampa: sombra mais afastada (altura)
-      const sh = this.P(b.x + off, b.y + offY);
-      c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(sh[0], sh[1], r, 0, TAU); c.fill();
+      const sh = this.P(b.x + e.dx, b.y + e.dy);
+      c.fillStyle = 'rgba(0,0,0,' + e.a.toFixed(3) + ')';
+      c.beginPath(); c.arc(sh[0], sh[1], r / e.k, 0, TAU); c.fill();
       const q = this.P(b.x, b.y);
       c.drawImage(this.sp.ball, q[0] - r, q[1] - r, r * 2, r * 2);
     }
   }
 
-  drawRamp(c, g) {
-    const pts = g.ramp.path.map(p => this.P(p[0], p[1]));
+  /* Rampas: aqueduto dourado sobre colunas, com canal de lápis-lazúli. A sombra se afasta com a altura.
+     Camadas desenhadas trecho a trecho na mesma ordem (sem emenda visível entre trechos). */
+  drawTracks(c, g) {
     c.lineCap = 'round'; c.lineJoin = 'round';
-    const path = () => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
-    c.globalAlpha = 0.92;
-    path(); c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 30; c.save(); c.translate(8, 10); c.stroke(); c.restore();
-    path(); c.strokeStyle = '#4a2f00'; c.lineWidth = 28; c.stroke();
-    path(); c.strokeStyle = '#d9a62f'; c.lineWidth = 22; c.stroke();
-    path(); c.strokeStyle = 'rgba(150,230,255,0.45)'; c.lineWidth = 14; c.stroke();
-    path(); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3; c.save(); c.translate(-4, -2); c.stroke(); c.restore();
-    c.globalAlpha = 1;
-    // seta de entrada
-    const e = g.ramp.entry, a = this.P((e.x0 + e.x1) / 2, e.y1 - 12);
-    c.fillStyle = 'rgba(255,240,170,' + (0.5 + 0.4 * Math.sin(g.time * 5)) + ')';
-    c.beginPath(); c.moveTo(a[0], a[1] - 12); c.lineTo(a[0] - 9, a[1] + 4); c.lineTo(a[0] + 9, a[1] + 4); c.closePath(); c.fill();
+    for (const tr of g.tracks) {
+      const segs = Object.keys(tr.segs).map(k => tr.segs[k]);
+      const path = (sg, ox = 0, oy = 0) => {
+        c.beginPath();
+        sg.pts.forEach((pt, i) => { const q = this.P(pt[0] + ox, pt[1] + oy); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+      };
+      c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 15;                // sombra
+      for (const sg of segs) {
+        c.beginPath();
+        sg.pts.forEach((pt, i) => { const e = this.elev(sg.z[i]), q = this.P(pt[0] + e.dx, pt[1] + e.dy); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+        c.stroke();
+      }
+      for (const sg of segs) {                                         // colunas
+        for (let s = 14; s < sg.len; s += 34) {
+          const z = sg.zAt(s);
+          if (z < 6) continue;
+          const pt = sg.pos(s), top = this.P(pt[0], pt[1]), bot = this.P(pt[0], pt[1] + z * 0.5);
+          c.strokeStyle = '#5e3f00'; c.lineWidth = 6; c.beginPath(); c.moveTo(top[0], top[1]); c.lineTo(bot[0], bot[1]); c.stroke();
+          c.strokeStyle = '#c99a2e'; c.lineWidth = 2; c.beginPath(); c.moveTo(top[0] - 1.5, top[1]); c.lineTo(bot[0] - 1.5, bot[1]); c.stroke();
+        }
+      }
+      for (const [color, w] of [['#4a2f00', 16], ['#d9a62f', 12], ['#2c58a6', 6]]) {   // largura total 16 px
+        c.strokeStyle = color; c.lineWidth = w;
+        for (const sg of segs) { path(sg); c.stroke(); }
+      }
+      c.strokeStyle = 'rgba(255,243,184,0.75)'; c.lineWidth = 1.5;        // brilho na borda
+      for (const sg of segs) { path(sg, -2, -2.5); c.stroke(); }
+
+      const d = tr.diverter;                                           // desvio: aponta o próximo caminho
+      if (d) {
+        const at = tr.segs[d.at], j = at.pts[at.pts.length - 1], t = tr.segs[d.options[d.idx]].tan(0);
+        const p0 = this.P(j[0], j[1]), p1 = this.P(j[0] + t[0] * 16, j[1] + t[1] * 16);
+        c.strokeStyle = '#4a2f00'; c.lineWidth = 7; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
+        c.strokeStyle = d.flash > 0 ? '#fffbe0' : '#ffe9a0'; c.lineWidth = 4; c.stroke();
+        c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(p0[0], p0[1], 4.5, 0, TAU); c.fill();
+        if (d.flash > 0) this.glowAt(c, p0[0], p0[1], 50, d.flash);
+      }
+      const m = tr.mouth;                                              // porta: setas acendendo em sequência
+      if (m) {
+        const px = -m.dir[1], py = m.dir[0];
+        for (let i = 0; i < 3; i++) {                                  // desenhadas sobre o trilho, longe dos pinos
+          const f = (i + 0.5) / 3, x = m.a[0] + (m.b[0] - m.a[0]) * f + m.dir[0] * 13, y = m.a[1] + (m.b[1] - m.a[1]) * f + m.dir[1] * 13;
+          const al = 0.3 + 0.6 * Math.max(0, Math.sin(g.time * 4 - i * 0.9));
+          const tip = this.P(x + m.dir[0] * 5, y + m.dir[1] * 5);
+          const l = this.P(x - m.dir[0] * 4 + px * 8, y - m.dir[1] * 4 + py * 8), r = this.P(x - m.dir[0] * 4 - px * 8, y - m.dir[1] * 4 - py * 8);
+          c.strokeStyle = 'rgba(40,20,0,0.6)'; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(tip[0], tip[1]); c.lineTo(r[0], r[1]); c.stroke();
+          c.strokeStyle = 'rgba(159,232,255,' + al.toFixed(3) + ')'; c.lineWidth = 3.5; c.stroke();
+        }
+      }
+    }
   }
 
   drawEffects(c, g) {

@@ -52,6 +52,24 @@ Valores e regras de premiação **não** foram alterados.
 na mesma escrita. Antes de conceder, verifica se o ID já existe. Nenhum dado pessoal é usado como chave.
 Os testes pendentes já estão escritos como `test.todo`.
 
+## Marco B1 — concessões novas
+
+Os elementos de pinball do B1 seguram a bola ou pagam prêmio. Cada um tem a sua chave de "já processado" e
+testes de corrida (duas bolas no mesmo sub-passo) e de idempotência (2× seguidas e 2× ao mesmo tempo).
+
+| Concessão | Chave de "já processado" | Corrida (mesmo sub-passo) | Idempotência |
+|---|---|---|---|
+| Alvo que cai (200 × mult) | `target.up` vira falso na hora | Duas bolas no mesmo alvo: paga 1× | ✓ |
+| Bônus do banco (2.000 × mult) + acender canhões | `bank.done` | Duas bolas nos 2 últimos alvos: bônus 1× | ✓ |
+| Carga do canhão (+500, lançamento) | `cannon.lit` + `busy` | Duas bolas no mesmo canhão: 1 carga, 1 lançamento | ✓ |
+| Magneto (+150, segura e lança) | `busy` + recarga de 1,8 s | Duas bolas: segura 1 | ✓ |
+| Kicker (+200, segura e dispara) | `busy` + recarga de 0,8 s | Duas bolas: segura 1 (**corrigido**, ver bug 8) | — |
+| Portal (+100) | `ball.portalCool` (0,6 s) | — | ✓ |
+| Rampa completa (+300 e trecho) | fim da volta (`ball.track` volta a nulo); trecho pago 1× por volta (`paid`) | Duas bolas completando: cada uma paga a sua volta e acende um canhão diferente | ✓ (+ loop: voltar e passar de novo não paga) |
+| Spinner (25 por meia-volta) | conta giros da placa, fora do passo das bolas | 3 bolas pagam o mesmo que 1 (**corrigido**, ver bug 7) | — |
+
+Total depois do B1: **96 testes passando, 0 falhando, 7 pendentes**.
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |

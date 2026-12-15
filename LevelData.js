@@ -34,6 +34,59 @@ const LevelData = (() => {
     return { x: p.x, y: p.y, motion: { type: 'orbit', cx, cy, R: Math.hypot(dx, dy), a: Math.atan2(dy, dx), w } };
   });
 
+  /* ---------- Mesa comum (marco B1): elementos de pinball fora da zona dos pinos ----------
+     Zona dos pinos: x 50..482, y 150..432. Os elementos ficam no alto (y < 150), nas pistas laterais,
+     na faixa entre os pinos e as palhetas (acima dos estilingues) e embaixo das palhetas.
+     Magneto e portal: folga >= 13 px de qualquer pino (inclusive os móveis) e bumper de todas as fases. */
+  const BASE_TABLE = {
+    rollovers: [[130, 94], [170, 94], [210, 94]],      // sóis do alto à esquerda (o lançador esconderia o do meio)
+    kickers: [{ x: 40, y: 300, vx: 280, vy: -560 }],
+    spinners: [{ a: [22, 240], b: [62, 240] }],
+    magnets: [{ x: 120, y: 468, R: 34 }],
+    portals: [{ a: { x: 420, y: 468, r: 16 }, b: { x: 150, y: 128, r: 16, angle: Math.PI / 3 } }],
+    dropBanks: [{ targets: [[352, 128], [380, 128], [408, 128], [436, 128]], bonus: 2000 }],
+    cannons: [
+      { side: -1, x: 48, y: 700, zone: [20, 112, 646, 682], land: [210, 94] },   // pousa no sol da direita
+      { side: 1, x: 492, y: 700, zone: [428, 520, 646, 682], land: [395, 104] }  // pousa sobre os alvos
+    ],
+    rubbers: [{ a: [22, 846], b: [104, 880] }, { a: [518, 846], b: [436, 880] }]
+  };
+
+  /* Pontos de um arco (sentido de "a0" para "a1"), com raio variando de r0 a r1 (espiral quando r0 ≠ r1) */
+  const coil = (cx, cy, r0, r1, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, a = a0 + (a1 - a0) * t, r = r0 + (r1 - r0) * t;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  });
+  const ramp = (from, to, n) => Array.from({ length: n }, (_, i) => from + (to - from) * (n === 1 ? 0 : i / (n - 1)));
+
+  /* Rampa do Sol: sobe pela pista direita; no topo o desvio alterna A (cai sobre os pinos) e B (trilho pelo
+     alto até a pista esquerda). variant: 'padrao' | 'loop' | 'espiral' muda o fim do trecho B.
+     Entrada: porta lateral na pista direita (x 486, y 300..424); a bola que entra indo para a direita é
+     desviada pelo funil para cima. Devagar demais, desce de volta e sai embaixo da pista (no estilingue). */
+  function sunRamp(variant = 'padrao') {
+    const deg = Math.PI / 180;
+    const segs = {
+      main: { pts: [[502, 424], [502, 180], [500, 146], [490, 120], [472, 102]], z: [0, 18, 22, 24, 24] },
+      A: { pts: [[472, 102], [452, 96], [430, 96]], z: [24, 12, 0], label: 'A' }
+    };
+    if (variant === 'loop') {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 66], [72, 72]], z: [24, 26, 26, 22, 22, 22], next: 'loop', label: 'B' };
+      const pts = coil(72, 98, 26, 26, -90 * deg, -540 * deg, 30);
+      segs.loop = { pts, z: pts.map(() => 22), next: 'out', award: 500, loop: { minV: 150, from: 0.55, to: 0.85 }, label: 'LOOP!' };
+      segs.out = { pts: [[46, 98], [42, 124], [38, 150]], z: [22, 10, 0] };
+    } else if (variant === 'espiral') {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 64], [70, 68]], z: [24, 26, 26, 22, 22, 22], next: 'spiral', label: 'B' };
+      const pts = coil(70, 100, 32, 13, -90 * deg, -540 * deg, 36);
+      segs.spiral = { pts, z: ramp(22, 6, pts.length), next: 'out', award: 300, label: 'ESPIRAL!' };
+      const e = pts[pts.length - 1];
+      segs.out = { pts: [e, [e[0] - 3, 126], [48, 150]], z: [6, 3, 0] };
+    } else {
+      segs.B = { pts: [[472, 102], [452, 76], [410, 64], [150, 62], [100, 64], [66, 80], [46, 108], [38, 150]], z: [24, 26, 26, 22, 20, 16, 8, 0], award: 200, label: 'B' };
+    }
+    return { id: 'sol', name: 'Rampa do Sol', mouth: { a: [486, 300], b: [486, 424], dir: [1, 0] }, start: 'main', segs,
+      diverter: { at: 'main', options: ['A', 'B'] } };
+  }
+
   const levels = [
     { // 1 — pirâmide em grade hexagonal
       name: 'Pirâmide de Rá', orange: 22,
@@ -48,11 +101,11 @@ const LevelData = (() => {
       }
     },
     { // 2 — anéis do sol, girando em sentidos opostos
-      name: 'Anéis do Sol', orange: 22,
+      name: 'Anéis do Sol', orange: 22, ramp: 'loop',
       bumpers: [{ x: 270, y: 468, r: 22 }],
       gen() {
         return [].concat(
-          ring(270, 285, 40, 7),
+          ring(270, 285, 40, 7).map(p => ({ ...p, spin: 220 })),     // anel interno: pinos que giram
           ring(270, 285, 80, 14, 0, -0.8),
           ring(270, 285, 120, 20, 0, 0.6),
           ring(125, 300, 34, 6), ring(415, 300, 34, 6),
@@ -60,7 +113,7 @@ const LevelData = (() => {
       }
     },
     { // 3 — espiral dupla que gira devagar
-      name: 'Espiral de Osíris', orange: 20,
+      name: 'Espiral de Osíris', orange: 20, ramp: 'espiral',
       bumpers: [{ x: 270, y: 468, r: 22 }, { x: 150, y: 425, r: 20 }, { x: 390, y: 425, r: 20 }],
       gen() {
         const cx = 270, cy = 290, out = [];
@@ -122,9 +175,11 @@ const LevelData = (() => {
     for (let k = idx.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
     pegs.forEach(p => { p.type = 'blue'; });
     idx.slice(0, orange).forEach(k => { pegs[k].type = 'orange'; });
-    idx.slice(orange, orange + 2).forEach(k => { pegs[k].type = 'green'; });
-    return { name: L.name, pegs, bumpers, orange };
+    idx.slice(orange, orange + 2).forEach((k, n) => { pegs[k].type = 'green'; pegs[k].spin = n ? -240 : 240; });
+    const table = JSON.parse(JSON.stringify(BASE_TABLE));          // cópia: cada partida tem seus elementos
+    table.tracks = [sunRamp(L.ramp)];
+    return { name: L.name, pegs, bumpers, orange, table };
   }
 
-  return { levels, build, count: levels.length };
+  return { levels, build, count: levels.length, sunRamp, BASE_TABLE };
 })();

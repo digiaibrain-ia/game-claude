@@ -69,6 +69,49 @@ const cases = [
     grant: () => __game.saveBest(),
     measure: () => [__game.best, localStorage.getItem('templo-best')].join('|'),
     expect: () => '4321|4321'
+  },
+  /* marco B1: a concessão é pedida pela mesma bola, recolocada no mesmo ponto a cada pedido */
+  {
+    name: 'alvo que cai (mesma bola no mesmo alvo)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__t = g.dropBanks[0].targets[0]; window.__s0 = g.score; },
+    grant: () => { const b = window.__b, t = window.__t; b.x = b.px = t.x; b.y = b.py = t.y - 13; b.vx = 0; b.vy = 200; __game.stepBall(b, 1 / 240); },
+    measure: () => __game.score - window.__s0,
+    expect: () => 200
+  },
+  {
+    name: 'bônus do banco de alvos (último alvo)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); const T = g.dropBanks[0].targets; T.slice(0, 3).forEach(t => { t.up = false; }); window.__b = g.balls[0]; window.__t = T[3]; window.__s0 = g.score; },
+    grant: () => { const b = window.__b, t = window.__t; b.x = b.px = t.x; b.y = b.py = t.y - 13; b.vx = 0; b.vy = 200; __game.stepBall(b, 1 / 240); },
+    measure: () => [__game.score - window.__s0, __game.stats.banks].join('|'),
+    expect: () => '2200|1'
+  },
+  {
+    name: 'carga do canhão (mesma bola)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__s0 = g.score; },
+    grant: () => { const b = window.__b; b.x = b.px = 66; b.y = b.py = 650; b.vx = 0; b.vy = 100; __game.stepBall(b, 1 / 240); },
+    measure: () => [__game.score - window.__s0, __game.cannons[0].lit, __game.stats.cannons].join('|'),
+    expect: () => '500|false|1'
+  },
+  {
+    name: 'captura do magneto (mesma bola)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__s0 = g.score; },
+    grant: () => { const b = window.__b, m = __game.magnets[0]; b.x = b.px = m.x; b.y = b.py = m.y; b.vx = 0; b.vy = 0; __game.stepBall(b, 1 / 240); },
+    measure: () => __game.score - window.__s0,
+    expect: () => 150
+  },
+  {
+    name: 'portal (mesma bola)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__s0 = g.score; },
+    grant: () => { const b = window.__b, p = __game.portals[0]; b.x = b.px = p.a.x; b.y = b.py = p.a.y; b.vx = 400; b.vy = 0; __game.stepBall(b, 1 / 240); },
+    measure: () => __game.score - window.__s0,
+    expect: () => 100
+  },
+  {
+    name: 'rampa completa (mesma bola no fim do trecho A)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); const b = g.balls[0], tr = g.tracks[0]; tr.place(b, 'A', tr.segs.A.len - 0.5, 300); window.__b = b; window.__s0 = g.score; },
+    grant: () => __game.stepBall(window.__b, 1 / 240),
+    measure: () => [__game.score - window.__s0, __game.stats.ramps].join('|'),
+    expect: () => '300|1'
   }
 ];
 
