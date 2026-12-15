@@ -1,0 +1,130 @@
+'use strict';
+/* LevelData.js — fases modulares. Cada fase gera o layout dos pinos (estáticos e móveis);
+   a cor (laranja/verde/azul) é sorteada com semente fixa, então a fase é sempre a mesma. */
+const LevelData = (() => {
+  const TAU = Math.PI * 2;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Formas básicas */
+  const ring = (cx, cy, R, n, a0 = 0, w = 0) => Array.from({ length: n }, (_, i) => {
+    const a = a0 + i * TAU / n;
+    const p = { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R };
+    if (w) p.motion = { type: 'orbit', cx, cy, R, a, w };       // roda em torno do centro
+    return p;
+  });
+  const line = (x0, y0, x1, y1, n) => Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 0 : i / (n - 1);
+    return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t };
+  });
+  const arc = (cx, cy, R, a0, a1, n) => Array.from({ length: n }, (_, i) => {
+    const a = a0 + (a1 - a0) * (n === 1 ? 0 : i / (n - 1));
+    return { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R };
+  });
+  /* Faz um grupo de pinos girar rigidamente em torno de (cx,cy) */
+  const spin = (pegs, cx, cy, w) => pegs.map(p => {
+    const dx = p.x - cx, dy = p.y - cy;
+    return { x: p.x, y: p.y, motion: { type: 'orbit', cx, cy, R: Math.hypot(dx, dy), a: Math.atan2(dy, dx), w } };
+  });
+
+  const levels = [
+    { // 1 — pirâmide em grade hexagonal
+      name: 'Pirâmide de Rá', orange: 22,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const out = [];
+        for (let r = 0; r < 8; r++) {
+          const y = 170 + r * 34, half = 30 + r * 40, dx = 42, off = (r % 2) * dx / 2;
+          for (let x = 270 - dx * 5 + off; x <= 270 + dx * 5; x += dx) if (Math.abs(x - 270) <= half) out.push({ x, y });
+        }
+        return out;
+      }
+    },
+    { // 2 — anéis do sol, girando em sentidos opostos
+      name: 'Anéis do Sol', orange: 22,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        return [].concat(
+          ring(270, 285, 40, 7),
+          ring(270, 285, 80, 14, 0, -0.8),
+          ring(270, 285, 120, 20, 0, 0.6),
+          ring(125, 300, 34, 6), ring(415, 300, 34, 6),
+          line(90, 425, 450, 425, 9));
+      }
+    },
+    { // 3 — espiral dupla que gira devagar
+      name: 'Espiral de Osíris', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }, { x: 150, y: 425, r: 20 }, { x: 390, y: 425, r: 20 }],
+      gen() {
+        const cx = 270, cy = 290, out = [];
+        for (let k = 0; k < 2; k++) {
+          let th = 0;
+          for (;;) {
+            const r = 22 + th * 11;
+            if (r > 128) break;
+            out.push({ x: cx + Math.cos(th + k * Math.PI) * r, y: cy + Math.sin(th + k * Math.PI) * r });
+            th += 34 / r;
+          }
+        }
+        return spin(out, cx, cy, 0.35).concat(line(75, 185, 75, 400, 6), line(465, 185, 465, 400, 6), line(90, 420, 450, 420, 9));
+      }
+    },
+    { // 4 — tijolos do templo, duas fileiras deslizantes
+      name: 'Muralha de Tijolos', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const out = [];
+        for (let r = 0; r < 6; r++) {
+          const y = 180 + r * 40, sliding = (r === 1 || r === 4), start = 70 + (r % 2) * 30;
+          for (let i = 0, x = start; x <= 470; x += 30, i++) {
+            if (i % 4 === 3) continue;
+            if (sliding) {
+              if (x < 100 || x > 400) continue;
+              out.push({ x, y, motion: { type: 'slide', x0: x, amp: 45, w: r === 1 ? 0.9 : -0.9, ph: 0 } });
+            } else out.push({ x, y });
+          }
+        }
+        return out;
+      }
+    },
+    { // 5 — arcos e colunas, com uma roda de estrela
+      name: 'Arcos de Karnak', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        return [].concat(
+          arc(130, 395, 60, Math.PI, TAU, 9), arc(270, 395, 60, Math.PI, TAU, 9), arc(410, 395, 60, Math.PI, TAU, 9),
+          arc(200, 305, 55, Math.PI, TAU, 8), arc(340, 305, 55, Math.PI, TAU, 8),
+          arc(270, 225, 60, Math.PI, TAU, 9),
+          line(75, 190, 75, 400, 6), line(465, 190, 465, 400, 6),
+          ring(270, 285, 26, 5, 0, 1.2));
+      }
+    }
+  ];
+
+  function build(i) {
+    const L = levels[i % levels.length];
+    const rnd = mulberry32(1234 + i * 77);
+    const bumpers = L.bumpers.map(b => ({ ...b }));
+    // zonas de exclusão: bumpers, girador, kicker
+    const ex = bumpers.map(b => [b.x, b.y, b.r + 40]).concat([[48, 240, 46], [40, 300, 46]]);
+    const pegs = L.gen().filter(p => p.motion ||
+      (p.x >= 50 && p.x <= 482 && p.y >= 150 && p.y <= 432 && !ex.some(e => Math.hypot(p.x - e[0], p.y - e[1]) < e[2])));
+    const orange = Math.min(L.orange, Math.max(5, pegs.length - 10));
+    // embaralha (Fisher–Yates com semente) e distribui as cores
+    const idx = pegs.map((_, k) => k);
+    for (let k = idx.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [idx[k], idx[j]] = [idx[j], idx[k]]; }
+    pegs.forEach(p => { p.type = 'blue'; });
+    idx.slice(0, orange).forEach(k => { pegs[k].type = 'orange'; });
+    idx.slice(orange, orange + 2).forEach(k => { pegs[k].type = 'green'; });
+    return { name: L.name, pegs, bumpers, orange };
+  }
+
+  return { levels, build, count: levels.length };
+})();

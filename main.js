@@ -1,0 +1,72 @@
+'use strict';
+/* main.js — laço principal e entrada (toque, mouse, teclado).
+   Mira: toque/arraste e solte para atirar. Durante a jogada: metade esquerda/direita = palhetas. */
+const canvas = document.getElementById('c');
+const audio = new AudioSynth();
+const game = new Game(audio);
+const view = new Renderer25D(canvas, game);
+window.__game = game;           // gancho para testes automatizados
+
+const pointers = new Map();     // pointerId -> { mode: 'aim' | 'flip', side: 'L' | 'R' }
+
+function recountFlip() {
+  let l = 0, r = 0;
+  pointers.forEach(p => { if (p.mode === 'flip') (p.side === 'L' ? l++ : r++); });
+  game.ptrL = l; game.ptrR = r;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  audio.resume();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
+  const p = view.toLogical(e.clientX, e.clientY);
+  if (game.state !== 'aim' && game.state !== 'play') { game.tap(); return; }
+  if (game.state === 'aim') {
+    game.setAim(p[0], p[1]);
+    pointers.set(e.pointerId, { mode: 'aim' });
+  } else {
+    pointers.set(e.pointerId, { mode: 'flip', side: p[0] < TABLE.W / 2 ? 'L' : 'R' });
+    recountFlip();
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (game.state !== 'aim') return;
+  const p = view.toLogical(e.clientX, e.clientY);
+  if (e.pointerType === 'mouse' || pointers.has(e.pointerId)) game.setAim(p[0], p[1]);
+});
+
+function release(e) {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  pointers.delete(e.pointerId);
+  if (p.mode === 'aim' && e.type === 'pointerup') game.fire();   // soltar o dedo atira
+  recountFlip();
+}
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  audio.resume();
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') game.keyL = true;
+  else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') game.keyR = true;
+  else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (game.state === 'aim') game.fire(); else game.tap();
+  }
+});
+addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') game.keyL = false;
+  else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') game.keyR = false;
+});
+
+let last = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  game.update(dt);
+  view.render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

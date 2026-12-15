@@ -1,0 +1,55 @@
+'use strict';
+/* AudioSynth.js — sons procedurais (Web Audio API). Nenhum arquivo de áudio.
+   O AudioContext só é criado após um gesto do usuário (regra dos navegadores móveis). */
+class AudioSynth {
+  constructor() { this.ctx = null; this.master = null; this.muted = false; }
+
+  resume() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.3;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { /* sem áudio: o jogo segue normalmente */ }
+  }
+
+  tone(freq, dur, type = 'sine', vol = 0.3, slideTo = null, delay = 0) {
+    if (!this.ctx || this.muted) return;
+    try {
+      const t0 = this.ctx.currentTime + delay;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) { /* ignora */ }
+  }
+
+  /* Pino atingido: nota que sobe a cada pino do mesmo turno (escala maior em 2 oitavas) */
+  pegHit(n) {
+    const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 29, 31];
+    const s = scale[Math.min(n, scale.length - 1)];
+    this.tone(330 * Math.pow(2, s / 12), 0.28, 'triangle', 0.32);
+  }
+  launch()  { this.tone(180, 0.18, 'square', 0.15, 520); }
+  flip()    { this.tone(140, 0.05, 'square', 0.12, 90); }
+  bumper()  { this.tone(300, 0.16, 'sawtooth', 0.2, 700); }
+  sling()   { this.tone(240, 0.1, 'square', 0.18, 480); }
+  kick()    { this.tone(120, 0.25, 'sawtooth', 0.22, 600); }
+  ramp()    { this.tone(400, 0.4, 'sine', 0.2, 1200); }
+  tick()    { this.tone(900, 0.03, 'square', 0.08); }
+  green()   { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.3, null, i * 0.07)); }
+  free()    { [659, 880, 1175].forEach((f, i) => this.tone(f, 0.2, 'sine', 0.3, null, i * 0.08)); }
+  fever()   { [392, 494, 587, 784, 988, 1175].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.3, null, i * 0.09)); }
+  prize()   { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.35, 'sine', 0.3, null, i * 0.1)); }
+  win()     { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.3, null, i * 0.12)); }
+  lose()    { [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.35, 'sawtooth', 0.18, null, i * 0.16)); }
+}
