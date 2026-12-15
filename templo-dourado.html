@@ -1330,10 +1330,10 @@ class Game {
 
 const TAU = Math.PI * 2;
 const PEG_PAL = {
-  blue:   ['#2a5fe0', '#a9c5ff', '#0b2680'],
-  orange: ['#f07410', '#ffd9a6', '#7a2e00'],
-  green:  ['#1fb75a', '#c4f8d8', '#06481f'],
-  purple: ['#a244f0', '#f0dcff', '#3b0b73']
+  blue:   ['#3f7dff', '#cfe4ff', '#081e6e'],
+  orange: ['#ff8a12', '#ffe3b0', '#6e2500'],
+  green:  ['#23d16a', '#d8ffe6', '#043c18'],
+  purple: ['#c15bff', '#f6e6ff', '#330a66']
 };
 
 function makeSprite(size, fn) {
@@ -1381,15 +1381,22 @@ class Renderer25D {
         const pal = PEG_PAL[t];
         (hit ? sp.pegHit : sp.peg)[t] = makeSprite(64, (c, S) => {
           const m = S / 2;
-          let g = c.createRadialGradient(m - 8, m - 9, 2, m, m, m);       // aro dourado
-          g.addColorStop(0, '#fff3b8'); g.addColorStop(0.6, '#c99a2e'); g.addColorStop(1, '#5e3f00');
+          let g = c.createRadialGradient(m - 8, m - 9, 2, m, m, m);       // aro dourado facetado
+          g.addColorStop(0, '#fff6c9'); g.addColorStop(0.55, '#e0ab35'); g.addColorStop(1, '#4a2f00');
           c.fillStyle = g; c.beginPath(); c.arc(m, m, m - 1, 0, TAU); c.fill();
-          g = c.createRadialGradient(m - 9, m - 10, 2, m, m, 26);          // miolo colorido
-          g.addColorStop(0, pal[1]); g.addColorStop(0.45, pal[0]); g.addColorStop(1, pal[2]);
+          c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.2;     // aro interno (bisel)
+          c.beginPath(); c.arc(m, m, m - 4, 0, TAU); c.stroke();
+          g = c.createRadialGradient(m - 9, m - 10, 2, m, m, 26);          // miolo colorido (gema)
+          g.addColorStop(0, pal[1]); g.addColorStop(0.4, pal[0]); g.addColorStop(0.8, pal[2]); g.addColorStop(1, pal[2]);
           c.fillStyle = g; c.beginPath(); c.arc(m, m, 25, 0, TAU); c.fill();
           if (hit) { c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.arc(m, m, 25, 0, TAU); c.fill(); }
-          c.fillStyle = 'rgba(255,255,255,0.85)';                          // brilho especular
+          // facetas: linhas sutis cruzando a gema, como um corte lapidado
+          c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1;
+          for (const a of [0.5, 2.0, 3.6]) { c.beginPath(); c.moveTo(m, m); c.lineTo(m + Math.cos(a) * 24, m + Math.sin(a) * 24); c.stroke(); }
+          c.fillStyle = 'rgba(255,255,255,0.9)';                          // brilho especular principal
           c.beginPath(); c.ellipse(m - 9, m - 11, 7, 4, -0.7, 0, TAU); c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.6)';                          // brilho secundário (faceta)
+          c.beginPath(); c.arc(m + 7, m + 9, 2.4, 0, TAU); c.fill();
         });
       }
     }
@@ -1421,14 +1428,14 @@ class Renderer25D {
     const c = bg.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);
     const out = c.createLinearGradient(0, 0, 0, bg.height);
-    out.addColorStop(0, '#2a1a0a'); out.addColorStop(1, '#120a04');
+    out.addColorStop(0, '#3a1f06'); out.addColorStop(1, '#170d03');
     c.fillStyle = out; c.fillRect(0, 0, bg.width, bg.height);
     this.setLogical(c);
     const { L, R, T, H } = TABLE;
 
-    // piso de arenito
+    // piso de arenito (paleta mais quente e saturada)
     const g = c.createLinearGradient(0, T, 0, H);
-    g.addColorStop(0, '#a47c40'); g.addColorStop(1, '#dcb676');
+    g.addColorStop(0, '#c2893a'); g.addColorStop(0.55, '#e3ab57'); g.addColorStop(1, '#f2c478');
     this.poly(c, [[L, T], [R, T], [R, H], [L, H]]);
     c.fillStyle = g; c.fill();
     c.save(); c.clip();
@@ -1465,9 +1472,22 @@ class Renderer25D {
     // moldura dourada
     this.poly(c, [[L, T], [R, T], [R, H + 20], [L, H + 20]]);
     c.lineJoin = 'round';
-    c.strokeStyle = '#4a2f00'; c.lineWidth = 16; c.stroke();
-    c.strokeStyle = '#c99a2e'; c.lineWidth = 11; c.stroke();
+    c.strokeStyle = '#3a2400'; c.lineWidth = 17; c.stroke();
+    c.strokeStyle = '#d9a62f'; c.lineWidth = 12; c.stroke();
     c.strokeStyle = '#ffe9a0'; c.lineWidth = 3; c.stroke();
+
+    // relevo esculpido: pequenos hieróglifos entalhados correndo pela moldura lateral
+    c.save(); c.lineCap = 'round';
+    for (const x of [L, R]) {
+      for (let y = T + 30; y < H; y += 26) {
+        const a = this.P(x, y), k = this.s(y);
+        c.strokeStyle = 'rgba(70,45,10,0.55)'; c.lineWidth = 2.4 * k;
+        c.beginPath(); c.moveTo(a[0], a[1] - 7 * k); c.lineTo(a[0], a[1] + 7 * k); c.stroke();
+        c.strokeStyle = 'rgba(255,233,160,0.3)'; c.lineWidth = 1 * k;
+        c.beginPath(); c.moveTo(a[0] - 1, a[1] - 6 * k); c.lineTo(a[0] - 1, a[1] + 6 * k); c.stroke();
+      }
+    }
+    c.restore();
   }
 
   /* ---------- frame ---------- */
@@ -1770,7 +1790,7 @@ class Renderer25D {
         const x0 = TABLE.L + i * 100, x1 = x0 + 100;
         const a = this.P(x0 + 6, yTop), b = this.P(x1 - 6, yTop), d = this.P(x1 - 16, TABLE.H - 4), e = this.P(x0 + 16, TABLE.H - 4);
         const gr = c.createLinearGradient(0, yTop, 0, TABLE.H);
-        gr.addColorStop(0, '#f6c64b'); gr.addColorStop(1, '#6a4500');
+        gr.addColorStop(0, '#ffcf63'); gr.addColorStop(0.5, '#e08a1f'); gr.addColorStop(1, '#5c3200');
         c.fillStyle = gr; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill();
         c.strokeStyle = '#4a2f00'; c.lineWidth = 3; c.stroke();
         const m = this.P((x0 + x1) / 2, yTop + 22);
@@ -1783,9 +1803,12 @@ class Renderer25D {
       const bk = g.bucket, hw = bk.w / 2;
       const a = this.P(bk.x - hw, yTop), b = this.P(bk.x + hw, yTop), d = this.P(bk.x + hw - 14, TABLE.H - 8), e = this.P(bk.x - hw + 14, TABLE.H - 8);
       const gr = c.createLinearGradient(0, yTop, 0, TABLE.H);
-      gr.addColorStop(0, bk.flash > 0 ? '#fffbe0' : '#fff3b8'); gr.addColorStop(0.4, '#d9a62f'); gr.addColorStop(1, '#6a4500');
+      gr.addColorStop(0, bk.flash > 0 ? '#fffbe0' : '#ffb86b'); gr.addColorStop(0.45, '#d9801f'); gr.addColorStop(1, '#5c3200');
       c.fillStyle = gr; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill();
       c.strokeStyle = '#4a2f00'; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = 'rgba(70,40,5,0.4)'; c.lineWidth = 1.4;              // relevo entalhado (linhas de pedra)
+      c.beginPath(); c.moveTo(a[0] + 6, a[1] + (d[1] - a[1]) * 0.4); c.lineTo(d[0] - 6, d[1] - (d[1] - a[1]) * 0.05);
+      c.moveTo(a[0] + 10, a[1] + (d[1] - a[1]) * 0.7); c.lineTo(d[0] - 10, d[1] - (d[1] - a[1]) * 0.02); c.stroke();
       c.fillStyle = '#2a1800'; c.fillRect(a[0] + 8, a[1] + 1, b[0] - a[0] - 16, 5);
       if (bk.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = bk.flash; c.drawImage(this.sp.glow, a[0] - 20, yTop - 40, bk.w + 40, 120); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     }
@@ -1885,29 +1908,46 @@ class Renderer25D {
     c.globalAlpha = 1;
   }
 
-  /* HUD: bolas restantes, pinos laranja restantes, pontuação e barra multiplicadora */
+  /* cartela entalhada: cápsula escura com borda dourada dupla (estilo cartucho egípcio) */
+  cartouche(c, x, y, w, h) {
+    const gr = c.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, '#4a2c0a'); gr.addColorStop(1, '#241304');
+    this.rr(c, x, y, w, h, h / 2); c.fillStyle = gr; c.fill();
+    c.strokeStyle = '#2c1a04'; c.lineWidth = 3; this.rr(c, x, y, w, h, h / 2); c.stroke();
+    c.strokeStyle = '#e0ab35'; c.lineWidth = 1.6; this.rr(c, x + 1.5, y + 1.5, w - 3, h - 3, h / 2 - 1.5); c.stroke();
+  }
+
+  /* HUD: bolas restantes, pinos laranja restantes, pontuação e barra multiplicadora, em cápsulas douradas */
   drawHUD(c, g) {
     const gr = c.createLinearGradient(0, 0, 0, 56);
-    gr.addColorStop(0, '#3a2408'); gr.addColorStop(1, '#1d1204');
+    gr.addColorStop(0, '#2c1a06'); gr.addColorStop(1, '#140b02');
     c.fillStyle = gr; c.fillRect(0, 0, TABLE.W, 56);
-    c.fillStyle = '#c99a2e'; c.fillRect(0, 54, TABLE.W, 2);
     c.textBaseline = 'middle';
-    c.drawImage(this.sp.ball, 12, 8, 20, 20);
-    c.font = 'bold 20px Georgia, serif'; c.textAlign = 'left'; c.fillStyle = '#fff3b8';
-    c.fillText('×' + g.ballsLeft, 38, 19);
-    c.textAlign = 'right';
-    c.drawImage(this.sp.peg.orange, TABLE.W - 108, 8, 20, 20);
-    c.fillText(g.orangeLeft + '/' + g.orangeTotal, TABLE.W - 12, 19);
-    c.textAlign = 'center'; c.font = 'bold 26px Georgia, serif'; c.fillStyle = '#ffe9a0';
-    c.fillText(g.score.toLocaleString('pt-BR'), TABLE.W / 2, 19);
-    // barra multiplicadora
-    const labels = ['1x', '2x', '3x', '5x', '10x'], w = (TABLE.W - 24) / 5;
+
+    this.cartouche(c, 6, 6, 92, 28);
+    c.drawImage(this.sp.ball, 12, 10, 20, 20);
+    c.font = 'bold 18px Georgia, serif'; c.textAlign = 'left'; c.fillStyle = '#fff3b8';
+    c.fillText('×' + g.ballsLeft, 36, 20);
+
+    this.cartouche(c, TABLE.W - 116, 6, 110, 28);
+    c.drawImage(this.sp.peg.orange, TABLE.W - 108, 10, 20, 20);
+    c.textAlign = 'right'; c.font = 'bold 16px Georgia, serif'; c.fillStyle = '#fff3b8';
+    c.fillText(g.orangeLeft + '/' + g.orangeTotal, TABLE.W - 12, 20);
+
+    const scoreW = 180, scoreX = TABLE.W / 2 - scoreW / 2;
+    this.cartouche(c, scoreX, 4, scoreW, 24);
+    c.textAlign = 'center'; c.font = 'bold 22px Georgia, serif'; c.fillStyle = '#ffe9a0';
+    c.fillText(g.score.toLocaleString('pt-BR'), TABLE.W / 2, 17);
+
+    // barra multiplicadora: pílulas douradas entalhadas
+    const labels = ['1x', '2x', '3x', '5x', '10x'], n = 5, gap = 3, w = (TABLE.W - 24 - gap * (n - 1)) / n;
     c.font = 'bold 10px Georgia, serif';
-    for (let i = 0; i < 5; i++) {
-      const on = i <= g.multIndex;
-      c.fillStyle = on ? (i === g.multIndex ? '#ffd86b' : '#b98a22') : '#3a2a10';
-      c.fillRect(12 + i * w + 1, 38, w - 2, 11);
-      c.fillStyle = on ? '#2a1800' : '#8a6a30'; c.fillText(labels[i], 12 + i * w + w / 2, 44);
+    for (let i = 0; i < n; i++) {
+      const on = i <= g.multIndex, x = 12 + i * (w + gap);
+      this.rr(c, x, 38, w, 12, 6);
+      c.fillStyle = on ? (i === g.multIndex ? '#ffd86b' : '#b98a22') : '#2c1a06'; c.fill();
+      c.strokeStyle = on ? '#fff3b8' : '#4a2f00'; c.lineWidth = 1; this.rr(c, x, 38, w, 12, 6); c.stroke();
+      c.fillStyle = on ? '#2a1800' : '#7a5a2a'; c.fillText(labels[i], x + w / 2, 44.5);
     }
     c.textBaseline = 'alphabetic';
   }
