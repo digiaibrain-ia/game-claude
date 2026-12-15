@@ -4,8 +4,10 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
 
 ## Jogar
 - Abra `templo-dourado.html` (arquivo único) no navegador do celular ou do PC.
-- Mire arrastando o dedo e solte para atirar. Durante a jogada: metade esquerda/direita da tela = palhetas.
+- Mire arrastando o dedo e solte para atirar. Durante a jogada: lado esquerdo/direito = palhetas
+  independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo.
 - Teclado: ←/→ ou A/D = palhetas, Espaço = atirar.
+- O HUD mostra a fase atual ("Fase N/5"), além de bolas, pontos, laranjas e moedas.
 
 ## Desenvolver
 | Comando | O que faz |

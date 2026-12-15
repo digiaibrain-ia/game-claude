@@ -1,6 +1,7 @@
 'use strict';
 /* main.js — laço principal e entrada (toque, mouse, teclado).
-   Mira: toque/arraste e solte para atirar. Durante a jogada: metade esquerda/direita = palhetas. */
+   Mira: toque/arraste e solte para atirar. Durante a jogada: lado esquerdo/direito = palhetas
+   independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo. */
 const canvas = document.getElementById('c');
 const audio = new AudioSynth();
 const game = new Game(audio);
@@ -12,7 +13,10 @@ const pointers = new Map();     // pointerId -> { mode: 'aim' | 'flip', side: 'L
 
 function recountFlip() {
   let l = 0, r = 0;
-  pointers.forEach(p => { if (p.mode === 'flip') (p.side === 'L' ? l++ : r++); });
+  pointers.forEach(p => {
+    if (p.mode !== 'flip') return;
+    if (p.side === 'C') { l++; r++; } else if (p.side === 'L') l++; else r++;
+  });
   game.ptrL = l; game.ptrR = r;
 }
 
@@ -26,7 +30,9 @@ canvas.addEventListener('pointerdown', e => {
     game.setAim(p[0], p[1]);
     pointers.set(e.pointerId, { mode: 'aim' });
   } else {
-    pointers.set(e.pointerId, { mode: 'flip', side: p[0] < TABLE.W / 2 ? 'L' : 'R' });
+    const band = TABLE.W * 0.22;                        // faixa central: um só toque aciona as duas palhetas
+    const center = Math.abs(p[0] - TABLE.W / 2) < band / 2;
+    pointers.set(e.pointerId, { mode: 'flip', side: center ? 'C' : (p[0] < TABLE.W / 2 ? 'L' : 'R') });
     recountFlip();
   }
 });

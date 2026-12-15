@@ -116,6 +116,7 @@ class Magnet {
     this.x = x; this.y = y; this.R = R;
     this.force = 1400; this.throwSpeed = 560; this.hold = 0.45; this.coolTime = 1.8;
     this.cool = 0; this.busy = false; this.glow = 0;
+    this.streak = 0; this.hitCountAtGrab = 0;   // anti-ressonância: pegar/lançar sem progresso entre as vezes
   }
   /* Campo de atração; devolve true quando a bola chega ao centro devagar o bastante (captura) */
   pull(b, h) {

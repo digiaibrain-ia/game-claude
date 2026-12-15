@@ -683,6 +683,13 @@ class Renderer25D {
     c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 14px Georgia, serif'; c.fillStyle = '#fff3b8';
     c.fillText(g.coins.toLocaleString('pt-BR'), 32, 71);
     c.textBaseline = 'alphabetic';
+
+    // indicador de fase: cápsula central, logo abaixo da pontuação
+    const faseW = 84, faseX = TABLE.W / 2 - faseW / 2;
+    this.cartouche(c, faseX, 60, faseW, 22);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 13px Georgia, serif'; c.fillStyle = '#d9c08a';
+    c.fillText('Fase ' + (g.levelIdx + 1) + '/' + LevelData.count, TABLE.W / 2, 71);
+    c.textBaseline = 'alphabetic';
   }
 
   panel(c, y, h) {
@@ -699,6 +706,7 @@ class Renderer25D {
       this.panel(c, 250, 440);
       this.text(c, 'TEMPLO', 340, 54, '#ffd86b'); this.text(c, 'DOURADO', 400, 54, '#ffd86b');
       this.text(c, 'Pinball dos Faraós', 440, 20, '#d9c08a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 463, 15, '#9fe8ff');
       this.text(c, 'Mire e solte o dedo para atirar.', 490, 17, '#fff3b8');
       this.text(c, 'Toque nas metades da tela para as palhetas.', 515, 17, '#fff3b8');
       this.text(c, 'Limpe todos os pinos laranja!', 540, 17, '#ffb866');
@@ -714,7 +722,7 @@ class Renderer25D {
     } else if (g.state === 'win') {
       this.panel(c, 290, 360);
       this.text(c, 'FASE COMPLETA!', 350, 36, '#ffd86b');
-      this.text(c, g.levelName, 385, 20, '#d9c08a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 385, 20, '#d9c08a');
       const stars = '★'.repeat(g.starsNow || 0) + '☆'.repeat(3 - (g.starsNow || 0));
       this.text(c, stars, 418, 26, '#ffd86b');
       this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 452, 24);
@@ -729,6 +737,7 @@ class Renderer25D {
     } else if (g.state === 'lose') {
       this.panel(c, 300, 300);
       this.text(c, 'FIM DE JOGO', 365, 38, '#ff9d7a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 395, 15, '#9fe8ff');
       this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 425, 28);
       this.text(c, 'Laranjas restantes: ' + g.orangeLeft, 465, 18, '#ffb866');
       this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 500, 18, '#9fe8ff');

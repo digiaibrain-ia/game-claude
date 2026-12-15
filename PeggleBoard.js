@@ -95,6 +95,7 @@ class Game {
     this.stats = { ramps: 0, rollbacks: 0, falloffs: 0, loops: 0, spins: 0, kicks: 0, magnets: 0,
       portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0, exitkicks: 0, saves: 0, pots: 0 };
     this.balls = []; this.particles = []; this.floaters = [];
+    this.totalHits = 0;                 // conta todo acerto de pino (anti-ressonância do magneto, abaixo)
     this.saverT = 0; this.saverUsed = false; this.freeShotPending = false;   // marco B2: salva-bola e pista de retorno
     this.queuedPower = null; this.powerX2 = false;       // marco B3: poder guardado e multiplicador dobrado nesta jogada
     this.ballsLeft = 10; this.score = 0; this.shotHits = 0;
@@ -220,7 +221,7 @@ class Game {
   /* Registro do primeiro toque num pino: pontos, som, partículas, laranja/verde/roxo */
   registerHit(p) {
     if (p.hit) return;
-    p.hit = true; p.glow = 1; this.noHitT = 0;
+    p.hit = true; p.glow = 1; this.noHitT = 0; this.totalHits++;
     const base = p.purple ? 500 : p.type === 'orange' ? 100 : 10;
     this.addScore(base * this.effMult, p.x, p.y, p.purple ? '#e9c4ff' : p.type === 'orange' ? '#ffcf8a' : '#fff');
     this.audio.pegHit(this.shotHits++);
@@ -627,6 +628,10 @@ class Game {
 
   /* Segura a bola num elemento (kicker, magneto, canhão): um de cada vez */
   grab(b, kind, el, t) {
+    if (kind === 'magnet') {              // anti-ressonância: pegar/lançar sem acertar pino novo entre as vezes
+      el.streak = (this.totalHits === el.hitCountAtGrab) ? el.streak + 1 : 0;
+      el.hitCountAtGrab = this.totalHits;
+    }
     b.hold = { kind, el, t };
     el.busy = true;
     b.px = b.x = el.x; b.py = b.y = el.y; b.vx = 0; b.vy = 0;
@@ -640,7 +645,11 @@ class Game {
       b.vx = el.vx; b.vy = el.vy; el.cool = 0.8;
       this.audio.kick();
     } else if (kind === 'magnet') {
-      const [dx, dy] = this.magnetAim(el);
+      let [dx, dy] = this.magnetAim(el);
+      if (el.streak >= 3) {                // anti-ressonância: 3 vezes sem progresso -> escapa pro lado, quebra o loop
+        const dir = el.streak % 2 === 0 ? 1 : -1, L = Math.hypot(0.8, 0.6);
+        dx = dir * 0.8 / L; dy = -0.6 / L; el.streak = 0;
+      }
       b.vx = dx * el.throwSpeed; b.vy = dy * el.throwSpeed;
       el.cool = el.coolTime;
       this.audio.throw();

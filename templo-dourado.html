@@ -707,6 +707,7 @@ class Magnet {
     this.x = x; this.y = y; this.R = R;
     this.force = 1400; this.throwSpeed = 560; this.hold = 0.45; this.coolTime = 1.8;
     this.cool = 0; this.busy = false; this.glow = 0;
+    this.streak = 0; this.hitCountAtGrab = 0;   // anti-ressonância: pegar/lançar sem progresso entre as vezes
   }
   /* Campo de atração; devolve true quando a bola chega ao centro devagar o bastante (captura) */
   pull(b, h) {
@@ -939,6 +940,7 @@ class Game {
     this.stats = { ramps: 0, rollbacks: 0, falloffs: 0, loops: 0, spins: 0, kicks: 0, magnets: 0,
       portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0, exitkicks: 0, saves: 0, pots: 0 };
     this.balls = []; this.particles = []; this.floaters = [];
+    this.totalHits = 0;                 // conta todo acerto de pino (anti-ressonância do magneto, abaixo)
     this.saverT = 0; this.saverUsed = false; this.freeShotPending = false;   // marco B2: salva-bola e pista de retorno
     this.queuedPower = null; this.powerX2 = false;       // marco B3: poder guardado e multiplicador dobrado nesta jogada
     this.ballsLeft = 10; this.score = 0; this.shotHits = 0;
@@ -1064,7 +1066,7 @@ class Game {
   /* Registro do primeiro toque num pino: pontos, som, partículas, laranja/verde/roxo */
   registerHit(p) {
     if (p.hit) return;
-    p.hit = true; p.glow = 1; this.noHitT = 0;
+    p.hit = true; p.glow = 1; this.noHitT = 0; this.totalHits++;
     const base = p.purple ? 500 : p.type === 'orange' ? 100 : 10;
     this.addScore(base * this.effMult, p.x, p.y, p.purple ? '#e9c4ff' : p.type === 'orange' ? '#ffcf8a' : '#fff');
     this.audio.pegHit(this.shotHits++);
@@ -1471,6 +1473,10 @@ class Game {
 
   /* Segura a bola num elemento (kicker, magneto, canhão): um de cada vez */
   grab(b, kind, el, t) {
+    if (kind === 'magnet') {              // anti-ressonância: pegar/lançar sem acertar pino novo entre as vezes
+      el.streak = (this.totalHits === el.hitCountAtGrab) ? el.streak + 1 : 0;
+      el.hitCountAtGrab = this.totalHits;
+    }
     b.hold = { kind, el, t };
     el.busy = true;
     b.px = b.x = el.x; b.py = b.y = el.y; b.vx = 0; b.vy = 0;
@@ -1484,7 +1490,11 @@ class Game {
       b.vx = el.vx; b.vy = el.vy; el.cool = 0.8;
       this.audio.kick();
     } else if (kind === 'magnet') {
-      const [dx, dy] = this.magnetAim(el);
+      let [dx, dy] = this.magnetAim(el);
+      if (el.streak >= 3) {                // anti-ressonância: 3 vezes sem progresso -> escapa pro lado, quebra o loop
+        const dir = el.streak % 2 === 0 ? 1 : -1, L = Math.hypot(0.8, 0.6);
+        dx = dir * 0.8 / L; dy = -0.6 / L; el.streak = 0;
+      }
       b.vx = dx * el.throwSpeed; b.vy = dy * el.throwSpeed;
       el.cool = el.coolTime;
       this.audio.throw();
@@ -2291,6 +2301,13 @@ class Renderer25D {
     c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 14px Georgia, serif'; c.fillStyle = '#fff3b8';
     c.fillText(g.coins.toLocaleString('pt-BR'), 32, 71);
     c.textBaseline = 'alphabetic';
+
+    // indicador de fase: cápsula central, logo abaixo da pontuação
+    const faseW = 84, faseX = TABLE.W / 2 - faseW / 2;
+    this.cartouche(c, faseX, 60, faseW, 22);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 13px Georgia, serif'; c.fillStyle = '#d9c08a';
+    c.fillText('Fase ' + (g.levelIdx + 1) + '/' + LevelData.count, TABLE.W / 2, 71);
+    c.textBaseline = 'alphabetic';
   }
 
   panel(c, y, h) {
@@ -2307,6 +2324,7 @@ class Renderer25D {
       this.panel(c, 250, 440);
       this.text(c, 'TEMPLO', 340, 54, '#ffd86b'); this.text(c, 'DOURADO', 400, 54, '#ffd86b');
       this.text(c, 'Pinball dos Faraós', 440, 20, '#d9c08a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 463, 15, '#9fe8ff');
       this.text(c, 'Mire e solte o dedo para atirar.', 490, 17, '#fff3b8');
       this.text(c, 'Toque nas metades da tela para as palhetas.', 515, 17, '#fff3b8');
       this.text(c, 'Limpe todos os pinos laranja!', 540, 17, '#ffb866');
@@ -2322,7 +2340,7 @@ class Renderer25D {
     } else if (g.state === 'win') {
       this.panel(c, 290, 360);
       this.text(c, 'FASE COMPLETA!', 350, 36, '#ffd86b');
-      this.text(c, g.levelName, 385, 20, '#d9c08a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 385, 20, '#d9c08a');
       const stars = '★'.repeat(g.starsNow || 0) + '☆'.repeat(3 - (g.starsNow || 0));
       this.text(c, stars, 418, 26, '#ffd86b');
       this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 452, 24);
@@ -2337,6 +2355,7 @@ class Renderer25D {
     } else if (g.state === 'lose') {
       this.panel(c, 300, 300);
       this.text(c, 'FIM DE JOGO', 365, 38, '#ff9d7a');
+      this.text(c, 'Fase ' + (g.levelIdx + 1) + '/' + LevelData.count + ' — ' + g.levelName, 395, 15, '#9fe8ff');
       this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 425, 28);
       this.text(c, 'Laranjas restantes: ' + g.orangeLeft, 465, 18, '#ffb866');
       this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 500, 18, '#9fe8ff');
@@ -2349,7 +2368,8 @@ class Renderer25D {
 <script>
 'use strict';
 /* main.js — laço principal e entrada (toque, mouse, teclado).
-   Mira: toque/arraste e solte para atirar. Durante a jogada: metade esquerda/direita = palhetas. */
+   Mira: toque/arraste e solte para atirar. Durante a jogada: lado esquerdo/direito = palhetas
+   independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo. */
 const canvas = document.getElementById('c');
 const audio = new AudioSynth();
 const game = new Game(audio);
@@ -2361,7 +2381,10 @@ const pointers = new Map();     // pointerId -> { mode: 'aim' | 'flip', side: 'L
 
 function recountFlip() {
   let l = 0, r = 0;
-  pointers.forEach(p => { if (p.mode === 'flip') (p.side === 'L' ? l++ : r++); });
+  pointers.forEach(p => {
+    if (p.mode !== 'flip') return;
+    if (p.side === 'C') { l++; r++; } else if (p.side === 'L') l++; else r++;
+  });
   game.ptrL = l; game.ptrR = r;
 }
 
@@ -2375,7 +2398,9 @@ canvas.addEventListener('pointerdown', e => {
     game.setAim(p[0], p[1]);
     pointers.set(e.pointerId, { mode: 'aim' });
   } else {
-    pointers.set(e.pointerId, { mode: 'flip', side: p[0] < TABLE.W / 2 ? 'L' : 'R' });
+    const band = TABLE.W * 0.22;                        // faixa central: um só toque aciona as duas palhetas
+    const center = Math.abs(p[0] - TABLE.W / 2) < band / 2;
+    pointers.set(e.pointerId, { mode: 'flip', side: center ? 'C' : (p[0] < TABLE.W / 2 ? 'L' : 'R') });
     recountFlip();
   }
 });

@@ -22,3 +22,9 @@ Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
 | 9 | Sóis do topo | O sol do meio (270, 76) ficava atrás do lançador | Sóis movidos para o alto à esquerda (130/170/210, 94) | `[B1 layout]` e `[recompensa] acender os 3 sóis…` |
 | 10 | Rampa (projeto do B1) | A boca embaixo da pista direita era quase inalcançável (estilingue logo abaixo, bumper central na frente dos tiros rasos) | Porta lateral com funil | `[B1 rampa] …porta lateral…` |
 | 11 | Posições do B1 | Magneto encostava no bumper esquerdo da fase 3 e o portal num pino da fase 2 | Busca por cálculo de pontos livres em todas as fases (inclusive pinos que se movem): magneto (120, 468), portal (420, 468) | `[B1 layout]` |
+
+## Corrigidos depois do B4 (relatados pelo usuário jogando no celular)
+
+| # | Onde | O que acontecia | Correção | Teste |
+|---|---|---|---|---|
+| 12 | Magneto (`PeggleBoard.js`) | Em certas posições o magneto pegava a bola, lançava rumo ao laranja mais próximo, a bola voltava sem progredir e era pega nenhuma bola nova acertada — ciclo visualmente igual a "um loop de disparo pra cima e pra baixo" | Anti-ressonância: `grab()`/`releaseHold()` contam capturas seguidas do mesmo magneto sem nenhum pino novo acertado (`totalHits`); na 3ª vez seguida, o lançamento ignora a mira normal e empurra a bola forte pro lado, quebrando o ciclo | `[correção] magneto: 3 capturas seguidas…` |
