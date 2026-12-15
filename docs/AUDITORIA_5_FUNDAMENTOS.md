@@ -122,12 +122,22 @@ regra pontuada; são correções de ergonomia/controle e dois elementos novos pe
 
 Total depois dessa rodada: **146 testes passando, 0 falhando, 1 pendente**.
 
+## Marco B5 — 8 fases de 20 (entrega parcial)
+
+3 fases novas (6, 7, 8), cada uma com layout e mistura de elementos próprios (ver `SPEC.md`). `build()`
+ganhou suporte a somar palhetas/spinners extras por fase; as palhetas extras passaram a seguir o lado do
+botão (não a posição no array), já que agora o número delas varia por fase. As fases 9-20 não foram criadas
+nesta entrega (ficam para outro modelo gerar depois).
+
+Total depois do B5: **152 testes passando, 0 falhando, 1 pendente** (cada fase nova soma 2: validador de
+pinos e robô vencendo em até 3 tentativas).
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |
 |---|---|
 | Fluxos de abrir, iniciar, atirar, vencer, perder, pontuação, recompensas, recorde | Sensação do toque (tamanho das áreas, atraso) |
-| As 5 fases são vencíveis pelo robô e não travam em 60 jogadas aleatórias | Desempenho (60 fps) em celular médio |
+| As 8 fases são vencíveis pelo robô e não travam em 96 jogadas aleatórias | Desempenho (60 fps) em celular médio |
 | Toques simultâneos (eventos de ponteiro reais) e duas abas | Multitoque físico de verdade, gestos do sistema |
 | `localStorage` bloqueado não quebra o jogo | Modo anônimo / armazenamento cheio em navegadores móveis |
 | Arquivo único em dia com os módulos e jogável | Som e vibração |

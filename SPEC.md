@@ -132,3 +132,31 @@ roleta de prêmios) por cima do jogo, com "suco" (efeitos de satisfação), sem 
 
 **Fora do escopo:** loja/skins (não pedido nesta fase); moedas por pino individual (só por marco/evento, para
 não inflar/duplicar com o placar); 20 fases e balanceamento fino das metas de estrela por fase (B5).
+
+## Marco B5 — 20 fases (entregando 1-8), com mistura livre de elementos
+
+**Objetivo:** ampliar o jogo de 5 para 20 fases, cada uma com layout de pinos próprio e sua própria mistura
+de elementos de pinball — sem simetria obrigatória nem um elemento "extra" fixo por fase. Prioridade:
+divertido e variado (referência: mesas simples só visualmente, mas com muita variedade de pista/objeto),
+não um checklist de regulamento.
+
+**Critérios de aceite**
+- `LevelData.js` ganha 3 fases novas (6, 7 e 8), cada uma com: nome próprio (tema egípcio, sem nomes/arte de
+  jogos existentes), geração de pinos (`gen()`) distinta das 5 anteriores, e pelo menos uma variação de
+  elementos de pinball em relação à mesa-base (mais bumpers, uma palheta lateral extra só de um lado — pode
+  ser em cima, perto do topo da zona de pinos, não só embaixo —, um spinner a mais, etc.), escolhida pelo
+  que fica divertido na fase, não por uma regra fixa de "uma de cada".
+- `build()` ganha suporte a extensões por fase (`extraSideFlippers`, `extraSpinners`) somadas à mesa-base,
+  sem alterar as fases 1-5 nem a mesa-base em si.
+- As palhetas extras (laterais e miniaturas) passam a seguir o lado (`side`) do botão, não a posição no
+  array — necessário porque agora o número de palhetas extras varia por fase.
+- Cada fase nova passa pelos mesmos dois testes automáticos que já existem para 1-5 (gerados por `LD.count`
+  em `tests/flows.test.js`): validador de pinos (contagem, cores, zona jogável, longe de bumpers) e robô
+  Playwright vencendo em até 3 tentativas.
+- As fases 9-20 **não são criadas nesta entrega** — ficam para depois (outro modelo mais barato gera o
+  conteúdo; a estrutura de dados já aceita quantas fases forem adicionadas ao array `levels`).
+- Todos os testes anteriores continuam passando (146 antes do B5).
+
+**Fora do escopo:** fases 9-20; balanceamento fino de dificuldade entre as 8 fases; novo sistema de
+pontuação ou economia; a tela de "não continuar/voltar ao mapa" ao fim de fase (prevista para quando as 20
+fases existirem).

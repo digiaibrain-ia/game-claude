@@ -367,9 +367,11 @@ class Game {
     this.flippers.forEach((f, i) => {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
-      this.miniFlippers[i].pressed = f.pressed;   // marco B2: mesmo botão da palheta grande
-      this.sideFlippers[i].pressed = f.pressed;   // palhetas laterais: mesmo botão
     });
+    // palhetas extras seguem o lado do botão (não a posição no array): o número delas varia por fase (B5)
+    const pressedOf = side => (side < 0 ? this.flippers[0] : this.flippers[1]).pressed;
+    for (const f of this.miniFlippers) f.pressed = pressedOf(f.side);    // marco B2: mesmo botão da palheta grande
+    for (const f of this.sideFlippers) f.pressed = pressedOf(f.side);    // palhetas laterais: mesmo botão
 
     if (this.fever) {
       this.feverT += dt;

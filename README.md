@@ -7,7 +7,7 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
 - Mire arrastando o dedo e solte para atirar. Durante a jogada: lado esquerdo/direito = palhetas
   independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo.
 - Teclado: ←/→ ou A/D = palhetas, Espaço = atirar.
-- O HUD mostra a fase atual ("Fase N/5"), além de bolas, pontos, laranjas e moedas.
+- O HUD mostra a fase atual ("Fase N/8"), além de bolas, pontos, laranjas e moedas.
 
 ## Desenvolver
 | Comando | O que faz |
@@ -53,6 +53,9 @@ ressonância do magneto, faixa central de palhetas, palhetas laterais verticais,
   recompensa diária com sequência de dias e roleta de prêmios (1x por dia cada, na tela de menu). "Suco":
   chuva de moedas/confete, tremor de tela e pausa de impacto curtos, vibração e sons novos. Progresso em
   `localStorage['templo-progress']` (try/catch). Sem moeda paga de verdade nem práticas predatórias.
+- **8 fases** (B5, de 20 previstas — as demais ficam para depois): cada uma com seu próprio layout de pinos
+  e sua própria mistura de elementos, sem simetria obrigatória (ex.: fase 6 e 8 têm uma palheta extra lá em
+  cima, só de um lado; fase 7 tem um spinner a mais na pista direita).
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.

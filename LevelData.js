@@ -178,6 +178,44 @@ const LevelData = (() => {
           line(75, 190, 75, 400, 6), line(465, 190, 465, 400, 6),
           ring(270, 285, 26, 5, 0, 1.2));
       }
+    },
+    { // 6 — olho do deserto: lentes concêntricas com pupila giratória; um bumper extra e uma palheta lá em
+      // cima, só do lado esquerdo (a mesa não precisa ser simétrica pra ser divertida)
+      name: 'Olho do Deserto', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }, { x: 150, y: 410, r: 18 }],
+      extraSideFlippers: [{ side: -1, px: 35, py: 195, len: 55, rad: 7, rest: -80, active: -15 }],
+      gen() {
+        return [].concat(
+          ring(270, 290, 110, 16),
+          ring(270, 290, 70, 12, 0.3),
+          ring(270, 290, 30, 6).map(p => ({ ...p, spin: 200 })),
+          line(80, 290, 460, 290, 9));
+      }
+    },
+    { // 7 — escaravelho sagrado: corpo oval, asas e pernas; spinner extra na pista direita
+      name: 'Escaravelho Sagrado', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      extraSpinners: [{ a: [478, 240], b: [518, 240] }],
+      gen() {
+        const oval = (R, n) => ring(270, 290, R, n).map(p => ({ x: 270 + (p.x - 270) * 1.3, y: p.y }));
+        return [].concat(
+          oval(70, 18), oval(35, 10),
+          line(90, 230, 230, 230, 6), line(310, 230, 450, 230, 6),
+          line(140, 370, 140, 418, 3), line(400, 370, 400, 418, 3));
+      }
+    },
+    { // 8 — trono do faraó: degraus de ziggurate; palheta lá em cima do lado direito e mais bumpers na base
+      name: 'Trono do Faraó', orange: 18,
+      bumpers: [{ x: 270, y: 468, r: 22 }, { x: 170, y: 420, r: 16 }, { x: 370, y: 420, r: 16 }],
+      extraSideFlippers: [{ side: 1, px: 505, py: 195, len: 55, rad: 7, rest: -80, active: -15 }],
+      gen() {
+        const out = [];
+        for (let r = 0; r < 7; r++) {
+          const y = 180 + r * 36, half = 40 + r * 28, n = 6 + r;
+          for (let i = 0; i < n; i++) out.push({ x: 270 - half + (2 * half * i) / (n - 1), y });
+        }
+        return out;
+      }
     }
   ];
 
@@ -198,6 +236,9 @@ const LevelData = (() => {
     idx.slice(orange, orange + 2).forEach((k, n) => { pegs[k].type = 'green'; pegs[k].spin = n ? -240 : 240; });
     const table = JSON.parse(JSON.stringify(BASE_TABLE));          // cópia: cada partida tem seus elementos
     table.tracks = [sunRamp(L.ramp)];
+    // marco B5: cada fase pode somar seus próprios elementos de pinball à mesa-base (sem simetria obrigatória)
+    if (L.extraSideFlippers) table.sideFlippers = table.sideFlippers.concat(L.extraSideFlippers);
+    if (L.extraSpinners) table.spinners = table.spinners.concat(L.extraSpinners);
     return { name: L.name, pegs, bumpers, orange, table };
   }
 
