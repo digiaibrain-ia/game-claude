@@ -122,22 +122,25 @@ regra pontuada; são correções de ergonomia/controle e dois elementos novos pe
 
 Total depois dessa rodada: **146 testes passando, 0 falhando, 1 pendente**.
 
-## Marco B5 — 8 fases de 20 (entrega parcial)
+## Marco B5 — 20 fases completas
 
-3 fases novas (6, 7, 8), cada uma com layout e mistura de elementos próprios (ver `SPEC.md`). `build()`
+15 fases novas (6 a 20), cada uma com layout e mistura de elementos próprios (ver `SPEC.md`). `build()`
 ganhou suporte a somar palhetas/spinners extras por fase; as palhetas extras passaram a seguir o lado do
-botão (não a posição no array), já que agora o número delas varia por fase. As fases 9-20 não foram criadas
-nesta entrega (ficam para outro modelo gerar depois).
+botão (não a posição no array), já que agora o número delas varia por fase.
 
-Total depois do B5: **152 testes passando, 0 falhando, 1 pendente** (cada fase nova soma 2: validador de
-pinos e robô vencendo em até 3 tentativas).
+Junto desta rodada (pedidos do usuário jogando): botão DEV reposicionado (desce pra baixo da zona de pinos,
+sem escurecer a tela toda), botão TILT novo (empurrão manual; 4 numa jogada só trava as palhetas) e conserto
+do "loop de bola" nos bumpers (quiques seguidos em menos de 0,6 s sem tocar em mais nada perdem força).
+
+Total depois do B5: **184 testes passando, 0 falhando, 1 pendente** (cada fase soma 2: validador de pinos e
+robô vencendo em até 3 tentativas; só "desbloqueio de fases e estrelas no mapa" continua pendente).
 
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |
 |---|---|
 | Fluxos de abrir, iniciar, atirar, vencer, perder, pontuação, recompensas, recorde | Sensação do toque (tamanho das áreas, atraso) |
-| As 8 fases são vencíveis pelo robô e não travam em 96 jogadas aleatórias | Desempenho (60 fps) em celular médio |
+| As 20 fases são vencíveis pelo robô e não travam em 240 jogadas aleatórias | Desempenho (60 fps) em celular médio |
 | Toques simultâneos (eventos de ponteiro reais) e duas abas | Multitoque físico de verdade, gestos do sistema |
 | `localStorage` bloqueado não quebra o jogo | Modo anônimo / armazenamento cheio em navegadores móveis |
 | Arquivo único em dia com os módulos e jogável | Som e vibração |

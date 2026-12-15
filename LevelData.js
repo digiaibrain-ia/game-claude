@@ -216,6 +216,160 @@ const LevelData = (() => {
         }
         return out;
       }
+    },
+    { // 9 — obelisco partido: duas colunas pontudas lado a lado
+      name: 'Obelisco Partido', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const out = [];
+        const obelisk = cx => {
+          for (let r = 0; r < 9; r++) {
+            const y = 170 + r * 30, half = 10 + (8 - r) * 4;
+            for (let x = cx - half; x <= cx + half; x += 20) out.push({ x, y });
+          }
+        };
+        obelisk(160); obelisk(380);
+        return out.concat(line(230, 430, 310, 430, 5));
+      }
+    },
+    { // 10 — barca solar: casco em arco raso e mastro
+      name: 'Barca Solar', orange: 15,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        return [].concat(
+          arc(270, 250, 170, 0.1 * Math.PI, 0.9 * Math.PI, 16),
+          line(270, 165, 270, 275, 6),
+          line(220, 185, 320, 185, 5));
+      }
+    },
+    { // 11 — cobra real: corpo em zigue-zague, capelo no fim; palheta extra lá em cima só do lado esquerdo
+      name: 'Cobra Real', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      extraSideFlippers: [{ side: -1, px: 35, py: 195, len: 55, rad: 7, rest: -80, active: -15 }],
+      gen() {
+        const out = [];
+        for (let i = 0; i < 40; i++) {
+          const t = i / 39, x = 70 + t * 340, y = 290 + Math.sin(t * Math.PI * 3) * 110;
+          out.push({ x, y });
+        }
+        return out.concat(ring(410, 180, 22, 6));
+      }
+    },
+    { // 12 — portal de Anúbis: arco duplo sobre um limiar
+      name: 'Portal de Anúbis', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        return [].concat(
+          arc(270, 420, 160, Math.PI, TAU, 20),
+          arc(270, 420, 110, Math.PI, TAU, 14),
+          line(140, 428, 400, 428, 8));
+      }
+    },
+    { // 13 — jardim de lótus: pétalas em volta de um miolo giratório; spinner extra na pista direita
+      name: 'Jardim de Lótus', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      extraSpinners: [{ a: [478, 240], b: [518, 240] }],
+      gen() {
+        const petals = [];
+        for (let k = 0; k < 6; k++) {
+          const a = k * TAU / 6, cx = 270 + Math.cos(a) * 90, cy = 290 + Math.sin(a) * 90;
+          petals.push(...ring(cx, cy, 24, 6));
+        }
+        return petals.concat(ring(270, 290, 30, 8).map(p => ({ ...p, spin: 180 })));
+      }
+    },
+    { // 14 — máscara dourada: contorno oval, olhos e queixo
+      name: 'Máscara Dourada', orange: 18,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const faceOutline = ring(270, 290, 100, 22).map(p => ({ x: 270 + (p.x - 270) * 0.9, y: 290 + (p.y - 290) * 1.3 }));
+        return [].concat(faceOutline, ring(220, 250, 16, 6), ring(320, 250, 16, 6), line(240, 370, 300, 370, 4));
+      }
+    },
+    { // 15 — rio Nilo: fileiras onduladas de pino a pino; palheta extra lá em cima só do lado direito
+      name: 'Rio Nilo', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      extraSideFlippers: [{ side: 1, px: 505, py: 195, len: 55, rad: 7, rest: -80, active: -15 }],
+      gen() {
+        const out = [];
+        for (let row = 0; row < 4; row++) {
+          const y0 = 190 + row * 60;
+          for (let i = 0; i < 14; i++) {
+            const t = i / 13, x = 60 + t * 420, y = y0 + Math.sin(t * Math.PI * 2 + row) * 18;
+            out.push({ x, y });
+          }
+        }
+        return out;
+      }
+    },
+    { // 16 — tumba secreta: grade com buracos, tipo um labirinto de câmaras
+      name: 'Tumba Secreta', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const out = [];
+        for (let r = 0; r < 7; r++) {
+          const y = 170 + r * 38;
+          for (let c = 0; c < 10; c++) {
+            const x = 70 + c * 38;
+            if ((r + c) % 5 === 0) continue;
+            out.push({ x, y });
+          }
+        }
+        return out;
+      }
+    },
+    { // 17 — ankh sagrado: alça, haste e barra
+      name: 'Ankh Sagrado', orange: 16,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        return [].concat(
+          ring(270, 210, 45, 14),
+          line(270, 255, 270, 410, 7),
+          line(200, 300, 340, 300, 6));
+      }
+    },
+    { // 18 — escrita hieroglífica: blocos de "cartucho" espalhados
+      name: 'Escrita Hieroglífica', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      gen() {
+        const block = (x0, y0, cols, rows) => {
+          const out = [];
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: x0 + c * 32, y: y0 + r * 32 });
+          return out;
+        };
+        return [].concat(block(80, 170, 3, 3), block(220, 180, 4, 2), block(380, 170, 2, 4),
+          block(100, 320, 5, 2), block(330, 330, 3, 3));
+      }
+    },
+    { // 19 — guardiões de pedra: duas colunas flanqueando a pista; palhetas extras lá em cima dos dois lados
+      name: 'Guardiões de Pedra', orange: 20,
+      bumpers: [{ x: 270, y: 468, r: 22 }],
+      extraSideFlippers: [
+        { side: -1, px: 35, py: 195, len: 55, rad: 7, rest: -80, active: -15 },
+        { side: 1, px: 505, py: 195, len: 55, rad: 7, rest: -80, active: -15 }
+      ],
+      gen() {
+        const col = cx => {
+          const out = [];
+          for (let r = 0; r < 7; r++) { const y = 175 + r * 36; out.push({ x: cx - 18, y }, { x: cx, y }, { x: cx + 18, y }); }
+          return out;
+        };
+        return [].concat(col(130), col(410), line(190, 300, 350, 300, 6));
+      }
+    },
+    { // 20 — salão do julgamento (final): balança da pesagem do coração, bem cheia de elementos
+      name: 'Salão do Julgamento', orange: 18,
+      bumpers: [{ x: 270, y: 468, r: 22 }, { x: 170, y: 420, r: 16 }, { x: 370, y: 420, r: 16 }],
+      extraSideFlippers: [{ side: 1, px: 505, py: 195, len: 55, rad: 7, rest: -80, active: -15 }],
+      extraSpinners: [{ a: [478, 240], b: [518, 240] }],
+      gen() {
+        const pan = cx => ring(cx, 330, 50, 10);
+        return [].concat(
+          line(270, 170, 270, 230, 4),
+          line(150, 230, 390, 230, 8),
+          pan(150), pan(390),
+          ring(270, 290, 26, 6).map(p => ({ ...p, spin: 200 })));
+      }
     }
   ];
 

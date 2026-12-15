@@ -7,9 +7,11 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
 - Mire arrastando o dedo e solte para atirar. Durante a jogada: lado esquerdo/direito = palhetas
   independentes; uma faixa central (toque único) aciona as duas ao mesmo tempo.
 - Teclado: ←/→ ou A/D = palhetas, Espaço = atirar.
-- O HUD mostra a fase atual ("Fase N/8"), além de bolas, pontos, laranjas e moedas.
+- O HUD mostra a fase atual ("Fase N/20"), além de bolas, pontos, laranjas e moedas.
 - Botão **DEV** (canto superior direito, abaixo do contador de laranjas): abre um painel de atalhos para
   testar sem precisar jogar — fase anterior/próxima, vencer a fase na hora, +1000 moedas e bolas infinitas.
+- Botão **TILT** (canto inferior direito, durante a jogada): dá um empurrão na bola pra tirá-la de um
+  cantinho ruim. Passar de 3 empurrões na mesma jogada "tilta" a mesa e trava as palhetas até a bola cair.
 
 ## Desenvolver
 | Comando | O que faz |
@@ -56,9 +58,9 @@ dentro da página.
   recompensa diária com sequência de dias e roleta de prêmios (1x por dia cada, na tela de menu). "Suco":
   chuva de moedas/confete, tremor de tela e pausa de impacto curtos, vibração e sons novos. Progresso em
   `localStorage['templo-progress']` (try/catch). Sem moeda paga de verdade nem práticas predatórias.
-- **8 fases** (B5, de 20 previstas — as demais ficam para depois): cada uma com seu próprio layout de pinos
-  e sua própria mistura de elementos, sem simetria obrigatória (ex.: fase 6 e 8 têm uma palheta extra lá em
-  cima, só de um lado; fase 7 tem um spinner a mais na pista direita).
+- **20 fases** (B5): cada uma com seu próprio layout de pinos e sua própria mistura de elementos, sem
+  simetria obrigatória (algumas têm uma palheta extra lá em cima, só de um lado — ou dos dois, como a 19 —;
+  outras têm um spinner a mais).
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.
