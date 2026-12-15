@@ -268,6 +268,13 @@ class Renderer25D {
   }
 
   drawFlippers(c, g) {
+    for (const gd of g.guides) {
+      const a = this.P(gd.a[0], gd.a[1]), z = this.P(gd.b[0], gd.b[1]);
+      c.lineCap = 'round';
+      c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 12; c.beginPath(); c.moveTo(a[0] + 5, a[1] + 9); c.lineTo(z[0] + 5, z[1] + 9); c.stroke();
+      c.strokeStyle = '#4a2f00'; c.lineWidth = 12; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
+      c.strokeStyle = '#d9a62f'; c.lineWidth = 7; c.stroke();
+    }
     for (const f of g.flippers) {
       const a = this.P(f.px, f.py), t = f.pointAt(1, f.angle), z = this.P(t[0], t[1]), k = this.s(f.py);
       // sombra

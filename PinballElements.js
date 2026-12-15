@@ -8,9 +8,9 @@ class Flipper {
   constructor(side) {                       // side: -1 esquerda, +1 direita
     this.side = side;
     this.sx = side < 0 ? 1 : -1;            // direção horizontal da palheta
-    this.px = side < 0 ? 30 : 510;
+    this.px = side < 0 ? 125 : 415;       // afastada da parede, mais perto da bola (centro)
     this.py = 538;                          // ~56% da altura
-    this.len = 140; this.rad = 8; this.e = 0.5;
+    this.len = 110; this.rad = 8; this.e = 0.5;
     this.rest = 28 * Math.PI / 180;         // repouso: apontando para baixo/centro
     this.active = -28 * Math.PI / 180;      // ativa: levantada
     this.angle = this.rest; this.prev = this.rest;
@@ -134,4 +134,13 @@ class Bucket {
     if (this.x < lim) { this.x = lim; this.dir = 1; }
   }
   catches(b) { return this.visible && Math.abs(b.x - this.x) < this.w / 2 - 6; }
+}
+
+/* Guia lateral (inlane): rampa fixa que leva a bola da parede até a palheta */
+class Guide {
+  constructor(side) {
+    const m = side < 0 ? (x => x) : (x => 540 - x);
+    this.a = [m(22), 506]; this.b = [m(118), 540];
+  }
+  collide(b) { return bounceCapsule(b, this.a[0], this.a[1], this.b[0], this.b[1], 5, 0.3, null); }
 }

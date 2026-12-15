@@ -30,6 +30,7 @@ class Game {
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
     this.slings = [new Sling(-1), new Sling(1)];
+    this.guides = [new Guide(-1), new Guide(1)];
     this.kickers = [new Kicker(40, 300, 280, -560)];
     this.ramp = new Ramp();
     this.rollovers = [215, 270, 325].map(x => ({ x, y: 76, lit: false, flash: 0, resetT: 0 }));
@@ -243,6 +244,7 @@ class Game {
     collideWalls(b);
 
     for (const f of this.flippers) f.collide(b, h);
+    for (const gd of this.guides) gd.collide(b);
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
     for (const bp of this.bumpers) if (bp.collide(b)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
 
