@@ -59,6 +59,7 @@ class Game {
     this.time = 0; this.simT = 0; this.stateT = 0;
     this.shakeT = 0; this.hitstopT = 0;
     this.devOpen = false; this.devInfiniteBalls = false;   // painel DEV: não entra em loadLevel, sobrevive à troca de fase
+    this.tiltCount = 0; this.tilted = false;
     this.loadLevel(0, 'menu');
   }
 
@@ -135,6 +136,20 @@ class Game {
   devAddCoins(n) { this.coins += n; this.saveProgress(); }
   devToggleInfiniteBalls() { this.devInfiniteBalls = !this.devInfiniteBalls; }
 
+  /* ---------- TILT: empurrão manual pra tirar a bola de um loop; igual pinball de verdade, exagerar trava
+     as palhetas até a bola cair (pedido do usuário) ---------- */
+  nudge() {
+    if (this.state !== 'play' || this.tilted) return;
+    this.tiltCount++;
+    if (this.tiltCount > 3) { this.tilted = true; this.shakeHit(14); return; }
+    const dir = this.tiltCount % 2 === 0 ? 1 : -1;
+    for (const b of this.balls) {
+      if (b.air || b.hold || b.track || b.parked) continue;
+      b.vx += dir * 260; b.vy -= 90;
+    }
+    this.shakeHit(6);
+  }
+
   setAim(x, y) {
     let a = Math.atan2(y - this.launcher.y, x - this.launcher.x);
     if (a < 0.17) a = x > this.launcher.x ? 0.17 : Math.PI - 0.17;
@@ -149,6 +164,7 @@ class Game {
     this.shotHits = 0; this.noHitT = 0;
     this.saverT = SAVER_T; this.saverUsed = false;       // marco B2: salva-bola novo a cada disparo
     this.powerX2 = false;                                // marco B3: poder novo (ou nenhum) a cada disparo
+    this.tiltCount = 0; this.tilted = false;             // botão TILT: zera a cada disparo novo
     const c = Math.cos(this.aim), s = Math.sin(this.aim), L = this.launcher;
     const ball = new Ball(L.x + c * 30, L.y + s * 30, c * PHYS.launchSpeed, s * PHYS.launchSpeed);
     this.balls.push(ball);
@@ -376,8 +392,8 @@ class Game {
     dt = Math.min(dt, 1 / 30);
     if (this.hitstopT > 0) { this.hitstopT = Math.max(0, this.hitstopT - dt); return; }   // marco B4: pausa de impacto
     this.time += dt; this.stateT += dt;
-    this.flippers[0].pressed = this.keyL || this.ptrL > 0;
-    this.flippers[1].pressed = this.keyR || this.ptrR > 0;
+    this.flippers[0].pressed = !this.tilted && (this.keyL || this.ptrL > 0);   // TILT: trava as palhetas
+    this.flippers[1].pressed = !this.tilted && (this.keyR || this.ptrR > 0);
     this.flippers.forEach((f, i) => {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
@@ -516,7 +532,7 @@ class Game {
     for (const gd of this.guides) gd.collide(b);
     for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
-    for (const bp of this.bumpers) if (bp.collide(b)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
+    for (const bp of this.bumpers) if (bp.collide(b, this.time)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
     for (const bk of this.dropBanks) { const t = bk.collide(b); if (t) this.dropTarget(bk, t); }
 
     for (const k of this.kickers) {                 // kicker: segura 0,5 s e dispara de volta ao topo

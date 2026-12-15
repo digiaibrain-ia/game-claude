@@ -195,6 +195,7 @@ class Renderer25D {
     this.drawEffects(c, g);
     this.drawHUD(c, g);
     this.drawOverlay(c, g);
+    this.drawTiltUI(c, g);
     this.drawDevUI(c, g);
   }
 
@@ -696,12 +697,37 @@ class Renderer25D {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 13px Georgia, serif'; c.fillStyle = '#d9c08a';
     c.fillText('Fase ' + (g.levelIdx + 1) + '/' + LevelData.count, TABLE.W / 2, 71);
     c.textBaseline = 'alphabetic';
+
+    if (g.tilted) {                     // TILT: exagerou no empurrão, palhetas travadas até a bola cair
+      c.save(); c.textAlign = 'center'; c.font = 'bold 30px Georgia, serif'; c.fillStyle = '#ff5a3c';
+      c.strokeStyle = '#2a0800'; c.lineWidth = 4; c.strokeText('TILT!', TABLE.W / 2, 140);
+      c.fillText('TILT!', TABLE.W / 2, 140); c.restore();
+    }
+  }
+
+  /* ---------- TILT: botão de empurrão, visível durante a jogada ---------- */
+  tiltButtonRect() { return { x: TABLE.W - 78, y: TABLE.H - 46, w: 70, h: 34 }; }
+  tiltHitTest(x, y) {
+    const g = this.game;
+    if (g.state !== 'play' || g.tilted) return null;
+    const r = this.tiltButtonRect();
+    return (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ? 'tilt' : null;
+  }
+  drawTiltUI(c, g) {
+    if (g.state !== 'play') return;
+    const r = this.tiltButtonRect();
+    this.rr(c, r.x, r.y, r.w, r.h, 8);
+    c.fillStyle = g.tilted ? 'rgba(90,20,10,0.9)' : 'rgba(40,24,6,0.85)'; c.fill();
+    c.strokeStyle = g.tilted ? '#ff5a3c' : '#c99a2e'; c.lineWidth = 2; this.rr(c, r.x, r.y, r.w, r.h, 8); c.stroke();
+    c.fillStyle = g.tilted ? '#ffb3a0' : '#d9c08a'; c.font = 'bold 13px Georgia, serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.tilted ? 'TILT!' : 'TILT', r.x + r.w / 2, r.y + r.h / 2 + 1);
+    c.textBaseline = 'alphabetic';
   }
 
   /* ---------- DEV: botão e painel de atalhos (avançar fase sem jogar, moedas, bolas infinitas) ---------- */
   devToggleRect() { return { x: TABLE.W - 70, y: 60, w: 64, h: 22 }; }
   devPanelLayout() {
-    const g = this.game, bx = 60, bw = TABLE.W - 120, bh = 46, gap = 10, y0 = 220;
+    const g = this.game, bx = 60, bw = TABLE.W - 120, bh = 46, gap = 10, y0 = 560;   // mais pra baixo, fora do HUD/telas
     const items = [
       { action: 'prev', label: '◀ Fase anterior' },
       { action: 'next', label: 'Próxima fase ▶' },
@@ -730,8 +756,13 @@ class Renderer25D {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DEV', r.x + r.w / 2, r.y + r.h / 2 + 1);
     c.textBaseline = 'alphabetic';
     if (!g.devOpen) return;
-    c.fillStyle = 'rgba(12,7,2,0.85)'; c.fillRect(0, 0, TABLE.W, TABLE.H);
-    for (const b of this.devPanelLayout()) {
+    // sem escurecer a tela toda: só um cartão atrás dos botões, pra não tampar o resto
+    const layout = this.devPanelLayout(), pad = 14, last = layout[layout.length - 1];
+    c.fillStyle = 'rgba(20,12,3,0.6)';
+    this.rr(c, layout[0].x - pad, layout[0].y - pad, layout[0].w + pad * 2, (last.y + last.h) - layout[0].y + pad * 2, 14); c.fill();
+    c.strokeStyle = '#c99a2e'; c.lineWidth = 2;
+    this.rr(c, layout[0].x - pad, layout[0].y - pad, layout[0].w + pad * 2, (last.y + last.h) - layout[0].y + pad * 2, 14); c.stroke();
+    for (const b of layout) {
       this.rr(c, b.x, b.y, b.w, b.h, 10); c.fillStyle = 'rgba(40,24,6,0.95)'; c.fill();
       c.strokeStyle = '#c99a2e'; c.lineWidth = 2; this.rr(c, b.x, b.y, b.w, b.h, 10); c.stroke();
       c.fillStyle = '#ffe9a0'; c.font = 'bold 16px Georgia, serif';

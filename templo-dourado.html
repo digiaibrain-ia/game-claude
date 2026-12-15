@@ -686,10 +686,16 @@ class Flipper {
 /* Pop bumper (cogumelo): impulso radial constante de 650 px/s e +250 pontos */
 class Bumper {
   constructor(x, y, r = 22) { this.x = x; this.y = y; this.r = r; this.pulse = 0; }
-  collide(b) {
+  /* "loop de bola": dois bumpers perto um do outro podem trocar a bola entre si quicando sempre com a
+     mesma força — o impulso perde força a cada quique seguido em menos de 0,6 s (sem tocar em mais nada
+     no meio), até a bola sair naturalmente, como um bumper de verdade perdendo o jeito. */
+  collide(b, t) {
     const r = bounceCircle(b, this.x, this.y, this.r, 0.5);
     if (!r) return false;
-    b.vx = r.nx * 650; b.vy = r.ny * 650;
+    b.bumperStreak = (b.lastBumperT != null && t - b.lastBumperT < 0.6) ? (b.bumperStreak || 0) + 1 : 1;
+    b.lastBumperT = t;
+    const speed = b.bumperStreak > 4 ? Math.max(220, 650 - (b.bumperStreak - 4) * 90) : 650;
+    b.vx = r.nx * speed; b.vy = r.ny * speed;
     this.pulse = 1;
     return true;
   }
@@ -961,6 +967,7 @@ class Game {
     this.time = 0; this.simT = 0; this.stateT = 0;
     this.shakeT = 0; this.hitstopT = 0;
     this.devOpen = false; this.devInfiniteBalls = false;   // painel DEV: não entra em loadLevel, sobrevive à troca de fase
+    this.tiltCount = 0; this.tilted = false;
     this.loadLevel(0, 'menu');
   }
 
@@ -1037,6 +1044,20 @@ class Game {
   devAddCoins(n) { this.coins += n; this.saveProgress(); }
   devToggleInfiniteBalls() { this.devInfiniteBalls = !this.devInfiniteBalls; }
 
+  /* ---------- TILT: empurrão manual pra tirar a bola de um loop; igual pinball de verdade, exagerar trava
+     as palhetas até a bola cair (pedido do usuário) ---------- */
+  nudge() {
+    if (this.state !== 'play' || this.tilted) return;
+    this.tiltCount++;
+    if (this.tiltCount > 3) { this.tilted = true; this.shakeHit(14); return; }
+    const dir = this.tiltCount % 2 === 0 ? 1 : -1;
+    for (const b of this.balls) {
+      if (b.air || b.hold || b.track || b.parked) continue;
+      b.vx += dir * 260; b.vy -= 90;
+    }
+    this.shakeHit(6);
+  }
+
   setAim(x, y) {
     let a = Math.atan2(y - this.launcher.y, x - this.launcher.x);
     if (a < 0.17) a = x > this.launcher.x ? 0.17 : Math.PI - 0.17;
@@ -1051,6 +1072,7 @@ class Game {
     this.shotHits = 0; this.noHitT = 0;
     this.saverT = SAVER_T; this.saverUsed = false;       // marco B2: salva-bola novo a cada disparo
     this.powerX2 = false;                                // marco B3: poder novo (ou nenhum) a cada disparo
+    this.tiltCount = 0; this.tilted = false;             // botão TILT: zera a cada disparo novo
     const c = Math.cos(this.aim), s = Math.sin(this.aim), L = this.launcher;
     const ball = new Ball(L.x + c * 30, L.y + s * 30, c * PHYS.launchSpeed, s * PHYS.launchSpeed);
     this.balls.push(ball);
@@ -1278,8 +1300,8 @@ class Game {
     dt = Math.min(dt, 1 / 30);
     if (this.hitstopT > 0) { this.hitstopT = Math.max(0, this.hitstopT - dt); return; }   // marco B4: pausa de impacto
     this.time += dt; this.stateT += dt;
-    this.flippers[0].pressed = this.keyL || this.ptrL > 0;
-    this.flippers[1].pressed = this.keyR || this.ptrR > 0;
+    this.flippers[0].pressed = !this.tilted && (this.keyL || this.ptrL > 0);   // TILT: trava as palhetas
+    this.flippers[1].pressed = !this.tilted && (this.keyR || this.ptrR > 0);
     this.flippers.forEach((f, i) => {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
@@ -1418,7 +1440,7 @@ class Game {
     for (const gd of this.guides) gd.collide(b);
     for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
-    for (const bp of this.bumpers) if (bp.collide(b)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
+    for (const bp of this.bumpers) if (bp.collide(b, this.time)) { this.addScore(250, bp.x, bp.y - bp.r, '#ffe08a'); this.audio.bumper(); }
     for (const bk of this.dropBanks) { const t = bk.collide(b); if (t) this.dropTarget(bk, t); }
 
     for (const k of this.kickers) {                 // kicker: segura 0,5 s e dispara de volta ao topo
@@ -1890,6 +1912,7 @@ class Renderer25D {
     this.drawEffects(c, g);
     this.drawHUD(c, g);
     this.drawOverlay(c, g);
+    this.drawTiltUI(c, g);
     this.drawDevUI(c, g);
   }
 
@@ -2391,12 +2414,37 @@ class Renderer25D {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 13px Georgia, serif'; c.fillStyle = '#d9c08a';
     c.fillText('Fase ' + (g.levelIdx + 1) + '/' + LevelData.count, TABLE.W / 2, 71);
     c.textBaseline = 'alphabetic';
+
+    if (g.tilted) {                     // TILT: exagerou no empurrão, palhetas travadas até a bola cair
+      c.save(); c.textAlign = 'center'; c.font = 'bold 30px Georgia, serif'; c.fillStyle = '#ff5a3c';
+      c.strokeStyle = '#2a0800'; c.lineWidth = 4; c.strokeText('TILT!', TABLE.W / 2, 140);
+      c.fillText('TILT!', TABLE.W / 2, 140); c.restore();
+    }
+  }
+
+  /* ---------- TILT: botão de empurrão, visível durante a jogada ---------- */
+  tiltButtonRect() { return { x: TABLE.W - 78, y: TABLE.H - 46, w: 70, h: 34 }; }
+  tiltHitTest(x, y) {
+    const g = this.game;
+    if (g.state !== 'play' || g.tilted) return null;
+    const r = this.tiltButtonRect();
+    return (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ? 'tilt' : null;
+  }
+  drawTiltUI(c, g) {
+    if (g.state !== 'play') return;
+    const r = this.tiltButtonRect();
+    this.rr(c, r.x, r.y, r.w, r.h, 8);
+    c.fillStyle = g.tilted ? 'rgba(90,20,10,0.9)' : 'rgba(40,24,6,0.85)'; c.fill();
+    c.strokeStyle = g.tilted ? '#ff5a3c' : '#c99a2e'; c.lineWidth = 2; this.rr(c, r.x, r.y, r.w, r.h, 8); c.stroke();
+    c.fillStyle = g.tilted ? '#ffb3a0' : '#d9c08a'; c.font = 'bold 13px Georgia, serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.tilted ? 'TILT!' : 'TILT', r.x + r.w / 2, r.y + r.h / 2 + 1);
+    c.textBaseline = 'alphabetic';
   }
 
   /* ---------- DEV: botão e painel de atalhos (avançar fase sem jogar, moedas, bolas infinitas) ---------- */
   devToggleRect() { return { x: TABLE.W - 70, y: 60, w: 64, h: 22 }; }
   devPanelLayout() {
-    const g = this.game, bx = 60, bw = TABLE.W - 120, bh = 46, gap = 10, y0 = 220;
+    const g = this.game, bx = 60, bw = TABLE.W - 120, bh = 46, gap = 10, y0 = 560;   // mais pra baixo, fora do HUD/telas
     const items = [
       { action: 'prev', label: '◀ Fase anterior' },
       { action: 'next', label: 'Próxima fase ▶' },
@@ -2425,8 +2473,13 @@ class Renderer25D {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DEV', r.x + r.w / 2, r.y + r.h / 2 + 1);
     c.textBaseline = 'alphabetic';
     if (!g.devOpen) return;
-    c.fillStyle = 'rgba(12,7,2,0.85)'; c.fillRect(0, 0, TABLE.W, TABLE.H);
-    for (const b of this.devPanelLayout()) {
+    // sem escurecer a tela toda: só um cartão atrás dos botões, pra não tampar o resto
+    const layout = this.devPanelLayout(), pad = 14, last = layout[layout.length - 1];
+    c.fillStyle = 'rgba(20,12,3,0.6)';
+    this.rr(c, layout[0].x - pad, layout[0].y - pad, layout[0].w + pad * 2, (last.y + last.h) - layout[0].y + pad * 2, 14); c.fill();
+    c.strokeStyle = '#c99a2e'; c.lineWidth = 2;
+    this.rr(c, layout[0].x - pad, layout[0].y - pad, layout[0].w + pad * 2, (last.y + last.h) - layout[0].y + pad * 2, 14); c.stroke();
+    for (const b of layout) {
       this.rr(c, b.x, b.y, b.w, b.h, 10); c.fillStyle = 'rgba(40,24,6,0.95)'; c.fill();
       c.strokeStyle = '#c99a2e'; c.lineWidth = 2; this.rr(c, b.x, b.y, b.w, b.h, 10); c.stroke();
       c.fillStyle = '#ffe9a0'; c.font = 'bold 16px Georgia, serif';
@@ -2527,11 +2580,19 @@ function handleDevTap(clientX, clientY) {
   return true;
 }
 
+function handleTiltTap(clientX, clientY) {
+  const raw = view.toRaw(clientX, clientY);
+  if (view.tiltHitTest(raw[0], raw[1]) !== 'tilt') return false;
+  game.nudge();
+  return true;
+}
+
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   audio.resume();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
   if (handleDevTap(e.clientX, e.clientY)) return;      // botão/painel DEV: nunca mira nem aciona palheta
+  if (handleTiltTap(e.clientX, e.clientY)) return;     // botão TILT: empurrão, nunca aciona palheta
   const p = view.toLogical(e.clientX, e.clientY);
   if (game.state !== 'aim' && game.state !== 'play') { game.tap(); return; }
   if (game.state === 'aim') {

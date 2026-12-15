@@ -48,10 +48,16 @@ class Flipper {
 /* Pop bumper (cogumelo): impulso radial constante de 650 px/s e +250 pontos */
 class Bumper {
   constructor(x, y, r = 22) { this.x = x; this.y = y; this.r = r; this.pulse = 0; }
-  collide(b) {
+  /* "loop de bola": dois bumpers perto um do outro podem trocar a bola entre si quicando sempre com a
+     mesma força — o impulso perde força a cada quique seguido em menos de 0,6 s (sem tocar em mais nada
+     no meio), até a bola sair naturalmente, como um bumper de verdade perdendo o jeito. */
+  collide(b, t) {
     const r = bounceCircle(b, this.x, this.y, this.r, 0.5);
     if (!r) return false;
-    b.vx = r.nx * 650; b.vy = r.ny * 650;
+    b.bumperStreak = (b.lastBumperT != null && t - b.lastBumperT < 0.6) ? (b.bumperStreak || 0) + 1 : 1;
+    b.lastBumperT = t;
+    const speed = b.bumperStreak > 4 ? Math.max(220, 650 - (b.bumperStreak - 4) * 90) : 650;
+    b.vx = r.nx * speed; b.vy = r.ny * speed;
     this.pulse = 1;
     return true;
   }

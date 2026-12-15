@@ -131,3 +131,31 @@ test('[correção] canhão: a bola sempre pousa dentro da mesa, mesmo com a mira
   });
   for (const x of r.landings) assert.ok(x >= r.L && x <= r.R, 'pouso fora da mesa: ' + x);
 }));
+
+/* ---------- "loop de bola": bumpers perto um do outro trocando a bola sempre com a mesma força ---------- */
+test('[correção] bumper: quiques seguidos (menos de 0,6 s, sem tocar em mais nada) perdem força até sair do loop', () => withGame(async ({ page }) => {
+  await G(page, kit);
+  const r = await G(page, () => {
+    const g = __game, b = __k.start(0), bp = g.bumpers[0];
+    const speeds = [];
+    for (let i = 0; i < 6; i++) {
+      __k.put(b, bp.x, bp.y - bp.r - 1, 0, 50);   // sempre "cai" igual: sem o freio, quicaria pra sempre a 650
+      bp.collide(b, g.time + i * 0.1);            // menos de 0,6 s entre uma e outra: conta como loop
+      speeds.push(Math.hypot(b.vx, b.vy));
+    }
+    return speeds;
+  });
+  assert.equal(r[0], 650, 'o primeiro quique é o normal, sem freio');
+  assert.ok(r[4] < 650 && r[5] < r[4], 'depois de alguns quiques seguidos a força vai caindo: ' + JSON.stringify(r));
+}));
+
+test('[correção] bumper: um quique isolado (mais de 0,6 s depois do outro) não conta como loop', () => withGame(async ({ page }) => {
+  await G(page, kit);
+  const r = await G(page, () => {
+    const g = __game, b = __k.start(0), bp = g.bumpers[0];
+    __k.put(b, bp.x, bp.y - bp.r - 1, 0, 50); bp.collide(b, 10);
+    __k.put(b, bp.x, bp.y - bp.r - 1, 0, 50); bp.collide(b, 11);   // 1 s depois: não é loop
+    return Math.hypot(b.vx, b.vy);
+  });
+  assert.equal(r, 650, 'quique isolado continua com a força cheia');
+}));

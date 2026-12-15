@@ -34,11 +34,19 @@ function handleDevTap(clientX, clientY) {
   return true;
 }
 
+function handleTiltTap(clientX, clientY) {
+  const raw = view.toRaw(clientX, clientY);
+  if (view.tiltHitTest(raw[0], raw[1]) !== 'tilt') return false;
+  game.nudge();
+  return true;
+}
+
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   audio.resume();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
   if (handleDevTap(e.clientX, e.clientY)) return;      // botão/painel DEV: nunca mira nem aciona palheta
+  if (handleTiltTap(e.clientX, e.clientY)) return;     // botão TILT: empurrão, nunca aciona palheta
   const p = view.toLogical(e.clientX, e.clientY);
   if (game.state !== 'aim' && game.state !== 'play') { game.tap(); return; }
   if (game.state === 'aim') {
