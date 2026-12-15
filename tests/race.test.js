@@ -137,6 +137,17 @@ test('[corrida] duas bolas no kicker no mesmo sub-passo: segura e paga uma só',
   assert.deepEqual(r, { held: 1, pts: 200, kicks: 1 });
 }));
 
+test('[corrida] duas bolas no mesmo kicker de saída no mesmo sub-passo (B2): segura e paga uma só', () => withBalls(async ({ page }) => {
+  const r = await G(page, () => {
+    const g = __game, [a, b] = __two(), k = g.exitKickers[0], s0 = g.score;
+    g.cannons.find(c => c.side === k.side).lit = false;
+    __put([a, b], k.x, k.y - 2, 0, 30);
+    g.stepBall(a, 1 / 240); g.stepBall(b, 1 / 240);
+    return { held: [a, b].filter(q => q.hold).length, pts: g.score - s0, exitkicks: g.stats.exitkicks };
+  });
+  assert.deepEqual(r, { held: 1, pts: 100, exitkicks: 1 });
+}));
+
 test('[corrida] duas bolas no magneto no mesmo sub-passo: segura e paga uma só', () => withBalls(async ({ page }) => {
   const r = await G(page, () => {
     const g = __game, [a, b] = __two(), m = g.magnets[0], s0 = g.score;

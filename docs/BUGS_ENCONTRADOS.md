@@ -8,9 +8,9 @@ Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
 |---|---|---|---|---|
 | 1 | Fase 2 "Anéis do Sol" (`LevelData.js`) | O anel giratório externo (R=120) passa por cima dos anéis laterais: pinos se sobrepõem (distância mínima 15,7 px; o mínimo seria 22) | Varredura das distâncias entre pinos | B5 (validador de sobreposição) |
 | 2 | Fase 5 "Arcos de Karnak" | A roda de estrela giratória atravessa pinos dos arcos (distância 6,8 px) | Idem | B5 |
-| 3 | Equilíbrio geral | Fase A: jogadas de até ~79 s. **Depois do B1 ficou mais forte:** o robô vence as 5 fases com 1 ou 2 bolas e a jogada mais longa chegou a 119 s (fase 3), porque agora há mais formas de a bola voltar para cima | Robô com palheta automática | B5 (balanceamento) |
+| 3 | Equilíbrio geral | Fase A: jogadas de até ~79 s. Depois do B1 o robô já vencia as 5 fases com 1-2 bolas (119 s na fase 3). **Depois do B2 ficou mais forte ainda:** o salva-bola (5 s por disparo) mais o tiro grátis sem custo deixam o jogador praticamente nunca perder uma bola, enquanto conseguir salvar a tempo | Robô com palheta automática | B5 (balanceamento) |
 | 4 | `PeggleBoard.js` `stepBall` (balde) | O balde só confere a posição X da bola depois que ela passa da linha da base; uma bola que entra "por baixo" (teleporte) é contada. Hoje só acontece em teste, não em jogo | Montagem de teste | Observação |
-| 5 | `PeggleBoard.js` trava de 30 s | A jogada é encerrada se passar 30 s **simulados** sem acertar pino novo; na Fever (câmera lenta) isso leva mais tempo real | Leitura do código | B2 (revisar com ball saver) |
+| 5 | `PeggleBoard.js` trava de 30 s | A jogada é encerrada se passar 30 s **simulados** sem acertar pino novo; na Fever (câmera lenta) isso leva mais tempo real | Leitura do código | **Revisado no B2:** a bola salva (em `lift`/`parked`) também é encerrada pela trava, sem exceção — decisão deliberada, não um bug novo |
 | 6 | `PeggleBoard.js` `unstick` | O anti-travamento conta os pinos vizinhos removidos como acertos (pontua e pode concluir laranjas) | Leitura do código | Decisão de design (pendente; entra no balanceamento do B5) |
 
 ## Corrigidos no marco B1

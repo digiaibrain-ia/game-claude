@@ -49,7 +49,14 @@ const LevelData = (() => {
       { side: -1, x: 48, y: 700, zone: [20, 112, 646, 682], land: [210, 94] },   // pousa no sol da direita
       { side: 1, x: 492, y: 700, zone: [428, 520, 646, 682], land: [395, 104] }  // pousa sobre os alvos
     ],
-    rubbers: [{ a: [22, 846], b: [104, 880] }, { a: [518, 846], b: [436, 880] }]
+    rubbers: [{ a: [22, 840], b: [130, 880] }, { a: [518, 840], b: [410, 880] }],  // mira ajustada no B2: manda a bola às mini-palhetas
+    // marco B2: região abaixo das palhetas grandes
+    miniFlippers: [{ side: -1, px: 190, py: 760, len: 65, rad: 7 }, { side: 1, px: 350, py: 760, len: 65, rad: 7 }],
+    exitKickers: [
+      { side: -1, x: 40, y: 780, vx: 430, vy: -220 },   // entrega à mini-palheta esquerda
+      { side: 1, x: 500, y: 780, vx: -430, vy: -220 }   // entrega à mini-palheta direita
+    ],
+    returnLane: [[30, 900], [30, 500], [34, 220], [60, 110], [130, 88], [200, 84], [241, 94]]
   };
 
   /* Pontos de um arco (sentido de "a0" para "a1"), com raio variando de r0 a r1 (espiral quando r0 ≠ r1) */

@@ -92,6 +92,25 @@ const cases = [
     measure: () => [__game.score - window.__s0, __game.cannons[0].lit, __game.stats.cannons].join('|'),
     expect: () => '500|false|1'
   },
+  /* marco B2: kicker de saída e salva-bola */
+  {
+    name: 'kicker de saída (mesma bola)',
+    setup: () => {
+      const g = __game; g.loadLevel(0, 'aim'); g.fire();
+      const k = g.exitKickers[0]; g.cannons.find(c => c.side === k.side).lit = false;
+      window.__b = g.balls[0]; window.__s0 = g.score;
+    },
+    grant: () => { const b = window.__b, k = __game.exitKickers[0]; b.x = b.px = k.x; b.y = b.py = k.y; b.vx = 0; b.vy = 50; __game.stepBall(b, 1 / 240); },
+    measure: () => [__game.score - window.__s0, __game.stats.exitkicks].join('|'),
+    expect: () => '100|1'
+  },
+  {
+    name: 'salva-bola (mesma bola, mesma jogada)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; },
+    grant: () => { const b = window.__b; b.x = b.px = (__game.bucket.x > 270 ? 60 : 480); b.y = b.py = TABLE.H - 44; b.vx = 0; b.vy = 150; __game.stepBall(b, 1 / 240); },
+    measure: () => __game.stats.saves,
+    expect: () => 1
+  },
   {
     name: 'captura do magneto (mesma bola)',
     setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__s0 = g.score; },

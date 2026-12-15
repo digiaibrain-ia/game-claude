@@ -2,6 +2,8 @@
 
 Data: 2026-12-15. Versão auditada: commit `8214ebb`. Só relatório: **nenhum código foi alterado** nesta etapa.
 Revisto no marco B1: continua 100% offline, sem rede nova e sem chave; os prêmios novos entraram na tabela.
+Revisto no marco B2: idem — kicker de saída e salva-bola também só concedem pontos/bolas locais, sem rede
+nem chave nova; nenhum dado pessoal envolvido.
 
 ## Premissa
 Tudo que roda no celular pode ser lido e alterado (DevTools, app modificado, edição do `localStorage`).

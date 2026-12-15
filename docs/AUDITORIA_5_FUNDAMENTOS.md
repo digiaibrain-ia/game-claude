@@ -70,6 +70,20 @@ testes de corrida (duas bolas no mesmo sub-passo) e de idempotência (2× seguid
 
 Total depois do B1: **96 testes passando, 0 falhando, 7 pendentes**.
 
+## Marco B2 — concessões novas (região abaixo das palhetas)
+
+| Concessão | Chave de "já processado" | Corrida (mesmo sub-passo) | Idempotência |
+|---|---|---|---|
+| Kicker de saída (+100, segura e entrega à mini-palheta) | `busy` + recarga de 0,8 s; só ativo com o canhão do lado apagado | Duas bolas no mesmo kicker de saída: segura 1, paga 1× | ✓ |
+| Salva-bola (sobe pela pista de retorno em vez de perder a bola) | `g.saverUsed` (uma vez por jogada) + `g.saverT` (janela de 5 s a partir do disparo) | — (é por jogada, não por bola: não há duas bolas disputando a mesma janela no mesmo instante) | ✓ (mesma bola, 2 pedidos seguidos e 2 ao mesmo tempo: só salva 1×) |
+| Tiro grátis sem gastar bola | `g.freeShotPending`, consumido no primeiro `fire()` seguinte | `fire()` 2× no mesmo quadro já era coberto (gasta 1 bola/tiro grátis só) | coberto pelo teste de `fire()` existente |
+
+Os 3 testes de "perder a bola" do Fundamento 5 continuam passando, mas agora desligam o salva-bola
+(`g.saverT = 0`) antes de simular a queda, porque do contrário a bola seria salva — esse é o comportamento
+novo e esperado, não uma regressão.
+
+Total depois do B2: **112 testes passando, 0 falhando, 7 pendentes**.
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |

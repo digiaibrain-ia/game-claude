@@ -212,8 +212,8 @@ class Renderer25D {
     for (const b of g.bumpers) { c.beginPath(); this.circ(c, b.x + 6, b.y + 10, b.r); c.fill(); }
     for (const s of g.slings) { this.poly(c, [s.a, s.c, s.b].map(p => [p[0] + 6, p[1] + 10])); c.fill(); }
 
-    // kickers (cavernas)
-    for (const k of g.kickers) {
+    // kickers (cavernas) e os kickers de saída abaixo das palhetas (marco B2)
+    for (const k of g.kickers.concat(g.exitKickers)) {
       const p = this.P(k.x, k.y), r = k.r * this.s(k.y);
       c.fillStyle = '#2b1a05'; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill();
       c.lineWidth = 4; c.strokeStyle = k.glow > 0 ? '#fff1a8' : '#c99a2e'; c.stroke();
@@ -247,12 +247,23 @@ class Renderer25D {
       c.beginPath(); c.arc(p[0], p[1], rr, 0, TAU); c.fill(); c.stroke();
       if (r.lit || r.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = r.lit ? 0.8 : r.flash; c.drawImage(this.sp.glow, p[0] - rr * 3, p[1] - rr * 3, rr * 6, rr * 6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     }
+    this.drawReturnLane(c, g);
     for (const sp of g.spinners) this.drawSpinner(c, sp);
     for (const r of g.rubbers) this.drawRubber(c, r);
     for (const pt of g.portals) this.drawPortal(c, g, pt);
     for (const m of g.magnets) this.drawMagnet(c, g, m);
     for (const bk of g.dropBanks) this.drawDropBank(c, bk);
     for (const cn of g.cannons) this.drawCannon(c, g, cn);
+  }
+
+  /* Pista de retorno do salva-bola (B2): canaleta estreita na moldura esquerda; brilha enquanto uma bola sobe. */
+  drawReturnLane(c, g) {
+    const pts = g.returnLane.path.pts, busy = g.balls.some(b => b.lift || b.parked);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); pts.forEach((p, i) => { const q = this.P(p[0], p[1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+    c.strokeStyle = '#2b1a05'; c.lineWidth = 9; c.stroke();
+    c.strokeStyle = busy ? '#ffd86b' : '#8a5f12'; c.lineWidth = 5; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1.4; c.stroke();
   }
 
   /* Spinner: placa dourada num eixo atravessando a pista; a largura aparente muda com o giro */
@@ -442,7 +453,7 @@ class Renderer25D {
       c.strokeStyle = '#4a2f00'; c.lineWidth = 12; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
       c.strokeStyle = '#d9a62f'; c.lineWidth = 7; c.stroke();
     }
-    for (const f of g.flippers) {
+    for (const f of g.flippers.concat(g.miniFlippers)) {   // mini-palhetas (B2): mesmo desenho, menores
       const a = this.P(f.px, f.py), t = f.pointAt(1, f.angle), z = this.P(t[0], t[1]), k = this.s(f.py);
       // sombra
       const sa = this.P(f.px + 6, f.py + 10), sz = this.P(t[0] + 6, t[1] + 10);

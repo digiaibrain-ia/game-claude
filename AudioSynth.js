@@ -66,4 +66,6 @@ class AudioSynth {
   light()   { this.tone(1319, 0.12, 'sine', 0.2); this.tone(1760, 0.16, 'sine', 0.16, null, 0.08); }
   rubber()  { this.tone(200, 0.12, 'triangle', 0.16, 420); }
   land()    { this.tone(90, 0.12, 'sine', 0.22, 60); }
+  // marco B2: região abaixo das palhetas
+  save()    { [440, 554, 659, 880].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.26, null, i * 0.06)); }
 }

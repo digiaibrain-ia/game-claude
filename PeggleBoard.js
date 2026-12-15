@@ -4,8 +4,10 @@
 
 const FEVER_POINTS = [10000, 50000, 100000, 50000, 10000];
 const PEG_COLORS = { blue: '#4f86ff', orange: '#ff8a1f', green: '#2fd46b', purple: '#b866ff' };
-/* Pontos dos elementos de pinball do marco B1 (alvo e banco de alvos multiplicam pelo multiplicador) */
-const AWARD = { drop: 200, bank: 2000, ramp: 300, spin: 25, magnet: 150, portal: 100, cannon: 500, rubber: 10 };
+/* Pontos dos elementos de pinball (alvo e banco de alvos multiplicam pelo multiplicador) */
+const AWARD = { drop: 200, bank: 2000, ramp: 300, spin: 25, magnet: 150, portal: 100, cannon: 500, rubber: 10,
+  exitkick: 100 };                        // marco B2: kicker de saída abaixo das palhetas
+const SAVER_T = 5;                        // marco B2: duração do salva-bola a cada disparo, em s simulados
 
 class Game {
   constructor(audio) {
@@ -32,10 +34,14 @@ class Game {
     }));
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
+    this.miniFlippers = T.miniFlippers.map(f => new Flipper(f.side, f));   // marco B2: mesmos botões, mais abaixo
     this.slings = [new Sling(-1), new Sling(1)];
     this.guides = [];                       // palhetas isoladas: sem guias ligando à parede
     // elementos de pinball da mesa (LevelData: BASE_TABLE + rampa da fase)
     this.kickers = T.kickers.map(k => new Kicker(k.x, k.y, k.vx, k.vy));
+    this.exitKickers = T.exitKickers.map(k => new Kicker(k.x, k.y, k.vx, k.vy));
+    this.exitKickers.forEach((k, i) => { k.side = T.exitKickers[i].side; });
+    this.returnLane = new ReturnLane(T.returnLane);
     this.tracks = T.tracks.map(t => new Track(t));
     this.rollovers = T.rollovers.map(([x, y]) => ({ x, y, lit: false, flash: 0 }));
     this.spinners = T.spinners.map(s => new SpinnerGate(s.a, s.b));
@@ -46,8 +52,9 @@ class Game {
     this.rubbers = T.rubbers.map(r => new Rubber(r.a, r.b));
     this.bucket = new Bucket();
     this.stats = { ramps: 0, rollbacks: 0, falloffs: 0, loops: 0, spins: 0, kicks: 0, magnets: 0,
-      portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0 };
+      portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0, exitkicks: 0, saves: 0 };
     this.balls = []; this.particles = []; this.floaters = [];
+    this.saverT = 0; this.saverUsed = false; this.freeShotPending = false;   // marco B2: salva-bola e pista de retorno
     this.ballsLeft = 10; this.score = 0; this.shotHits = 0;
     this.orangeTotal = this.pegs.filter(p => p.type === 'orange').length;
     this.orangeDone = 0; this.mult = 1;
@@ -73,8 +80,10 @@ class Game {
   }
 
   fire() {
-    if (this.state !== 'aim' || this.ballsLeft <= 0) return;
-    this.ballsLeft--; this.shotHits = 0; this.noHitT = 0;
+    if (this.state !== 'aim' || (this.ballsLeft <= 0 && !this.freeShotPending)) return;
+    if (this.freeShotPending) this.freeShotPending = false; else this.ballsLeft--;
+    this.shotHits = 0; this.noHitT = 0;
+    this.saverT = SAVER_T; this.saverUsed = false;       // marco B2: salva-bola novo a cada disparo
     const c = Math.cos(this.aim), s = Math.sin(this.aim), L = this.launcher;
     this.balls.push(new Ball(L.x + c * 30, L.y + s * 30, c * PHYS.launchSpeed, s * PHYS.launchSpeed));
     this.audio.launch();
@@ -182,6 +191,7 @@ class Game {
     this.flippers.forEach((f, i) => {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
+      this.miniFlippers[i].pressed = f.pressed;   // marco B2: mesmo botão da palheta grande
     });
 
     if (this.fever) {
@@ -193,7 +203,14 @@ class Game {
       const h = dt * this.timeScale / PHYS.sub;
       for (let i = 0; i < PHYS.sub; i++) this.substep(h);
       this.balls = this.balls.filter(b => !b.dead);
-      if (this.balls.length === 0) this.endTurn();
+      // marco B2: todas as bolas restantes chegaram à pista de retorno (salva-bola) -> tiro grátis, sem fim de jogo
+      if (this.balls.length && this.balls.every(b => b.parked)) {
+        this.balls = [];
+        this.freeShotPending = true;
+        this.clearHitPegs();
+        this.pickPurple();
+        this.setState('aim');
+      } else if (this.balls.length === 0) this.endTurn();
     } else {
       this.stepWorld(dt);
     }
@@ -205,6 +222,7 @@ class Game {
     for (const b of this.bumpers) b.pulse = fade(b.pulse, 5);
     for (const s of this.slings) s.flash = fade(s.flash, 6);
     for (const k of this.kickers) k.glow = fade(k.glow, 2);
+    for (const k of this.exitKickers) k.glow = fade(k.glow, 2);
     for (const r of this.rollovers) r.flash = fade(r.flash, 3);
     for (const m of this.magnets) m.glow = fade(m.glow, 2);
     for (const p of this.portals) p.flash = fade(p.flash, 2);
@@ -230,8 +248,10 @@ class Game {
       else if (m.type === 'slide') { p.x = m.x0 + Math.sin(this.simT * Math.abs(m.w) * 2 * Math.sign(m.w) + m.ph) * m.amp; }
     }
     for (const f of this.flippers) f.update(h);
+    for (const f of this.miniFlippers) f.update(h);
     for (const s of this.slings) s.cool = Math.max(0, s.cool - h);
     for (const k of this.kickers) k.cool = Math.max(0, k.cool - h);
+    for (const k of this.exitKickers) k.cool = Math.max(0, k.cool - h);
     for (const m of this.magnets) m.cool = Math.max(0, m.cool - h);
     for (const bk of this.dropBanks) bk.update(h, this.balls);
     this.bucket.update(h);
@@ -244,6 +264,7 @@ class Game {
 
   substep(h) {
     this.stepWorld(h);
+    if (this.saverT > 0) this.saverT -= h;   // marco B2: salva-bola conta em tempo simulado, por jogada
     // trava de segurança: 30 s sem tocar nenhum pino novo encerra a jogada (evita ciclos infinitos)
     this.noHitT += h;
     if (this.noHitT > 30) { this.balls.forEach(b => { b.dead = true; }); return; }
@@ -252,6 +273,8 @@ class Game {
 
   stepBall(b, h) {
     if (b.dead) return;
+    if (b.parked) return;                           // marco B2: esperando no lançador, sem física
+    if (b.lift) { this.returnLane.advance(b, h); return; }  // marco B2: subindo pela pista de retorno
     if (b.trackCool > 0) b.trackCool -= h;
     if (b.portalCool > 0) b.portalCool -= h;
 
@@ -279,6 +302,7 @@ class Game {
     }
 
     for (const f of this.flippers) f.collide(b, h);
+    for (const f of this.miniFlippers) f.collide(b, h);
     for (const gd of this.guides) gd.collide(b);
     for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
@@ -290,6 +314,17 @@ class Game {
         this.grab(b, 'kicker', k, 0.5);
         k.glow = 1; this.stats.kicks++;
         this.addScore(200, k.x, k.y, '#ffe08a'); this.burst(k.x, k.y, '#ffd86b', 10);
+        this.audio.kick();
+        return;
+      }
+    }
+    for (const k of this.exitKickers) {              // kicker de saída: só ativo com o canhão do lado apagado
+      const cn = this.cannons.find(c => c.side === k.side);
+      if (cn && cn.lit) continue;
+      if (k.cool <= 0 && !k.busy && Math.hypot(b.x - k.x, b.y - k.y) < k.r) {
+        this.grab(b, 'kicker', k, 0.5);
+        k.glow = 1; this.stats.exitkicks++;
+        this.addScore(AWARD.exitkick, k.x, k.y, '#ffe08a'); this.burst(k.x, k.y, '#ffd86b', 10);
         this.audio.kick();
         return;
       }
@@ -331,6 +366,7 @@ class Game {
         if (this.rollovers.every(q => q.lit)) {
           this.addScore(1000 * this.mult, 270, 110, '#9fe8ff', 20);
           this.say('BÔNUS DOS SÓIS!', '#9fe8ff', 160);
+          if (!this.fever) { this.saverT += SAVER_T; this.saverUsed = false; }  // marco B2: reacende o salva-bola
           this.audio.free();
           this.rollovers.forEach(q => { q.lit = false; q.flash = 1; });
         }
@@ -368,8 +404,21 @@ class Game {
         this.burst(b.x, TABLE.H - 45, '#7dffb0', 16);
         this.audio.free(); b.dead = true; return;
       }
+      if (this.trySave(b)) return;         // marco B2: salva-bola — perderia fora do balde, mas ainda está no tempo
     }
     if (b.y > TABLE.H + 30) b.dead = true;
+  }
+
+  /* Salva-bola: uma vez por jogada, dentro dos 5 s a partir do disparo (ou do Bônus dos Sóis), nunca na Fever.
+     Manda a bola pela pista de retorno até perto do lançador em vez de perdê-la. */
+  trySave(b) {
+    if (this.fever || this.saverT <= 0 || this.saverUsed) return false;
+    this.saverUsed = true; this.stats.saves++;
+    this.returnLane.enter(b);
+    this.say('BOLA SALVA!', '#7dffb0', 760);
+    this.burst(b.x, b.y, '#7dffb0', 14);
+    this.audio.save();
+    return true;
   }
 
   /* Zera o anti-travamento (depois de rampa, segurada, portal ou pouso a bola recomeça do zero) */

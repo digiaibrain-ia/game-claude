@@ -4,14 +4,15 @@
    As rampas com física ficam em RampTrack.js. */
 
 /* Flipper de meio de campo, preso à parede lateral. Cinemático: o ângulo é movido à taxa fixa
-   (56° em 0,05s) e a velocidade da superfície no ponto de contato é somada ao impulso da bola. */
+   (56° em 0,05s) e a velocidade da superfície no ponto de contato é somada ao impulso da bola.
+   opts permite outra posição/tamanho (marco B2: mini-palhetas, nos mesmos botões). */
 class Flipper {
-  constructor(side) {                       // side: -1 esquerda, +1 direita
+  constructor(side, opts = {}) {            // side: -1 esquerda, +1 direita
     this.side = side;
     this.sx = side < 0 ? 1 : -1;            // direção horizontal da palheta
-    this.px = side < 0 ? 125 : 415;       // afastada da parede, mais perto da bola (centro)
-    this.py = 538;                          // ~56% da altura
-    this.len = 110; this.rad = 8; this.e = 0.5;
+    this.px = opts.px != null ? opts.px : (side < 0 ? 125 : 415);  // afastada da parede, mais perto da bola (centro)
+    this.py = opts.py != null ? opts.py : 538;                      // ~56% da altura
+    this.len = opts.len || 110; this.rad = opts.rad || 8; this.e = 0.5;
     this.rest = 28 * Math.PI / 180;         // repouso: apontando para baixo/centro
     this.active = -28 * Math.PI / 180;      // ativa: levantada
     this.angle = this.rest; this.prev = this.rest;
@@ -222,6 +223,21 @@ class Bucket {
     if (this.x < lim) { this.x = lim; this.dir = 1; }
   }
   catches(b) { return this.visible && Math.abs(b.x - this.x) < this.w / 2 - 6; }
+}
+
+/* Pista de retorno do salva-bola (marco B2): sobe pela moldura esquerda até perto do lançador.
+   Reaproveita TrackPath (RampTrack.js) só para a geometria; a bola anda a velocidade fixa (não é
+   teletransporte: o trajeto é percorrido em tempo real) e não colide com nada nesse trecho. */
+class ReturnLane {
+  constructor(pts) { this.path = new TrackPath(pts, pts.map(() => 0)); this.speed = 480; }
+  enter(b) { b.lift = { s: 0 }; b.vx = 0; b.vy = 0; b.z = 0; b.air = false; b.trail = []; }
+  advance(b, h) {
+    const st = b.lift;
+    st.s = Math.min(this.path.len, st.s + this.speed * h);
+    const p = this.path.pos(st.s);
+    b.x = p[0]; b.y = p[1];
+    if (st.s >= this.path.len) { b.lift = null; b.parked = true; }
+  }
 }
 
 /* Guia lateral (inlane): rampa fixa que leva a bola da parede até a palheta */

@@ -27,6 +27,8 @@ class Ball {
     this.hold = null;        // presa num kicker, magneto ou canhão: { kind, el, t }
     this.trackCool = 0;      // tempo sem poder entrar numa rampa
     this.portalCool = 0;     // tempo sem poder entrar num portal
+    this.lift = null;        // marco B2: subindo pela pista de retorno do salva-bola: { s }
+    this.parked = false;     // marco B2: chegou ao topo da pista de retorno, espera a jogada acabar
     this.slowT = 0;          // tempo seguido quase parada (anti-travamento)
     this.clearedHit = false;
     this.dead = false;

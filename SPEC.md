@@ -50,3 +50,35 @@ dão mais ação e mais chances de a bola voltar para cima.
 
 **Fora do escopo:** mini-palhetas, ball saver e pista de retorno (B2); vasos com poderes (B3);
 balanceamento e novos layouts de fase (B5).
+
+## Marco B2 — Região abaixo das palhetas
+
+**Objetivo:** dar à bola várias chances de voltar para cima depois de passar pelas palhetas grandes.
+A bola só se perde quando cai na base fora do balde.
+
+**Critérios de aceite**
+- Par de mini-palhetas, mais abaixo e mais ao centro, nos mesmos botões das palhetas grandes. Alcançam o
+  vão entre si e o espaço logo abaixo das palhetas grandes; ainda existe uma fresta central por onde a bola
+  pode descer (senão ela nunca se perde).
+- Um kicker de saída em cada pista lateral, abaixo do canhão daquele lado: ativo só quando o canhão do lado
+  está apagado (senão concorre com o canhão), pega a bola que desce pela lateral (+100) e a entrega à
+  mini-palheta do mesmo lado.
+- As borrachas do B1 nos cantos de baixo ganham ângulo ajustado para mandar a bola às mini-palhetas (mesmo
+  elemento, só a mira muda).
+- Salva-bola: um escudo que dura 5 s a cada disparo (uma vez por jogada), salva a bola que cairia fora do
+  balde nesse tempo. O Bônus dos Sóis (já existe, ver B1/rollovers) o reacende por mais 5 s. Fica desligado
+  durante a Extreme Fever. A bola salva não conta como bola perdida nem acorda o aviso de "fim de jogada" por
+  30 s sem pino novo (bug #5): ela segue em tempo simulado normalmente.
+- Pista de retorno: sobe pela moldura esquerda até o lançador. A bola salva sai por ali, sem gastar bola, com
+  os pinos/rolamentos já acesos preservados. Em multibola, ela espera no lançador até as outras baterem.
+- Balde de bola grátis, canhões, pinos e regras de pontuação do B1 continuam intactos.
+- Cada concessão nova (kicker de saída, salva-bola, pista de retorno) é idempotente e protegida contra dois
+  eventos no mesmo quadro (testes de corrida e idempotência).
+- Os 3 testes existentes que levam a bola a cair fora do balde (fluxo de perder) continuam passando, mas
+  precisam desligar o salva-bola antes — do contrário a bola seria salva, que é o comportamento novo e
+  esperado.
+- Todos os testes anteriores continuam passando (96 hoje); as 5 fases continuam vencíveis pelo robô.
+
+**Fora do escopo:** vasos com poderes (B3); moedas, estrelas, baús e recompensa diária (B4); balanceamento
+de dificuldade e novos layouts de fase (B5) — o jogo deve ficar ainda mais fácil/longo com o B2, isso fica
+anotado em `docs/BUGS_ENCONTRADOS.md` para medir depois com o robô.

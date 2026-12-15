@@ -19,7 +19,8 @@ Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballEl
 `Renderer25D.js` (desenho), `main.js` (entrada e laço).
 
 Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
-uma vez), `b1` (física de rampa e elementos de pinball). `bot.js` é o robô que joga dentro da página.
+uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas). `bot.js` é o
+robô que joga dentro da página.
 
 ## Elementos da mesa
 - **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.
@@ -29,6 +30,11 @@ uma vez), `b1` (física de rampa e elementos de pinball). `bot.js` é o robô qu
   Acesos no início; reacendem com o banco de alvos (os dois) e com a rampa completa (um).
 - **Olho de Hórus** (magneto), **portal**, **4 alvos que caem**, **spinner**, **kicker**, **borrachas** embaixo,
   **pinos que giram** (verdes; anel interno da fase 2), bumpers, estilingues, sóis do topo e balde.
+- **Mini-palhetas** (B2): par central, mais abaixo das palhetas grandes, nos mesmos botões; deixam uma fresta.
+- **Kickers de saída** (B2): um em cada pista lateral, abaixo do canhão; só ativos com o canhão apagado,
+  entregam a bola à mini-palheta do mesmo lado.
+- **Salva-bola** (B2): 5 s a cada disparo, uma vez por jogada, desligado na Fever; o Bônus dos Sóis o reacende.
+  A bola salva sobe pela **pista de retorno** na moldura esquerda até perto do lançador e gera um tiro grátis.
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.
