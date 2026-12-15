@@ -28,3 +28,11 @@ Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
 | # | Onde | O que acontecia | Correção | Teste |
 |---|---|---|---|---|
 | 12 | Magneto (`PeggleBoard.js`) | Em certas posições o magneto pegava a bola, lançava rumo ao laranja mais próximo, a bola voltava sem progredir e era pega nenhuma bola nova acertada — ciclo visualmente igual a "um loop de disparo pra cima e pra baixo" | Anti-ressonância: `grab()`/`releaseHold()` contam capturas seguidas do mesmo magneto sem nenhum pino novo acertado (`totalHits`); na 3ª vez seguida, o lançamento ignora a mira normal e empurra a bola forte pro lado, quebrando o ciclo | `[correção] magneto: 3 capturas seguidas…` |
+
+### Pedidos de novos elementos (mesma rodada de feedback)
+
+| Pedido | Onde | O que foi feito | Teste |
+|---|---|---|---|
+| Palhetas laterais, viradas na vertical | `LevelData.js` (`sideFlippers`), `PinballElements.js` (`Flipper` aceita `opts.rest`/`opts.active`), `PeggleBoard.js`, `Renderer25D.js` | Uma palheta extra de cada lado, perto da parede, no mesmo botão da palheta grande; em repouso fica quase vertical (80°) e ao ativar gira para quase horizontal (15°), chutando a bola pro meio | `[correção] palheta lateral: …` (2 testes) |
+| Dar giro e ajuste de trajetória ao canhão | `PinballElements.js` (`Cannon`) | A cada disparo a mira gira um pouco (5 posições fixas, `CANNON_SPREAD=0,15 rad`, sem aleatório, pra não desincronizar o RNG com seed dos testes); o primeiro disparo continua pousando exatamente no ponto marcado | `[correção] canhão: …` (2 testes) |
+| Opção de não continuar ao fim da fase, com tela de fases | — | Combinado com o usuário esperar o B5, que já vai trazer o mapa de fases com estrelas/bloqueio; a tela de vitória vai apontar pra lá em vez de avançar sozinha | (fora do escopo desta rodada) |

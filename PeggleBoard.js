@@ -75,6 +75,7 @@ class Game {
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
     this.miniFlippers = T.miniFlippers.map(f => new Flipper(f.side, f));   // marco B2: mesmos botões, mais abaixo
+    this.sideFlippers = T.sideFlippers.map(f => new Flipper(f.side, f));   // pedido do jogador: palhetas laterais verticais
     this.slings = [new Sling(-1), new Sling(1)];
     this.guides = [];                       // palhetas isoladas: sem guias ligando à parede
     // elementos de pinball da mesa (LevelData: BASE_TABLE + rampa da fase)
@@ -367,6 +368,7 @@ class Game {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
       this.miniFlippers[i].pressed = f.pressed;   // marco B2: mesmo botão da palheta grande
+      this.sideFlippers[i].pressed = f.pressed;   // palhetas laterais: mesmo botão
     });
 
     if (this.fever) {
@@ -426,6 +428,7 @@ class Game {
     }
     for (const f of this.flippers) f.update(h);
     for (const f of this.miniFlippers) f.update(h);
+    for (const f of this.sideFlippers) f.update(h);
     for (const s of this.slings) s.cool = Math.max(0, s.cool - h);
     for (const k of this.kickers) k.cool = Math.max(0, k.cool - h);
     for (const k of this.exitKickers) k.cool = Math.max(0, k.cool - h);
@@ -493,6 +496,7 @@ class Game {
 
     for (const f of this.flippers) f.collide(b, h);
     for (const f of this.miniFlippers) f.collide(b, h);
+    for (const f of this.sideFlippers) f.collide(b, h);
     for (const gd of this.guides) gd.collide(b);
     for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }

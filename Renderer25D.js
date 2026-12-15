@@ -458,7 +458,7 @@ class Renderer25D {
       c.strokeStyle = '#4a2f00'; c.lineWidth = 12; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
       c.strokeStyle = '#d9a62f'; c.lineWidth = 7; c.stroke();
     }
-    for (const f of g.flippers.concat(g.miniFlippers)) {   // mini-palhetas (B2): mesmo desenho, menores
+    for (const f of g.flippers.concat(g.miniFlippers).concat(g.sideFlippers)) {   // + palhetas laterais verticais
       const a = this.P(f.px, f.py), t = f.pointAt(1, f.angle), z = this.P(t[0], t[1]), k = this.s(f.py);
       // sombra
       const sa = this.P(f.px + 6, f.py + 10), sz = this.P(t[0] + 6, t[1] + 10);

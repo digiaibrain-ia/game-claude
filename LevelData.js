@@ -57,6 +57,12 @@ const LevelData = (() => {
       { side: 1, x: 500, y: 780, vx: -430, vy: -220 }   // entrega à mini-palheta direita
     ],
     returnLane: [[30, 900], [30, 500], [34, 220], [60, 110], [130, 88], [200, 84], [241, 94]],
+    // pedido do jogador: palhetas laterais extras, viradas na vertical (repouso quase vertical, encostadas
+    // na parede; ativa gira quase na horizontal, "chutando" a bola de volta pro meio da pista)
+    sideFlippers: [
+      { side: -1, px: 45, py: 580, len: 60, rad: 7, rest: 80, active: 15 },
+      { side: 1, px: 495, py: 580, len: 60, rad: 7, rest: 80, active: 15 }
+    ],
     // marco B3: vasos fixos na base, cada um com um poder (o balde móvel continua por cima/entre eles)
     pots: [
       { x: 51, w: 48, type: 'shield' }, { x: 114, w: 48, type: 'magnet' },

@@ -114,6 +114,14 @@ implícito) — nunca descem, e refazer a fase pior não apaga o melhor resultad
 Total depois do B4: **139 testes passando, 0 falhando, 1 pendente** (os 3 pendentes de B4 viraram testes
 reais; só "desbloqueio de fases e estrelas no mapa" — Fase B5 — continua pendente).
 
+## Correções pedidas pelo usuário (depois do B4, jogando no celular)
+
+Veja `docs/BUGS_ENCONTRADOS.md` para a lista completa (anti-ressonância do magneto, faixa central de
+palhetas, indicador de fase, palhetas laterais verticais, mira automática do canhão). Nenhuma delas muda
+regra pontuada; são correções de ergonomia/controle e dois elementos novos pedidos pelo usuário.
+
+Total depois dessa rodada: **146 testes passando, 0 falhando, 1 pendente**.
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |

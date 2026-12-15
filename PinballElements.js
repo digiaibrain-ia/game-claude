@@ -13,8 +13,8 @@ class Flipper {
     this.px = opts.px != null ? opts.px : (side < 0 ? 125 : 415);  // afastada da parede, mais perto da bola (centro)
     this.py = opts.py != null ? opts.py : 538;                      // ~56% da altura
     this.len = opts.len || 110; this.rad = opts.rad || 8; this.e = 0.5;
-    this.rest = 28 * Math.PI / 180;         // repouso: apontando para baixo/centro
-    this.active = -28 * Math.PI / 180;      // ativa: levantada
+    this.rest = (opts.rest != null ? opts.rest : 28) * Math.PI / 180;    // repouso: apontando para baixo/centro
+    this.active = (opts.active != null ? opts.active : -28) * Math.PI / 180;   // ativa: levantada
     this.angle = this.rest; this.prev = this.rest;
     this.rate = (56 * Math.PI / 180) / 0.05;
     this.pressed = false;
@@ -183,20 +183,30 @@ class DropBank {
 
 /* Canhão lateral (embaixo das palhetas): captura a bola que desce pela lateral e a lança pelo ar, por cima
    dos pinos, num tiro balístico que pousa exatamente em "land" (no alto da subida). Gasta a carga. */
+const CANNON_SPREAD = 0.15;   // variação de mira a cada disparo, em radianos (~8,6°)
 class Cannon {
   constructor(def) {
     this.side = def.side; this.x = def.x; this.y = def.y;
     this.zone = def.zone; this.land = def.land;
     this.lit = true; this.glow = 0; this.hold = 0.5; this.busy = false;
+    this.shots = 0; this.aimOffset = 0;    // giro automático: a mira varia um pouco a cada disparo
   }
   inZone(b) { const z = this.zone; return b.x >= z[0] && b.x <= z[1] && b.y >= z[2] && b.y <= z[3]; }
-  get aimAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
-  /* No ar não há atrito da mesa: vy0 leva a bola até a altura de "land"; vz faz o voo durar o mesmo tempo */
+  get baseAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
+  get aimAngle() { return this.baseAngle + this.aimOffset; }
+  /* No ar não há atrito da mesa: vy0 leva a bola até a altura do pouso; vz faz o voo durar o mesmo tempo.
+     A cada disparo a mira gira um pouco (5 posições fixas, sem aleatório, pra ficar determinístico).
+     O primeiro disparo usa offset 0 (pousa exatamente em "land"); os seguintes alternam ao redor dele. */
   launch(b) {
-    const dy = this.y - this.land[1];
+    const OFFSETS = [0, 1, -1, 0.5, -0.5];
+    this.aimOffset = OFFSETS[this.shots % OFFSETS.length] * CANNON_SPREAD;
+    this.shots++;
+    const dist = Math.hypot(this.land[0] - this.x, this.land[1] - this.y);
+    const lx = this.x + Math.cos(this.aimAngle) * dist, ly = this.y + Math.sin(this.aimAngle) * dist;
+    const dy = this.y - ly;
     const vy = -Math.sqrt(2 * PHYS.g * dy), T = -vy / PHYS.g;
     b.px = b.x = this.x; b.py = b.y = this.y;
-    b.vx = (this.land[0] - this.x) / T; b.vy = vy;
+    b.vx = (lx - this.x) / T; b.vy = vy;
     b.air = true; b.z = 0.01; b.vz = GZ * T / 2;
   }
 }

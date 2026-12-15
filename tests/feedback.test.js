@@ -1,6 +1,7 @@
 'use strict';
 /* tests/feedback.test.js — correções pedidas pelo usuário depois do B4, contra o jogo real:
-   bola presa num loop no magneto (anti-ressonância) e nova faixa central de palhetas. */
+   bola presa num loop no magneto (anti-ressonância), nova faixa central de palhetas,
+   palhetas laterais verticais e mira automática do canhão. */
 const assert = require('node:assert/strict');
 const { openGame } = require('./helpers');
 
@@ -9,6 +10,13 @@ async function withGame(fn, opts = {}) {
   try { await fn(s); } finally { await s.ctx.close(); }
 }
 const G = (page, fn, arg) => page.evaluate(fn, arg);
+const kit = () => {
+  window.__k = {
+    start(n = 0) { const g = __game; g.loadLevel(n, 'aim'); g.fire(); return g.balls[0]; },
+    put(b, x, y, vx, vy) { b.x = b.px = x; b.y = b.py = y; b.vx = vx; b.vy = vy; b.trail = []; },
+    run(b, cond, max = 2400) { let n = 0; while (n < max && !cond()) { __game.stepBall(b, 1 / 240); n++; } return n; }
+  };
+};
 const pointerKit = () => {
   window.__ptr = (type, id, lx, ly) => {
     const v = window.__view, r = v.cv.getBoundingClientRect();
@@ -59,4 +67,67 @@ test('[correção] faixa central das palhetas: lados continuam independentes', (
     return g.flippers.map(f => f.pressed);
   });
   assert.deepEqual(r, [true, false]);
+}));
+
+/* ---------- palhetas laterais verticais ---------- */
+test('[correção] palheta lateral: ativa com o mesmo botão da palheta grande e rebate a bola', () => withGame(async ({ page }) => {
+  await G(page, kit);
+  const r = await G(page, () => {
+    const g = __game, b = __k.start(0), f = g.sideFlippers[0];
+    g.flippers[0].pressed = true;
+    for (let i = 0; i < 10; i++) { g.flippers[0].update(1 / 240); f.pressed = g.flippers[0].pressed; f.update(1 / 240); }
+    const pressed = f.pressed;
+    const tip = f.pointAt(1, f.angle);
+    __k.put(b, tip[0], tip[1], -200, 0);                // vindo na direção da ponta ativa
+    g.stepBall(b, 1 / 240);
+    return { pressed, vx: b.vx, dead: b.dead };
+  });
+  assert.equal(r.pressed, true, 'a palheta lateral segue o mesmo botão da palheta grande');
+  assert.ok(!r.dead);
+  assert.ok(r.vx > -200, 'a batida na palheta lateral ativa deveria desviar a bola: ' + r.vx);
+}));
+
+test('[correção] palheta lateral: fica quase vertical em repouso (perto da parede)', () => withGame(async ({ page }) => {
+  const r = await G(page, () => {
+    const g = __game, [l, rr] = g.sideFlippers;
+    const tl = l.pointAt(1, l.angle), tr = rr.pointAt(1, rr.angle);
+    return { dxl: Math.abs(tl[0] - l.px), dyl: Math.abs(tl[1] - l.py), dxr: Math.abs(tr[0] - rr.px), dyr: Math.abs(tr[1] - rr.py) };
+  });
+  assert.ok(r.dyl > r.dxl, 'palheta esquerda em repouso aponta mais na vertical: ' + JSON.stringify(r));
+  assert.ok(r.dyr > r.dxr, 'palheta direita em repouso aponta mais na vertical: ' + JSON.stringify(r));
+}));
+
+/* ---------- mira automática do canhão ---------- */
+test('[correção] canhão: a mira varia a cada disparo e repete depois de 5 (determinístico)', () => withGame(async ({ page }) => {
+  const r = await G(page, () => {
+    const g = __game;
+    g.loadLevel(0, 'aim');
+    const c = g.cannons[0];
+    const offsets = [];
+    for (let i = 0; i < 10; i++) { c.launch({}); offsets.push(c.aimOffset); }
+    return offsets;
+  });
+  assert.equal(r[0], 0, 'o primeiro disparo mira exatamente no ponto marcado (sem desvio)');
+  assert.ok(r.some(o => o !== 0), 'os disparos seguintes variam a mira');
+  for (let i = 0; i < 5; i++) assert.equal(r[i], r[i + 5], 'o padrão se repete a cada 5 disparos');
+}));
+
+test('[correção] canhão: a bola sempre pousa dentro da mesa, mesmo com a mira variando', () => withGame(async ({ page }) => {
+  await G(page, kit);
+  const r = await G(page, async () => {
+    const g = __game;
+    const landings = [];
+    for (const c of g.cannons) {
+      for (let i = 0; i < 5; i++) {
+        g.loadLevel(0, 'aim'); g.fire();
+        const b = g.balls[0];
+        __k.put(b, c.x, c.y, 0, 0);
+        c.launch(b);
+        __k.run(b, () => !b.air, 600);
+        landings.push(b.x);
+      }
+    }
+    return { landings, L: TABLE.L, R: TABLE.R };
+  });
+  for (const x of r.landings) assert.ok(x >= r.L && x <= r.R, 'pouso fora da mesa: ' + x);
 }));

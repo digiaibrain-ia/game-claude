@@ -156,6 +156,12 @@ const LevelData = (() => {
       { side: 1, x: 500, y: 780, vx: -430, vy: -220 }   // entrega à mini-palheta direita
     ],
     returnLane: [[30, 900], [30, 500], [34, 220], [60, 110], [130, 88], [200, 84], [241, 94]],
+    // pedido do jogador: palhetas laterais extras, viradas na vertical (repouso quase vertical, encostadas
+    // na parede; ativa gira quase na horizontal, "chutando" a bola de volta pro meio da pista)
+    sideFlippers: [
+      { side: -1, px: 45, py: 580, len: 60, rad: 7, rest: 80, active: 15 },
+      { side: 1, px: 495, py: 580, len: 60, rad: 7, rest: 80, active: 15 }
+    ],
     // marco B3: vasos fixos na base, cada um com um poder (o balde móvel continua por cima/entre eles)
     pots: [
       { x: 51, w: 48, type: 'shield' }, { x: 114, w: 48, type: 'magnet' },
@@ -604,8 +610,8 @@ class Flipper {
     this.px = opts.px != null ? opts.px : (side < 0 ? 125 : 415);  // afastada da parede, mais perto da bola (centro)
     this.py = opts.py != null ? opts.py : 538;                      // ~56% da altura
     this.len = opts.len || 110; this.rad = opts.rad || 8; this.e = 0.5;
-    this.rest = 28 * Math.PI / 180;         // repouso: apontando para baixo/centro
-    this.active = -28 * Math.PI / 180;      // ativa: levantada
+    this.rest = (opts.rest != null ? opts.rest : 28) * Math.PI / 180;    // repouso: apontando para baixo/centro
+    this.active = (opts.active != null ? opts.active : -28) * Math.PI / 180;   // ativa: levantada
     this.angle = this.rest; this.prev = this.rest;
     this.rate = (56 * Math.PI / 180) / 0.05;
     this.pressed = false;
@@ -774,20 +780,30 @@ class DropBank {
 
 /* Canhão lateral (embaixo das palhetas): captura a bola que desce pela lateral e a lança pelo ar, por cima
    dos pinos, num tiro balístico que pousa exatamente em "land" (no alto da subida). Gasta a carga. */
+const CANNON_SPREAD = 0.15;   // variação de mira a cada disparo, em radianos (~8,6°)
 class Cannon {
   constructor(def) {
     this.side = def.side; this.x = def.x; this.y = def.y;
     this.zone = def.zone; this.land = def.land;
     this.lit = true; this.glow = 0; this.hold = 0.5; this.busy = false;
+    this.shots = 0; this.aimOffset = 0;    // giro automático: a mira varia um pouco a cada disparo
   }
   inZone(b) { const z = this.zone; return b.x >= z[0] && b.x <= z[1] && b.y >= z[2] && b.y <= z[3]; }
-  get aimAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
-  /* No ar não há atrito da mesa: vy0 leva a bola até a altura de "land"; vz faz o voo durar o mesmo tempo */
+  get baseAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
+  get aimAngle() { return this.baseAngle + this.aimOffset; }
+  /* No ar não há atrito da mesa: vy0 leva a bola até a altura do pouso; vz faz o voo durar o mesmo tempo.
+     A cada disparo a mira gira um pouco (5 posições fixas, sem aleatório, pra ficar determinístico).
+     O primeiro disparo usa offset 0 (pousa exatamente em "land"); os seguintes alternam ao redor dele. */
   launch(b) {
-    const dy = this.y - this.land[1];
+    const OFFSETS = [0, 1, -1, 0.5, -0.5];
+    this.aimOffset = OFFSETS[this.shots % OFFSETS.length] * CANNON_SPREAD;
+    this.shots++;
+    const dist = Math.hypot(this.land[0] - this.x, this.land[1] - this.y);
+    const lx = this.x + Math.cos(this.aimAngle) * dist, ly = this.y + Math.sin(this.aimAngle) * dist;
+    const dy = this.y - ly;
     const vy = -Math.sqrt(2 * PHYS.g * dy), T = -vy / PHYS.g;
     b.px = b.x = this.x; b.py = b.y = this.y;
-    b.vx = (this.land[0] - this.x) / T; b.vy = vy;
+    b.vx = (lx - this.x) / T; b.vy = vy;
     b.air = true; b.z = 0.01; b.vz = GZ * T / 2;
   }
 }
@@ -920,6 +936,7 @@ class Game {
     this.bumpers = d.bumpers.map(b => new Bumper(b.x, b.y, b.r));
     this.flippers = [new Flipper(-1), new Flipper(1)];
     this.miniFlippers = T.miniFlippers.map(f => new Flipper(f.side, f));   // marco B2: mesmos botões, mais abaixo
+    this.sideFlippers = T.sideFlippers.map(f => new Flipper(f.side, f));   // pedido do jogador: palhetas laterais verticais
     this.slings = [new Sling(-1), new Sling(1)];
     this.guides = [];                       // palhetas isoladas: sem guias ligando à parede
     // elementos de pinball da mesa (LevelData: BASE_TABLE + rampa da fase)
@@ -1212,6 +1229,7 @@ class Game {
       if (f.pressed && !this.prevPressed[i]) this.audio.flip();
       this.prevPressed[i] = f.pressed;
       this.miniFlippers[i].pressed = f.pressed;   // marco B2: mesmo botão da palheta grande
+      this.sideFlippers[i].pressed = f.pressed;   // palhetas laterais: mesmo botão
     });
 
     if (this.fever) {
@@ -1271,6 +1289,7 @@ class Game {
     }
     for (const f of this.flippers) f.update(h);
     for (const f of this.miniFlippers) f.update(h);
+    for (const f of this.sideFlippers) f.update(h);
     for (const s of this.slings) s.cool = Math.max(0, s.cool - h);
     for (const k of this.kickers) k.cool = Math.max(0, k.cool - h);
     for (const k of this.exitKickers) k.cool = Math.max(0, k.cool - h);
@@ -1338,6 +1357,7 @@ class Game {
 
     for (const f of this.flippers) f.collide(b, h);
     for (const f of this.miniFlippers) f.collide(b, h);
+    for (const f of this.sideFlippers) f.collide(b, h);
     for (const gd of this.guides) gd.collide(b);
     for (const r of this.rubbers) if (r.collide(b)) { this.score += AWARD.rubber; this.stats.rubbers++; this.audio.rubber(); }
     for (const s of this.slings) if (s.collide(b)) { this.addScore(50, b.x, b.y, '#ffe08a', 13); this.audio.sling(); }
@@ -2076,7 +2096,7 @@ class Renderer25D {
       c.strokeStyle = '#4a2f00'; c.lineWidth = 12; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
       c.strokeStyle = '#d9a62f'; c.lineWidth = 7; c.stroke();
     }
-    for (const f of g.flippers.concat(g.miniFlippers)) {   // mini-palhetas (B2): mesmo desenho, menores
+    for (const f of g.flippers.concat(g.miniFlippers).concat(g.sideFlippers)) {   // + palhetas laterais verticais
       const a = this.P(f.px, f.py), t = f.pointAt(1, f.angle), z = this.P(t[0], t[1]), k = this.s(f.py);
       // sombra
       const sa = this.P(f.px + 6, f.py + 10), sz = this.P(t[0] + 6, t[1] + 10);

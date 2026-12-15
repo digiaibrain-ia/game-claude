@@ -22,17 +22,23 @@ Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballEl
 
 Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
 uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas), `b3` (vasos com
-poderes), `b4` (moedas, estrelas, baús, diária, roleta). `bot.js` é o robô que joga dentro da página.
+poderes), `b4` (moedas, estrelas, baús, diária, roleta), `feedback` (correções pedidas pelo usuário: anti-
+ressonância do magneto, faixa central de palhetas, palhetas laterais verticais, mira automática do canhão).
+`bot.js` é o robô que joga dentro da página.
 
 ## Elementos da mesa
 - **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.
   No alto, o desvio alterna o trecho A (cai sobre os pinos) e o B (trilho até a pista esquerda). Fase 2: loop.
   Fase 3: espiral.
 - **Canhões** embaixo das palhetas: pegam a bola que desce pela lateral e a lançam pelo ar até o topo.
-  Acesos no início; reacendem com o banco de alvos (os dois) e com a rampa completa (um).
+  Acesos no início; reacendem com o banco de alvos (os dois) e com a rampa completa (um). A mira gira um
+  pouco a cada disparo (5 posições fixas, sem aleatório), sempre pousando dentro da mesa.
 - **Olho de Hórus** (magneto), **portal**, **4 alvos que caem**, **spinner**, **kicker**, **borrachas** embaixo,
   **pinos que giram** (verdes; anel interno da fase 2), bumpers, estilingues, sóis do topo e balde.
 - **Mini-palhetas** (B2): par central, mais abaixo das palhetas grandes, nos mesmos botões; deixam uma fresta.
+- **Palhetas laterais verticais**: uma de cada lado, perto da parede, acionadas pelo mesmo botão da palheta
+  grande; em repouso ficam quase verticais (encostadas na parede) e giram para quase horizontal ao ativar,
+  chutando a bola de volta para o meio da pista.
 - **Kickers de saída** (B2): um em cada pista lateral, abaixo do canhão; só ativos com o canhão apagado,
   entregam a bola à mini-palheta do mesmo lado.
 - **Salva-bola** (B2): 5 s a cada disparo, uma vez por jogada, desligado na Fever; o Bônus dos Sóis o reacende.
