@@ -56,7 +56,14 @@ const LevelData = (() => {
       { side: -1, x: 40, y: 780, vx: 430, vy: -220 },   // entrega à mini-palheta esquerda
       { side: 1, x: 500, y: 780, vx: -430, vy: -220 }   // entrega à mini-palheta direita
     ],
-    returnLane: [[30, 900], [30, 500], [34, 220], [60, 110], [130, 88], [200, 84], [241, 94]]
+    returnLane: [[30, 900], [30, 500], [34, 220], [60, 110], [130, 88], [200, 84], [241, 94]],
+    // marco B3: vasos fixos na base, cada um com um poder (o balde móvel continua por cima/entre eles)
+    pots: [
+      { x: 51, w: 48, type: 'shield' }, { x: 114, w: 48, type: 'magnet' },
+      { x: 176, w: 48, type: 'fire' }, { x: 239, w: 48, type: 'multiball' },
+      { x: 301, w: 48, type: 'wheel' }, { x: 364, w: 48, type: 'bomb' },
+      { x: 426, w: 48, type: 'mult2' }, { x: 489, w: 48, type: 'gold' }
+    ]
   };
 
   /* Pontos de um arco (sentido de "a0" para "a1"), com raio variando de r0 a r1 (espiral quando r0 ≠ r1) */

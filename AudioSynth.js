@@ -68,4 +68,7 @@ class AudioSynth {
   land()    { this.tone(90, 0.12, 'sine', 0.22, 60); }
   // marco B2: região abaixo das palhetas
   save()    { [440, 554, 659, 880].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.26, null, i * 0.06)); }
+  // marco B3: vasos com poderes na base
+  pot()     { [587, 740, 932].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.26, null, i * 0.07)); }
+  bomb()    { this.tone(90, 0.4, 'sawtooth', 0.3, 30); this.tone(1200, 0.12, 'square', 0.1, 200, 0.03); }
 }

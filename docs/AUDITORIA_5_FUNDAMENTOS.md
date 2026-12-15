@@ -84,6 +84,19 @@ novo e esperado, não uma regressão.
 
 Total depois do B2: **112 testes passando, 0 falhando, 7 pendentes**.
 
+## Marco B3 — concessões novas (vasos com poderes)
+
+| Concessão | Chave de "já processado" | Corrida (mesmo sub-passo) | Idempotência |
+|---|---|---|---|
+| Cair num vaso (guarda o poder, ou resolve na hora para "chuva de ouro"/"roda da sorte") | `pot.cool` (0,3 s por vaso, reinicia a cada captura) | Duas bolas no mesmo vaso no mesmo sub-passo: a 2ª já encontra `cool>0` e não conta | ✓ (mesma bola, 2 pedidos seguidos e 2 ao mesmo tempo: só conta 1×) |
+
+Os 8 poderes guardados (multibola, bola de fogo, ímã, multiplicador x2, escudo, bomba, chuva de ouro,
+roda da sorte) são cobertos por um teste próprio cada em `tests/b3.test.js`, direto contra o jogo real
+(sem mocks de física). O multiplicador x2 (`effMult`) foi escopado só aos pinos nesta fase — ver
+`docs/BUGS_ENCONTRADOS.md` e o SPEC.md da fase para a decisão de escopo.
+
+Total depois do B3: **126 testes passando, 0 falhando, 7 pendentes**.
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |

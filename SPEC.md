@@ -82,3 +82,25 @@ A bola só se perde quando cai na base fora do balde.
 **Fora do escopo:** vasos com poderes (B3); moedas, estrelas, baús e recompensa diária (B4); balanceamento
 de dificuldade e novos layouts de fase (B5) — o jogo deve ficar ainda mais fácil/longo com o B2, isso fica
 anotado em `docs/BUGS_ENCONTRADOS.md` para medir depois com o robô.
+
+## Marco B3 — Base da mesa: baldes e vasos com poderes
+
+**Objetivo:** além do balde móvel de bola grátis (já existe), uma fileira de vasos fixos na base, cada um
+com um poder que vale para a próxima jogada.
+
+**Critérios de aceite**
+- Balde móvel continua como está (bola grátis). Checado primeiro: se a bola cai nele, nada muda.
+- 8 vasos fixos na base, com frestas entre eles (a bola ainda pode se perder fora de balde e vasos). Cada
+  um dá um poder: multibola, bola de fogo (atravessa pinos), ímã de pinos laranja, multiplicador x2 (só nos
+  pinos), escudo (salva-bola garantido, sem limite de 5 s), bomba (explode os pinos mais próximos do
+  lançador ao atirar), chuva de ouro (pontos na hora, não é guardado) e roda da sorte (sorteia um dos outros
+  6 poderes, incluindo a chuva de ouro, na hora).
+- O poder guardado (todos menos ouro e roda, que resolvem na hora) aparece num ícone no HUD e vale só para o
+  próximo disparo; pegar outro antes de atirar troca o guardado (não acumula).
+- Cada concessão é idempotente (a bola só entrega um vaso) e protegida contra duas bolas no mesmo vaso ou em
+  vasos diferentes no mesmo quadro.
+- Todos os testes anteriores continuam passando (112 antes do B3); as 5 fases continuam vencíveis pelo robô.
+
+**Fora do escopo:** moedas de verdade/loja (B4 — aqui "chuva de ouro" é só pontuação, sem moeda); aplicar o
+multiplicador x2 em outros prêmios além dos pinos (decisão de escopo, não bug); balanceamento e novas fases
+(B5) — mais uma forma de não perder bola deve deixar o jogo ainda mais fácil.

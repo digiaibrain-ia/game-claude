@@ -19,8 +19,8 @@ Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballEl
 `Renderer25D.js` (desenho), `main.js` (entrada e laço).
 
 Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
-uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas). `bot.js` é o
-robô que joga dentro da página.
+uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas), `b3` (vasos com
+poderes). `bot.js` é o robô que joga dentro da página.
 
 ## Elementos da mesa
 - **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.
@@ -35,6 +35,11 @@ robô que joga dentro da página.
   entregam a bola à mini-palheta do mesmo lado.
 - **Salva-bola** (B2): 5 s a cada disparo, uma vez por jogada, desligado na Fever; o Bônus dos Sóis o reacende.
   A bola salva sobe pela **pista de retorno** na moldura esquerda até perto do lançador e gera um tiro grátis.
+- **Vasos com poderes** (B3): 8 vasos fixos na base da mesa (balde móvel continua à parte). Cada um guarda um
+  poder para o próximo disparo, mostrado num selo no HUD: multibola, bola de fogo (atravessa pino sem
+  ricochetear), ímã (puxa rumo ao laranja mais próximo), multiplicador x2 (só nos pinos), escudo (salva-bola
+  garantido o disparo todo), bomba (explode pinos perto do lançador), chuva de ouro (pontos na hora) e roda
+  da sorte (sorteia um dos outros).
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.

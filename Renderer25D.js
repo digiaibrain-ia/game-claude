@@ -178,6 +178,7 @@ class Renderer25D {
     this.drawLauncher(c, g);
     this.drawPegs(c, g);
     this.drawFlippers(c, g);
+    this.drawPots(c, g);
     this.drawBottom(c, g);
     this.drawBalls(c, g, false);          // bolas na mesa passam por baixo da rampa
     this.drawTracks(c, g);
@@ -471,6 +472,28 @@ class Renderer25D {
   }
 
   /* balde de bola grátis ou caldeirões da Extreme Fever */
+  /* marco B3: vasos fixos na base, um por poder (o balde desliza por cima/entre eles) */
+  drawPots(c, g) {
+    const yTop = TABLE.H - 45, colors = {
+      shield: '#9fe8ff', magnet: '#1f8a8c', fire: '#ff6a3d', multiball: '#7dffb0',
+      wheel: '#e9c4ff', bomb: '#ff8a5c', mult2: '#ffd86b', gold: '#ffcf43'
+    };
+    for (const p of g.pots) {
+      const hw = p.w / 2;
+      const a = this.P(p.x - hw, yTop), b = this.P(p.x + hw, yTop), d = this.P(p.x + hw - 8, TABLE.H - 10), e = this.P(p.x - hw + 8, TABLE.H - 10);
+      const col = colors[p.type] || '#d9a62f';
+      const gr = c.createLinearGradient(0, yTop, 0, TABLE.H);
+      gr.addColorStop(0, p.flash > 0 ? '#fffbe0' : col); gr.addColorStop(1, '#2b1a05');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill();
+      c.strokeStyle = '#4a2f00'; c.lineWidth = 2; c.stroke();
+      const m = this.P(p.x, yTop + 12);
+      c.fillStyle = '#2a1800'; c.font = 'bold 13px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(POT_ICON[p.type], m[0], m[1]);
+      c.textBaseline = 'alphabetic';
+      if (p.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.flash; c.drawImage(this.sp.glow, m[0] - 36, m[1] - 36, 72, 72); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+    }
+  }
+
   drawBottom(c, g) {
     const yTop = TABLE.H - 45;
     if (g.fever) {
@@ -638,6 +661,16 @@ class Renderer25D {
       c.fillStyle = on ? '#2a1800' : '#7a5a2a'; c.fillText(labels[i], x + w / 2, 44.5);
     }
     c.textBaseline = 'alphabetic';
+
+    if (g.queuedPower) {                              // marco B3: poder guardado para o próximo disparo
+      const x = TABLE.W - 30, y = 70;
+      c.fillStyle = 'rgba(40,24,6,0.85)'; c.beginPath(); c.arc(x, y, 16, 0, TAU); c.fill();
+      c.strokeStyle = '#e0ab35'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#ffe9a0'; c.font = 'bold 15px Georgia, serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(POT_ICON[g.queuedPower], x, y + 1);
+      c.textBaseline = 'alphabetic';
+    }
   }
 
   panel(c, y, h) {

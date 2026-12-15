@@ -69,7 +69,7 @@ test('[B2 kicker de saída] só ativa com o canhão do lado apagado; segura, dá
 test('[B2 salva-bola] bola que cairia fora do balde é salva dentro dos 5 s, uma vez por jogada', () => open(async ({ page }) => {
   const r = await G(page, () => {
     const g = __game, b = __k.start(0);
-    __k.put(b, g.bucket.x > 270 ? 60 : 480, TABLE.H - 44, 0, 150);   // longe do balde
+    __k.put(b, 145, TABLE.H - 44, 0, 150);   // longe do balde
     g.stepBall(b, 1 / 240);
     return { dead: b.dead, lift: !!b.lift, saves: g.stats.saves, saverUsed: g.saverUsed };
   });
@@ -118,7 +118,7 @@ test('[B2 salva-bola] o Bônus dos Sóis reacende o salva-bola, mesmo já tendo 
 test('[B2 pista de retorno] sobe em tempo real (não é teletransporte) e chega "parked" no fim do caminho', () => open(async ({ page }) => {
   const r = await G(page, () => {
     const g = __game, b = __k.start(0);
-    __k.put(b, g.bucket.x > 270 ? 60 : 480, TABLE.H - 44, 0, 150);
+    __k.put(b, 145, TABLE.H - 44, 0, 150);
     g.stepBall(b, 1 / 240);                           // entra na pista de retorno (lift)
     const s0 = b.lift.s, y0 = b.y;
     g.stepBall(b, 1 / 240);                           // mais um passo pequeno

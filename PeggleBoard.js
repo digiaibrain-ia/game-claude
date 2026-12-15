@@ -8,6 +8,14 @@ const PEG_COLORS = { blue: '#4f86ff', orange: '#ff8a1f', green: '#2fd46b', purpl
 const AWARD = { drop: 200, bank: 2000, ramp: 300, spin: 25, magnet: 150, portal: 100, cannon: 500, rubber: 10,
   exitkick: 100 };                        // marco B2: kicker de saída abaixo das palhetas
 const SAVER_T = 5;                        // marco B2: duração do salva-bola a cada disparo, em s simulados
+/* marco B3: vasos com poderes. "gold" e "wheel" resolvem na hora; os demais ficam guardados para o
+   próximo disparo (grantPower cuida da diferença). */
+const POT_LABEL = { shield: 'ESCUDO', magnet: 'ÍMÃ DE LARANJA', fire: 'BOLA DE FOGO', multiball: 'MULTIBOLA',
+  bomb: 'BOMBA', mult2: 'MULTIPLICADOR X2', gold: 'CHUVA DE OURO', wheel: 'RODA DA SORTE' };
+const POT_ICON = { shield: 'E', magnet: 'Í', fire: 'F', multiball: 'M', bomb: 'B', mult2: '2', gold: 'O', wheel: 'R' };
+const WHEEL_OPTIONS = ['shield', 'magnet', 'fire', 'multiball', 'bomb', 'mult2', 'gold'];
+const ORANGE_PULL_ACCEL = 260;             // marco B3: força do vaso "ímã", em px/s²
+const BOMB_RADIUS = 95;                    // marco B3: raio do vaso "bomba" a partir do lançador
 
 class Game {
   constructor(audio) {
@@ -51,10 +59,12 @@ class Game {
     this.cannons = T.cannons.map(c => new Cannon(c));
     this.rubbers = T.rubbers.map(r => new Rubber(r.a, r.b));
     this.bucket = new Bucket();
+    this.pots = T.pots.map(p => ({ ...p, flash: 0, cool: 0 }));   // marco B3: vasos fixos na base, cada um com um poder
     this.stats = { ramps: 0, rollbacks: 0, falloffs: 0, loops: 0, spins: 0, kicks: 0, magnets: 0,
-      portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0, exitkicks: 0, saves: 0 };
+      portals: 0, drops: 0, banks: 0, cannons: 0, rubbers: 0, exitkicks: 0, saves: 0, pots: 0 };
     this.balls = []; this.particles = []; this.floaters = [];
     this.saverT = 0; this.saverUsed = false; this.freeShotPending = false;   // marco B2: salva-bola e pista de retorno
+    this.queuedPower = null; this.powerX2 = false;       // marco B3: poder guardado e multiplicador dobrado nesta jogada
     this.ballsLeft = 10; this.score = 0; this.shotHits = 0;
     this.orangeTotal = this.pegs.filter(p => p.type === 'orange').length;
     this.orangeDone = 0; this.mult = 1;
@@ -84,10 +94,62 @@ class Game {
     if (this.freeShotPending) this.freeShotPending = false; else this.ballsLeft--;
     this.shotHits = 0; this.noHitT = 0;
     this.saverT = SAVER_T; this.saverUsed = false;       // marco B2: salva-bola novo a cada disparo
+    this.powerX2 = false;                                // marco B3: poder novo (ou nenhum) a cada disparo
     const c = Math.cos(this.aim), s = Math.sin(this.aim), L = this.launcher;
-    this.balls.push(new Ball(L.x + c * 30, L.y + s * 30, c * PHYS.launchSpeed, s * PHYS.launchSpeed));
+    const ball = new Ball(L.x + c * 30, L.y + s * 30, c * PHYS.launchSpeed, s * PHYS.launchSpeed);
+    this.balls.push(ball);
+    this.applyPower(ball);
     this.audio.launch();
     this.setState('play');
+  }
+
+  /* marco B3: consome o poder guardado (se houver) na hora do disparo */
+  applyPower(ball) {
+    const p = this.queuedPower; this.queuedPower = null;
+    if (p === 'multiball') this.multiball();
+    else if (p === 'fire') ball.fireball = true;
+    else if (p === 'magnet') ball.orangePull = true;
+    else if (p === 'mult2') this.powerX2 = true;
+    else if (p === 'shield') this.saverT = Infinity;     // escudo: garante o salva-bola o disparo inteiro, sem prazo
+    else if (p === 'bomb') this.bombBlast();
+  }
+
+  /* marco B3: vaso "bomba" — explode os pinos mais próximos do lançador ao atirar */
+  bombBlast() {
+    const hits = this.pegs.filter(p => !p.cleared && Math.hypot(p.x - this.launcher.x, p.y - this.launcher.y) < BOMB_RADIUS);
+    if (!hits.length) return;
+    hits.forEach(p => { this.registerHit(p); p.cleared = true; this.burst(p.x, p.y, PEG_COLORS[p.type], 8, 160); });
+    this.pegs = this.pegs.filter(p => !p.cleared);
+    this.say('BOMBA!', '#ff8a5c', 420);
+    this.audio.bomb();
+  }
+
+  /* marco B3: entrega o poder de um vaso. "gold" e "roda" resolvem na hora; os demais ficam guardados. */
+  grantPower(type, originPot) {
+    if (type === 'gold') {
+      const pts = 3000 * this.effMult;
+      this.addScore(pts, originPot ? originPot.x : 270, TABLE.H - 70, '#ffe08a', 20);
+      this.say('CHUVA DE OURO!', '#ffd86b', 700);
+      this.audio.prize();
+      return;
+    }
+    if (type === 'wheel') {
+      const pick = WHEEL_OPTIONS[Math.floor(Math.random() * WHEEL_OPTIONS.length)];
+      this.say('RODA DA SORTE: ' + POT_LABEL[pick] + '!', '#9fe8ff', 700);
+      this.grantPower(pick, originPot);
+      return;
+    }
+    this.queuedPower = type;
+    this.say(POT_LABEL[type] + ' GUARDADO!', '#9fe8ff', 700);
+  }
+
+  /* marco B3: a bola caiu num vaso (não entrou no balde) */
+  catchPot(b, pot) {
+    this.grantPower(pot.type, pot);
+    pot.flash = 1; pot.cool = 0.3; this.stats.pots++;   // cooldown: evita 2 bolas no mesmo sub-passo contarem 2x
+    this.burst(pot.x, TABLE.H - 45, '#ffd86b', 14);
+    this.audio.pot();
+    b.dead = true;
   }
 
   pickPurple() {
@@ -121,7 +183,7 @@ class Game {
     if (p.hit) return;
     p.hit = true; p.glow = 1; this.noHitT = 0;
     const base = p.purple ? 500 : p.type === 'orange' ? 100 : 10;
-    this.addScore(base * this.mult, p.x, p.y, p.purple ? '#e9c4ff' : p.type === 'orange' ? '#ffcf8a' : '#fff');
+    this.addScore(base * this.effMult, p.x, p.y, p.purple ? '#e9c4ff' : p.type === 'orange' ? '#ffcf8a' : '#fff');
     this.audio.pegHit(this.shotHits++);
     this.burst(p.x, p.y, '#ffd86b', 6);
     if (p.type === 'orange') {
@@ -231,6 +293,7 @@ class Game {
     for (const bk of this.dropBanks) for (const t of bk.targets) t.flash = fade(t.flash, 3);
     for (const t of this.tracks) if (t.diverter) t.diverter.flash = fade(t.diverter.flash, 2);
     this.bucket.flash = fade(this.bucket.flash, 2);
+    for (const p of this.pots) { p.flash = fade(p.flash, 2); if (p.cool > 0) p.cool -= dt; }
     for (const p of this.particles) { p.life -= dt; p.vy += 300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.particles = this.particles.filter(p => p.life > 0);
     for (const f of this.floaters) { f.life -= dt; f.y -= 30 * dt; }
@@ -299,6 +362,19 @@ class Game {
     if (b.air) {                                    // voando por cima de tudo: só as paredes contam
       if (b.z > 0) { if (b.y > TABLE.H + 30) b.dead = true; return; }
       this.land(b);
+    }
+
+    if (b.orangePull) {                             // marco B3: vaso "ímã" — puxão contínuo rumo ao laranja mais próximo
+      let best = null, bd = Infinity;
+      for (const p of this.pegs) {
+        if (p.cleared || p.hit || p.type !== 'orange') continue;
+        const d = Math.hypot(p.x - b.x, p.y - b.y);
+        if (d < bd) { bd = d; best = p; }
+      }
+      if (best) {
+        const dx = best.x - b.x, dy = best.y - b.y, L = Math.hypot(dx, dy) || 1;
+        b.vx += dx / L * ORANGE_PULL_ACCEL * h; b.vy += dy / L * ORANGE_PULL_ACCEL * h;
+      }
     }
 
     for (const f of this.flippers) f.collide(b, h);
@@ -377,7 +453,9 @@ class Game {
     for (const p of this.pegs) {                    // pinos (só no térreo)
       if (p.cleared) continue;
       if (Math.abs(b.x - p.x) > b.r + p.r || Math.abs(b.y - p.y) > b.r + p.r) continue;
-      if (bounceCircleSpin(b, p.x, p.y, p.r, PHYS.pegE, p.spin)) this.registerHit(p);
+      if (b.fireball) {                             // marco B3: vaso "bola de fogo" — atravessa sem ricochetear
+        if (Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r) this.registerHit(p);
+      } else if (bounceCircleSpin(b, p.x, p.y, p.r, PHYS.pegE, p.spin)) this.registerHit(p);
     }
 
     // anti-travamento: bola quase parada (<25 px/s) OU confinada num raio de 20 px por tempo demais
@@ -404,7 +482,9 @@ class Game {
         this.burst(b.x, TABLE.H - 45, '#7dffb0', 16);
         this.audio.free(); b.dead = true; return;
       }
-      if (this.trySave(b)) return;         // marco B2: salva-bola — perderia fora do balde, mas ainda está no tempo
+      const pot = this.pots.find(q => q.cool <= 0 && Math.abs(b.x - q.x) < q.w / 2);
+      if (pot) { this.catchPot(b, pot); return; }    // marco B3: caiu num vaso fixo (fora do balde)
+      if (this.trySave(b)) return;         // marco B2: salva-bola — perderia fora de balde e vaso, mas ainda está no tempo
     }
     if (b.y > TABLE.H + 30) b.dead = true;
   }
@@ -564,4 +644,5 @@ class Game {
   /* Dados para o HUD */
   get multIndex() { return { 1: 0, 2: 1, 3: 2, 5: 3, 10: 4 }[this.mult]; }
   get orangeLeft() { return this.orangeTotal - this.orangeDone; }
+  get effMult() { return this.mult * (this.powerX2 ? 2 : 1); }   // marco B3: vaso "multiplicador x2"
 }

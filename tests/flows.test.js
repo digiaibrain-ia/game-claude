@@ -144,7 +144,7 @@ test('[fluxo] caldeirões da Fever pagam pelo lugar onde a bola cai (10K, 50K, 1
 test('[fluxo] sem bolas e com laranjas restantes a jogada termina em derrota; o toque reinicia a mesma fase', () => withGame({}, async ({ page }) => {
   const s = await G(page, () => {
     const g = __game; g.loadLevel(2, 'aim'); g.ballsLeft = 1; g.score = 777; g.fire();
-    g.saverT = 0;                                      // B2: desliga o salva-bola para testar a perda normal
+    g.saverT = 0; g.pots = [];                        // B2/B3: desliga salva-bola e vasos para testar a perda normal
     const b = g.balls[0]; b.x = g.bucket.x > 270 ? 60 : 480; b.y = TABLE.H + 50; g.update(1 / 60);   // longe do balde
     const lost = { state: g.state };
     g.stateT = 1; g.tap();
@@ -157,7 +157,7 @@ test('[fluxo] sem bolas e com laranjas restantes a jogada termina em derrota; o 
 test('[fluxo] perder a bola com bolas sobrando volta para a mira (não é derrota)', () => withGame({}, async ({ page }) => {
   const s = await G(page, () => {
     const g = __game; g.loadLevel(0, 'aim'); g.ballsLeft = 5; g.fire();
-    g.saverT = 0;                                      // B2: desliga o salva-bola para testar a perda normal
+    g.saverT = 0; g.pots = [];                        // B2/B3: desliga salva-bola e vasos para testar a perda normal
     const b = g.balls[0]; b.x = g.bucket.x > 270 ? 60 : 480; b.y = TABLE.H + 50; g.update(1 / 60);   // longe do balde
     return { state: g.state, left: g.ballsLeft };
   });
@@ -212,7 +212,7 @@ test('[recompensa] o balde pega a bola e dá +1 bola', () => withGame({}, async 
 test('[recompensa] bola fora do balde é perdida sem bola grátis', () => withGame({}, async ({ page }) => {
   const r = await G(page, () => {
     const g = __game; g.loadLevel(0, 'aim'); g.fire();
-    g.saverT = 0;                                      // B2: desliga o salva-bola para testar a perda normal
+    g.saverT = 0; g.pots = [];                        // B2/B3: desliga salva-bola e vasos para testar a perda normal
     const b = g.balls[0]; b.x = g.bucket.x > 270 ? 60 : 480; b.y = TABLE.H - 44; b.vx = 0; b.vy = 150;
     const l0 = g.ballsLeft;
     for (let i = 0; i < 120 && g.state === 'play'; i++) g.update(1 / 60);

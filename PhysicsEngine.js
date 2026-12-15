@@ -29,6 +29,8 @@ class Ball {
     this.portalCool = 0;     // tempo sem poder entrar num portal
     this.lift = null;        // marco B2: subindo pela pista de retorno do salva-bola: { s }
     this.parked = false;     // marco B2: chegou ao topo da pista de retorno, espera a jogada acabar
+    this.fireball = false;   // marco B3 (vaso "bola de fogo"): atravessa pinos em vez de ricochetear
+    this.orangePull = false; // marco B3 (vaso "ímã"): puxão contínuo rumo ao laranja mais próximo
     this.slowT = 0;          // tempo seguido quase parada (anti-travamento)
     this.clearedHit = false;
     this.dead = false;

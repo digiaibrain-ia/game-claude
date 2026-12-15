@@ -107,9 +107,16 @@ const cases = [
   {
     name: 'salva-bola (mesma bola, mesma jogada)',
     setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; },
-    grant: () => { const b = window.__b; b.x = b.px = (__game.bucket.x > 270 ? 60 : 480); b.y = b.py = TABLE.H - 44; b.vx = 0; b.vy = 150; __game.stepBall(b, 1 / 240); },
+    grant: () => { const b = window.__b; b.x = b.px = (145); b.y = b.py = TABLE.H - 44; b.vx = 0; b.vy = 150; __game.stepBall(b, 1 / 240); },
     measure: () => __game.stats.saves,
     expect: () => 1
+  },
+  {
+    name: 'vaso com poder (mesma bola, marco B3)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.fire(); window.__b = g.balls[0]; window.__p = g.pots.find(p => p.type === 'bomb'); },
+    grant: () => { const b = window.__b, p = window.__p; b.x = b.px = p.x; b.y = b.py = TABLE.H - 44; b.vx = 0; b.vy = 150; __game.stepBall(b, 1 / 240); },
+    measure: () => [__game.stats.pots, __game.queuedPower].join('|'),
+    expect: () => '1|bomb'
   },
   {
     name: 'captura do magneto (mesma bola)',
