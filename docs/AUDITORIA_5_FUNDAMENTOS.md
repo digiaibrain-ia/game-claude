@@ -97,6 +97,23 @@ roda da sorte) são cobertos por um teste próprio cada em `tests/b3.test.js`, d
 
 Total depois do B3: **126 testes passando, 0 falhando, 7 pendentes**.
 
+## Marco B4 — concessões novas (recompensas)
+
+| Concessão | Chave de "já processado" | Corrida (mesmo instante) | Idempotência |
+|---|---|---|---|
+| Baú de fase (+200, só na 1ª vitória) | ID de ação `fase:N` em `claimedIds` (`claim()`) | Duas chamadas ao mesmo tempo: só a 1ª grava | ✓ (pedir 2× e 2× ao mesmo tempo: só paga 1×) |
+| Baú de desafio (+100, fase perfeita, sem perder bola) | ID `desafio:perfeita:N` em `claimedIds` | mesmo mecanismo do baú de fase | coberto pelo mesmo `claim()` |
+| Baú de combo (+40/+80, 10/20 acertos seguidos) | ID `combo:10`/`combo:20` em `claimedIds` (global, para sempre) | idem | ✓ |
+| Recompensa diária (+10 a +45, por sequência de dias) | `dailyDate` (data civil do aparelho), comparado e gravado antes de qualquer outro efeito | Duas chamadas ao mesmo tempo: a 2ª já vê `dailyDate` atualizado | ✓ (pedir 2× e 2× ao mesmo tempo: só paga 1×) |
+| Roleta de prêmios (+20 a +200, 1x por dia) | `wheelDate`, mesmo padrão da diária. Sorteia pela data (hash), não por `Math.random()` — não consome a semente fixa compartilhada com a física/fases dos testes | — | ✓ (mesmo dia, mesmo prêmio sempre) |
+| Moedas de fim de fase (+50, repete a cada vitória) | **Não é "de uma vez só" por desenho** — ver `docs/BUGS_ENCONTRADOS.md`/SPEC.md | — | Coberto por teste próprio: repete a cada vitória, mas o baú de fase (1ª vitória) não repete |
+
+Estrelas (1 a 3 por fase) usam `starsBy[idx]`, atualizado só quando o resultado novo é melhor (`Math.max`
+implícito) — nunca descem, e refazer a fase pior não apaga o melhor resultado salvo.
+
+Total depois do B4: **139 testes passando, 0 falhando, 1 pendente** (os 3 pendentes de B4 viraram testes
+reais; só "desbloqueio de fases e estrelas no mapa" — Fase B5 — continua pendente).
+
 ## O que foi provado por teste × o que depende de aparelho real
 
 | Provado por teste (Chromium, simulação determinística) | Depende de teste no celular |

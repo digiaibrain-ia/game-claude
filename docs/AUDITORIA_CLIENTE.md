@@ -6,6 +6,9 @@ Revisto no marco B2: idem — kicker de saída e salva-bola também só concedem
 nem chave nova; nenhum dado pessoal envolvido.
 Revisto no marco B3: idem — os 8 vasos (inclusive "chuva de ouro") só dão pontos/efeitos locais nesta fase,
 sem moeda real nem persistência nova; a loja/moeda de verdade fica para o B4.
+Revisto no marco B4: moedas, estrelas, baús, diária e roleta são só números em `localStorage['templo-progress']`
+(try/catch, igual ao recorde). Nenhuma moeda tem valor real nem compra nada; sem anúncio, sem rede, sem
+contador de pressão nem "última chance" (nada de prática predatória).
 
 ## Premissa
 Tudo que roda no celular pode ser lido e alterado (DevTools, app modificado, edição do `localStorage`).
@@ -31,8 +34,8 @@ Não há prejuízo para outras pessoas nem receita envolvida.
 | Bônus de fim de fase (5.000 × bolas) | `PeggleBoard.js` `finishLevel` | Jogador | Aceito | Servidor recalcula |
 | Prêmios da Extreme Fever (10K a 100K) | `PeggleBoard.js` `stepBall` | Jogador | Aceito | Servidor valida 1 prêmio por bola |
 | Recorde | `localStorage['templo-best']` | Jogador (edita o storage) | Aceito | Nunca aceitar recorde enviado sem validação |
-| Desbloqueio de fases | Não existe (todas abertas) | — | — | Fase B4/B5 |
-| Moedas, baús, recompensa diária | Não existem | — | — | Fase B4 |
+| Desbloqueio de fases | Não existe (todas abertas) | — | — | Fase B5 |
+| Moedas, estrelas, baús, diária, roleta | `PeggleBoard.js` `claim`, `claimDaily`, `spinWheel`, `grantPhaseRewards`, `localStorage['templo-progress']` | Jogador (console ou storage) | Aceito — moeda sem valor real, não compra nada | Servidor valida IDs de ação e recalcula estrelas |
 | Anúncios e compras | Não existem | — | — | Exigem servidor |
 
 ## Regra para quando houver ranking ou compra online

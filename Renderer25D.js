@@ -39,7 +39,11 @@ class Renderer25D {
     this.ox = (w - TABLE.W * this.k) / 2; this.oy = (h - TABLE.H * this.k) / 2;
     this.buildBackground();
   }
-  setLogical(c) { c.setTransform(this.dpr * this.k, 0, 0, this.dpr * this.k, this.dpr * this.ox, this.dpr * this.oy); }
+  setLogical(c) {                      // marco B4: "suco" — tremor de tela leve enquanto g.shakeT > 0
+    const m = (this.game && this.game.shakeT) || 0;
+    const jx = m ? (Math.random() - 0.5) * 2 * m : 0, jy = m ? (Math.random() - 0.5) * 2 * m : 0;
+    c.setTransform(this.dpr * this.k, 0, 0, this.dpr * this.k, this.dpr * (this.ox + jx), this.dpr * (this.oy + jy));
+  }
   s(y) { const t = Math.max(0, Math.min(1, (y - TABLE.T) / (TABLE.H - TABLE.T))); return 0.86 + 0.14 * t; }
   P(x, y) { return [270 + (x - 270) * this.s(y), y]; }
   /* tela -> coordenadas da física (inverso da projeção) */
@@ -671,6 +675,14 @@ class Renderer25D {
       c.fillText(POT_ICON[g.queuedPower], x, y + 1);
       c.textBaseline = 'alphabetic';
     }
+
+    // marco B4: moedas, cápsula pequena logo abaixo do contador de bolas
+    this.cartouche(c, 6, 60, 70, 22);
+    c.fillStyle = '#ffd86b'; c.beginPath(); c.arc(21, 71, 6, 0, TAU); c.fill();
+    c.strokeStyle = '#8a5a00'; c.lineWidth = 1; c.stroke();
+    c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = 'bold 14px Georgia, serif'; c.fillStyle = '#fff3b8';
+    c.fillText(g.coins.toLocaleString('pt-BR'), 32, 71);
+    c.textBaseline = 'alphabetic';
   }
 
   panel(c, y, h) {
@@ -684,22 +696,36 @@ class Renderer25D {
 
   drawOverlay(c, g) {
     if (g.state === 'menu') {
-      this.panel(c, 250, 420);
+      this.panel(c, 250, 440);
       this.text(c, 'TEMPLO', 340, 54, '#ffd86b'); this.text(c, 'DOURADO', 400, 54, '#ffd86b');
       this.text(c, 'Pinball dos Faraós', 440, 20, '#d9c08a');
-      this.text(c, 'Mire e solte o dedo para atirar.', 495, 17, '#fff3b8');
-      this.text(c, 'Toque nas metades da tela para as palhetas.', 520, 17, '#fff3b8');
-      this.text(c, 'Limpe todos os pinos laranja!', 545, 17, '#ffb866');
-      this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 595, 20, '#9fe8ff');
-      this.text(c, 'TOQUE PARA JOGAR', 645, 24, '#ffffff');
+      this.text(c, 'Mire e solte o dedo para atirar.', 490, 17, '#fff3b8');
+      this.text(c, 'Toque nas metades da tela para as palhetas.', 515, 17, '#fff3b8');
+      this.text(c, 'Limpe todos os pinos laranja!', 540, 17, '#ffb866');
+      this.text(c, 'Moedas: ' + g.coins.toLocaleString('pt-BR'), 575, 19, '#ffd86b');
+      if (g.dailyGain || g.wheelGain) {                 // marco B4: recompensa diária e roleta (1x por dia)
+        const bits = [];
+        if (g.dailyGain) bits.push('diária +' + g.dailyGain);
+        if (g.wheelGain) bits.push('roleta +' + g.wheelGain);
+        this.text(c, 'Recompensa de hoje: ' + bits.join(' · '), 600, 16, '#7dffb0');
+      }
+      this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 630, 20, '#9fe8ff');
+      this.text(c, 'TOQUE PARA JOGAR', 670, 24, '#ffffff');
     } else if (g.state === 'win') {
-      this.panel(c, 290, 330);
+      this.panel(c, 290, 360);
       this.text(c, 'FASE COMPLETA!', 350, 36, '#ffd86b');
       this.text(c, g.levelName, 385, 20, '#d9c08a');
-      this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 440, 28);
-      if (g.bonus) this.text(c, 'Bônus de bolas: +' + g.bonus.toLocaleString('pt-BR'), 475, 18, '#7dffb0');
-      this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 515, 18, '#9fe8ff');
-      this.text(c, 'TOQUE PARA A PRÓXIMA', 575, 22, '#ffffff');
+      const stars = '★'.repeat(g.starsNow || 0) + '☆'.repeat(3 - (g.starsNow || 0));
+      this.text(c, stars, 418, 26, '#ffd86b');
+      this.text(c, 'Pontos: ' + g.score.toLocaleString('pt-BR'), 452, 24);
+      if (g.bonus) this.text(c, 'Bônus de bolas: +' + g.bonus.toLocaleString('pt-BR'), 480, 16, '#7dffb0');
+      this.text(c, 'Moedas: +' + (g.coinsGain || 0), 505, 18, '#ffd86b');
+      if (g.chestsGain && g.chestsGain.length) {
+        const names = { fase: 'Primeira Vitória', desafio: 'Fase Perfeita' };
+        this.text(c, 'Baú: ' + g.chestsGain.map(k => names[k]).join(' + '), 528, 15, '#e9c4ff');
+      }
+      this.text(c, 'Recorde: ' + g.best.toLocaleString('pt-BR'), 555, 16, '#9fe8ff');
+      this.text(c, 'TOQUE PARA A PRÓXIMA', 600, 22, '#ffffff');
     } else if (g.state === 'lose') {
       this.panel(c, 300, 300);
       this.text(c, 'FIM DE JOGO', 365, 38, '#ff9d7a');

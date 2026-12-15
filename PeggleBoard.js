@@ -17,15 +17,47 @@ const WHEEL_OPTIONS = ['shield', 'magnet', 'fire', 'multiball', 'bomb', 'mult2',
 const ORANGE_PULL_ACCEL = 260;             // marco B3: força do vaso "ímã", em px/s²
 const BOMB_RADIUS = 95;                    // marco B3: raio do vaso "bomba" a partir do lançador
 
+/* marco B4: recompensas. Moedas por evento (não por pino, pra não inflar/duplicar com o placar). */
+const COIN_WIN = 50;                       // toda vitória de fase (repete)
+const COIN_FIRST_WIN = 200;                // baú "fase": só na primeira vitória daquela fase
+const COIN_PERFECT = 100;                  // baú "desafio": vencer sem perder nenhuma bola, só 1x por fase
+const COMBO_CHEST = { 10: 40, 20: 80 };    // baú "combo": acertos seguidos num disparo, só 1x para sempre
+const STAR3_SCORE = 100000;                // meta de pontuação pra 3ª estrela (acima do bônus de bolas sobrando)
+const DAILY_BASE = 10, DAILY_STEP = 5, DAILY_MAX_STREAK = 7;   // recompensa diária, cresce com a sequência
+const WHEEL_PRIZES = [20, 50, 100, 200];   // roleta de prêmios (moedas), 1x por dia
+
+function todayKey(d = new Date()) {        // data civil do aparelho, AAAA-MM-DD
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function isNextDay(prevKey, todayStr) {    // prevKey é "ontem" de todayStr? (sequência diária)
+  const p = new Date(prevKey + 'T00:00:00'), t = new Date(todayStr + 'T00:00:00');
+  return Math.round((t - p) / 86400000) === 1;
+}
+/* hash simples e estável (FNV-1a): a roleta sorteia pela data, não por Math.random — assim ela não consome
+   a sequência de aleatório com semente fixa usada pelos testes (que é compartilhada com a física/fases). */
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
 class Game {
   constructor(audio) {
     this.audio = audio;
     this.best = 0;
     try { this.best = +localStorage.getItem('templo-best') || 0; } catch (e) { /* sem storage */ }
+    this.coins = 0; this.claimedIds = new Set(); this.starsBy = {};
+    this.dailyDate = null; this.dailyStreak = 0; this.wheelDate = null;   // marco B4: progresso persistido
+    try {
+      const raw = JSON.parse(localStorage.getItem('templo-progress') || '{}');
+      this.coins = raw.coins || 0; this.claimedIds = new Set(raw.claimed || []); this.starsBy = raw.stars || {};
+      this.dailyDate = raw.dailyDate || null; this.dailyStreak = raw.dailyStreak || 0; this.wheelDate = raw.wheelDate || null;
+    } catch (e) { /* sem storage */ }
     this.keyL = false; this.keyR = false; this.ptrL = 0; this.ptrR = 0;
     this.aim = Math.PI / 2;
     this.launcher = { x: 270, y: 92 };
     this.time = 0; this.simT = 0; this.stateT = 0;
+    this.shakeT = 0; this.hitstopT = 0;
     this.loadLevel(0, 'menu');
   }
 
@@ -70,6 +102,12 @@ class Game {
     this.orangeDone = 0; this.mult = 1;
     this.fever = false; this.feverT = 0; this.timeScale = 1;
     this.prevPressed = [false, false];
+    this.levelBallLost = false;                           // marco B4: baú "desafio" (fase perfeita)
+    this.dailyGain = 0; this.wheelGain = null;             // marco B4: quanto a recompensa diária/roleta deram agora
+    if (state === 'menu') {                                // marco B4: uma vez por dia, só na tela de menu (não trava o jogo)
+      this.dailyGain = this.claimDaily();
+      this.wheelGain = this.spinWheel();
+    }
     this.pickPurple();
     this.setState(state);
   }
@@ -122,6 +160,7 @@ class Game {
     this.pegs = this.pegs.filter(p => !p.cleared);
     this.say('BOMBA!', '#ff8a5c', 420);
     this.audio.bomb();
+    this.shakeHit(6); this.vibrate([40]);              // marco B4: "suco" — tremor de tela e vibração
   }
 
   /* marco B3: entrega o poder de um vaso. "gold" e "roda" resolvem na hora; os demais ficam guardados. */
@@ -186,6 +225,11 @@ class Game {
     this.addScore(base * this.effMult, p.x, p.y, p.purple ? '#e9c4ff' : p.type === 'orange' ? '#ffcf8a' : '#fff');
     this.audio.pegHit(this.shotHits++);
     this.burst(p.x, p.y, '#ffd86b', 6);
+    const comboCoins = COMBO_CHEST[this.shotHits];        // marco B4: baú de combo (acertos seguidos), só 1x para sempre
+    if (comboCoins && this.claim('combo:' + this.shotHits, comboCoins)) {
+      this.say('BAÚ DE COMBO! +' + comboCoins + ' moedas', '#ffd86b', 700);
+      this.coinBurst(p.x, p.y); this.shakeHit(4); this.vibrate([20, 30, 20]); this.audio.chest();
+    }
     if (p.type === 'orange') {
       this.orangeDone++; this.updateMult();
       if (this.orangeDone >= this.orangeTotal && !this.fever) this.startFever();
@@ -230,6 +274,7 @@ class Game {
     if (bonus) this.score += bonus;
     this.bonus = bonus;
     this.saveBest();
+    this.grantPhaseRewards();                 // marco B4: moedas, estrelas e baús de fim de fase
     this.setState('win');
     this.audio.win();
     for (let i = 0; i < 40; i++) this.burst(60 + Math.random() * 420, 200 + Math.random() * 400, '#ffd86b', 3, 220);
@@ -244,9 +289,76 @@ class Game {
     }
   }
 
+  /* ---------- marco B4: recompensas (moedas, estrelas, baús, diária, roleta) ---------- */
+  saveProgress() {
+    try {
+      localStorage.setItem('templo-progress', JSON.stringify({
+        coins: this.coins, claimed: [...this.claimedIds], stars: this.starsBy,
+        dailyDate: this.dailyDate, dailyStreak: this.dailyStreak, wheelDate: this.wheelDate
+      }));
+    } catch (e) { /* sem storage */ }
+  }
+
+  /* concessão de "uma vez só", com ID de ação próprio — mesmo padrão do Fundamento 2 (idempotência) */
+  claim(id, coins) {
+    if (this.claimedIds.has(id)) return false;
+    this.claimedIds.add(id); this.coins += coins;
+    this.saveProgress();
+    return true;
+  }
+
+  claimDaily() {
+    const today = todayKey();
+    if (this.dailyDate === today) return 0;             // já resgatada hoje (ou duas vezes no mesmo quadro)
+    this.dailyStreak = (this.dailyDate && isNextDay(this.dailyDate, today)) ? Math.min(this.dailyStreak + 1, DAILY_MAX_STREAK) : 1;
+    this.dailyDate = today;
+    const coins = DAILY_BASE + this.dailyStreak * DAILY_STEP;
+    this.coins += coins;
+    this.saveProgress();
+    this.audio.coin();
+    return coins;
+  }
+
+  spinWheel() {
+    const today = todayKey();
+    if (this.wheelDate === today) return null;           // já girou hoje (ou duas vezes no mesmo quadro)
+    this.wheelDate = today;
+    const prize = WHEEL_PRIZES[hashStr('roleta:' + today) % WHEEL_PRIZES.length];
+    this.coins += prize;
+    this.saveProgress();
+    this.audio.coin();
+    return prize;
+  }
+
+  /* fim de fase: moedas fixas (repetem), estrelas (só sobe) e baús de "primeira vitória"/"fase perfeita" */
+  grantPhaseRewards() {
+    const idx = this.levelIdx;
+    this.coinsGain = COIN_WIN; this.coins += COIN_WIN;
+    let stars = 1;
+    if (this.ballsLeft >= 5) stars = 2;
+    if (this.score >= STAR3_SCORE) stars = 3;
+    const prevStars = this.starsBy[idx] || 0;
+    this.starsNow = stars; this.starsGain = Math.max(0, stars - prevStars);
+    if (stars > prevStars) this.starsBy[idx] = stars;
+    this.chestsGain = [];
+    if (this.claim('fase:' + idx, COIN_FIRST_WIN)) { this.coinsGain += COIN_FIRST_WIN; this.chestsGain.push('fase'); }
+    if (!this.levelBallLost && this.claim('desafio:perfeita:' + idx, COIN_PERFECT)) {
+      this.coinsGain += COIN_PERFECT; this.chestsGain.push('desafio');
+    }
+    this.saveProgress();
+    if (this.chestsGain.length) {
+      this.coinBurst(TABLE.W / 2, TABLE.H / 2); this.shakeHit(5); this.vibrate([30, 40, 30]); this.audio.chest();
+    }
+  }
+
+  coinBurst(x, y, n = 16) { this.burst(x, y, '#ffd86b', n, 220); }   // marco B4: "suco" — chuva de moedas/confete
+  shakeHit(mag) { this.shakeT = Math.max(this.shakeT || 0, mag); this.hitstopT = Math.max(this.hitstopT || 0, 0.05); }
+  vibrate(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* sem suporte */ } }
+
   /* ---------- simulação ---------- */
   update(dt) {
     dt = Math.min(dt, 1 / 30);
+    if (this.hitstopT > 0) { this.hitstopT = Math.max(0, this.hitstopT - dt); return; }   // marco B4: pausa de impacto
     this.time += dt; this.stateT += dt;
     this.flippers[0].pressed = this.keyL || this.ptrL > 0;
     this.flippers[1].pressed = this.keyR || this.ptrR > 0;
@@ -294,6 +406,7 @@ class Game {
     for (const t of this.tracks) if (t.diverter) t.diverter.flash = fade(t.diverter.flash, 2);
     this.bucket.flash = fade(this.bucket.flash, 2);
     for (const p of this.pots) { p.flash = fade(p.flash, 2); if (p.cool > 0) p.cool -= dt; }
+    this.shakeT = fade(this.shakeT, 25);                 // marco B4: tremor de tela, decai rápido
     for (const p of this.particles) { p.life -= dt; p.vy += 300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.particles = this.particles.filter(p => p.life > 0);
     for (const f of this.floaters) { f.life -= dt; f.y -= 30 * dt; }
@@ -360,7 +473,7 @@ class Game {
     b.x += b.vx * h; b.y += b.vy * h;
     collideWalls(b);
     if (b.air) {                                    // voando por cima de tudo: só as paredes contam
-      if (b.z > 0) { if (b.y > TABLE.H + 30) b.dead = true; return; }
+      if (b.z > 0) { if (b.y > TABLE.H + 30) { b.dead = true; this.levelBallLost = true; } return; }
       this.land(b);
     }
 
@@ -486,7 +599,7 @@ class Game {
       if (pot) { this.catchPot(b, pot); return; }    // marco B3: caiu num vaso fixo (fora do balde)
       if (this.trySave(b)) return;         // marco B2: salva-bola — perderia fora de balde e vaso, mas ainda está no tempo
     }
-    if (b.y > TABLE.H + 30) b.dead = true;
+    if (b.y > TABLE.H + 30) { b.dead = true; this.levelBallLost = true; }   // marco B4: baú "desafio" (fase perfeita)
   }
 
   /* Salva-bola: uma vez por jogada, dentro dos 5 s a partir do disparo (ou do Bônus dos Sóis), nunca na Fever.

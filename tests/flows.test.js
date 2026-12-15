@@ -289,8 +289,47 @@ test('[segurança] os testes recusam rodar contra URL que não seja local (produ
   assert.doesNotThrow(() => gameUrl('index.html', 'http://localhost:8080/index.html'));
 });
 
-/* ---------- ainda não existem (Fase B) ---------- */
-test.todo('[pendente] moedas: ganhar, somar e salvar');
-test.todo('[pendente] baús de presente: abrir uma vez por ID');
-test.todo('[pendente] recompensa diária: uma vez por dia');
+/* ---------- marco B4: recompensas ---------- */
+test('[fluxo] moedas: ganhar, somar e salvar', async () => {
+  const ctx = await newContext();
+  try {
+    const { page } = await openGame({ ctx });
+    const r1 = await G(page, () => {
+      const g = __game, c0 = g.coins;
+      g.loadLevel(0, 'aim'); g.finishLevel();
+      return { gained: g.coins - c0, total: g.coins };
+    });
+    assert.equal(r1.gained, 350, '50 (vitória) + 200 (1ª vitória) + 100 (fase perfeita)');
+    await page.reload(); await page.waitForFunction(() => window.__game);
+    const r2 = await G(page, () => ({ coins: __game.coins, raw: JSON.parse(localStorage.getItem('templo-progress')).coins }));
+    assert.deepEqual(r2, { coins: r1.total, raw: r1.total });
+  } finally { await ctx.close(); }
+});
+
+test('[fluxo] baús de presente: abrir uma vez por ID', async () => {
+  const ctx = await newContext();
+  try {
+    const { page } = await openGame({ ctx });
+    const r1 = await G(page, () => { const g = __game; g.loadLevel(0, 'aim'); g.finishLevel(); return g.chestsGain.slice(); });
+    assert.deepEqual(r1, ['fase', 'desafio']);
+    await page.reload(); await page.waitForFunction(() => window.__game);
+    const r2 = await G(page, () => { const g = __game; g.loadLevel(0, 'aim'); g.finishLevel(); return g.chestsGain.slice(); });
+    assert.deepEqual(r2, [], 'mesma fase, mesmo ID: já foi aberto antes, não abre de novo');
+  } finally { await ctx.close(); }
+});
+
+test('[fluxo] recompensa diária: uma vez por dia', async () => {
+  const ctx = await newContext();
+  try {
+    const { page } = await openGame({ ctx });
+    const r1 = await G(page, () => ({ gain: __game.dailyGain, streak: __game.dailyStreak }));
+    assert.ok(r1.gain > 0, 'deveria ganhar a recompensa diária no primeiro boot');
+    assert.equal(r1.streak, 1);
+    await page.reload(); await page.waitForFunction(() => window.__game);
+    const r2 = await G(page, () => __game.dailyGain);
+    assert.equal(r2, 0, 'mesmo dia: a tela de menu não resgata de novo');
+  } finally { await ctx.close(); }
+});
+
+/* ---------- ainda não existem (Fase B5) ---------- */
 test.todo('[pendente] desbloqueio de fases e estrelas no mapa');

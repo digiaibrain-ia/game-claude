@@ -138,6 +138,22 @@ const cases = [
     grant: () => __game.stepBall(window.__b, 1 / 240),
     measure: () => [__game.score - window.__s0, __game.stats.ramps].join('|'),
     expect: () => '300|1'
+  },
+  {
+    // marco B4: baú de presente — mesmo ID de ação (claim), gravado junto com o efeito
+    name: 'baú de presente (mesmo ID)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); window.__s0 = g.coins; },
+    grant: () => __game.claim('fase:0', 200),
+    measure: () => __game.coins - window.__s0,
+    expect: () => 200
+  },
+  {
+    // marco B4: recompensa diária — uma vez por dia civil do aparelho
+    name: 'recompensa diária (mesmo dia)',
+    setup: () => { const g = __game; g.loadLevel(0, 'aim'); g.dailyDate = null; window.__s0 = g.coins; },
+    grant: () => __game.claimDaily(),
+    measure: () => __game.coins - window.__s0,
+    expect: () => 15
   }
 ];
 
@@ -154,6 +170,17 @@ for (const c of cases) {
   }));
 }
 
-test.todo('[idempotência] baú de presente: abrir o mesmo baú (mesmo ID) 2 vezes vale 1 — Fase B4');
-test.todo('[idempotência] recompensa diária: resgatar 2 vezes no mesmo dia vale 1 — Fase B4');
-test.todo('[idempotência] moedas de fim de fase: rejogar não paga de novo o prêmio de "primeira vitória" — Fase B4');
+/* marco B4: moedas de fim de fase repetem a cada vitória (não são "de uma vez só"), mas o bônus de
+   "primeira vitória" (baú de fase) é pago uma única vez — rejogar a fase não paga esse bônus de novo. */
+test('[idempotência] moedas de fim de fase: rejogar não paga de novo o prêmio de "primeira vitória"', () => withGame(async ({ page }) => {
+  const r = await G(page, () => {
+    const g = __game; g.loadLevel(0, 'aim');
+    g.grantPhaseRewards();
+    const first = { coinsGain: g.coinsGain, chests: g.chestsGain.slice() };
+    g.grantPhaseRewards();                 // "rejogou" a mesma fase e venceu de novo
+    const second = { coinsGain: g.coinsGain, chests: g.chestsGain.slice() };
+    return { first, second };
+  });
+  assert.deepEqual(r.first, { coinsGain: 350, chests: ['fase', 'desafio'] });
+  assert.deepEqual(r.second, { coinsGain: 50, chests: [] });
+}));

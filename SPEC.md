@@ -104,3 +104,31 @@ com um poder que vale para a próxima jogada.
 **Fora do escopo:** moedas de verdade/loja (B4 — aqui "chuva de ouro" é só pontuação, sem moeda); aplicar o
 multiplicador x2 em outros prêmios além dos pinos (decisão de escopo, não bug); balanceamento e novas fases
 (B5) — mais uma forma de não perder bola deve deixar o jogo ainda mais fácil.
+
+## Marco B4 — Recompensas: moedas, estrelas, baús, diária e roleta
+
+**Objetivo:** uma camada de progresso persistente (moedas, estrelas por fase, baús, recompensa diária,
+roleta de prêmios) por cima do jogo, com "suco" (efeitos de satisfação), sem depender de rede nem moeda real.
+
+**Critérios de aceite**
+- Moedas (`g.coins`) persistidas em `localStorage['templo-progress']` (um só blob, com try/catch, igual ao
+  recorde). Ganhas em: fim de fase (fixo, repete a cada vitória), baú de fase (bônus de "primeira vitória",
+  só uma vez por fase), baú de desafio ("fase perfeita": vencer sem perder nenhuma bola, só uma vez por
+  fase), baús de combo (10 e 20 acertos seguidos num disparo, só uma vez para sempre), recompensa diária e
+  roleta de prêmios.
+- Estrelas (1 a 3 por fase, pelo desempenho): 1★ ao vencer; 2★ com metade ou mais das bolas sobrando; 3★
+  com uma meta de pontuação. Só sobe (melhor resultado fica salvo por fase).
+- Toda concessão "de uma vez só" (baú de fase, baú de desafio, baú de combo) usa um ID de ação próprio
+  (`fase:N`, `desafio:perfeita:N`, `combo:10`/`combo:20`) gravado junto com o efeito, na mesma escrita;
+  pedir de novo (ou duas vezes ao mesmo tempo) não paga de novo — mesmo padrão do Fundamento 2.
+- Recompensa diária e roleta de prêmios: uma vez por dia civil do aparelho cada, com sequência de dias
+  consecutivos aumentando a recompensa diária (reinicia se pular um dia); resgatar duas vezes no mesmo dia
+  (ou ao mesmo tempo) só vale uma vez. Mostradas na tela de menu, sem travar o fluxo normal de jogar.
+- "Suco": chuva de moedas e confete (reaproveitando as partículas existentes), tremor de tela e pausa de
+  impacto curtos em baús/bomba, vibração (`navigator.vibrate`, com try/catch e checagem de suporte) e sons
+  novos (moeda, baú).
+- Sem práticas predatórias: nenhuma moeda paga de verdade, nenhum "última chance" nem contador de pressão.
+- Todos os testes anteriores continuam passando (126 antes do B4); as 5 fases continuam vencíveis pelo robô.
+
+**Fora do escopo:** loja/skins (não pedido nesta fase); moedas por pino individual (só por marco/evento, para
+não inflar/duplicar com o placar); 20 fases e balanceamento fino das metas de estrela por fase (B5).

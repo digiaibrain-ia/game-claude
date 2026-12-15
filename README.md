@@ -20,7 +20,7 @@ Módulos: `PhysicsEngine.js`, `RampTrack.js` (rampas com física 1D), `PinballEl
 
 Testes (`tests/`): `flows` (fluxos do jogo), `race` (eventos no mesmo quadro), `idempotency` (prêmio só vale
 uma vez), `b1` (física de rampa e elementos de pinball), `b2` (região abaixo das palhetas), `b3` (vasos com
-poderes). `bot.js` é o robô que joga dentro da página.
+poderes), `b4` (moedas, estrelas, baús, diária, roleta). `bot.js` é o robô que joga dentro da página.
 
 ## Elementos da mesa
 - **Rampa do Sol** (todas as fases): porta lateral na pista direita; bola lenta desce de volta, rápida completa.
@@ -40,6 +40,11 @@ poderes). `bot.js` é o robô que joga dentro da página.
   ricochetear), ímã (puxa rumo ao laranja mais próximo), multiplicador x2 (só nos pinos), escudo (salva-bola
   garantido o disparo todo), bomba (explode pinos perto do lançador), chuva de ouro (pontos na hora) e roda
   da sorte (sorteia um dos outros).
+- **Recompensas** (B4): moedas (fim de fase, baús, diária, roleta), estrelas 1-3 por fase (desempenho, só
+  sobe), baús de "primeira vitória", "fase perfeita" (sem perder bola) e de combo (10/20 acertos seguidos),
+  recompensa diária com sequência de dias e roleta de prêmios (1x por dia cada, na tela de menu). "Suco":
+  chuva de moedas/confete, tremor de tela e pausa de impacto curtos, vibração e sons novos. Progresso em
+  `localStorage['templo-progress']` (try/catch). Sem moeda paga de verdade nem práticas predatórias.
 
 ## Documentação
 - `SPEC.md` — especificação curta de cada marco.
