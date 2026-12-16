@@ -36,7 +36,9 @@ test('[B1 rampa] bola lenta entra pela porta lateral, sobe, para e desce de volt
     return { entered, v0, rollbacks: g.stats.rollbacks, ramps: g.stats.ramps, gained: g.score - s0, y: b.y, vy: b.vy, air: b.air };
   });
   assert.ok(r.entered, 'a bola deveria entrar pela porta');
-  assert.ok(Math.abs(r.v0 - 0.6 * 399.2) < 3, 'entrando de lado o funil guarda 60% da velocidade: ' + r.v0);
+  // o funil mede o alinhamento com a direção que a porta aceita (reta, para a direita), não com a subida
+  // quase vertical do trilho; essa bola entra reta na porta, então guarda os 100% máximos do funil
+  assert.ok(Math.abs(r.v0 - 1.0 * 399.2) < 3, 'entrando reta na porta o funil guarda 100% da velocidade: ' + r.v0);
   assert.equal(r.rollbacks, 1); assert.equal(r.ramps, 0);
   assert.equal(r.gained, 0, 'voltar pela rampa não paga');
   assert.ok(r.y >= 423 && r.vy > 0 && !r.air, 'sai embaixo da pista, descendo e no chão');

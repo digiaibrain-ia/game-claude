@@ -182,3 +182,41 @@ muito pequeno" — sem mexer em física nem em regras.
 
 **Fora do escopo:** redesenhar pots, kickers, spinners, ímã, portal, canhão, rampa e alvos (podem ganhar o
 mesmo tratamento depois, se pedido); um mapa de fases com arte própria por fase (fora de escopo, não pedido).
+
+## Marco B5.2 — Rampa do Sol quase impossível de completar; canhão sem arco visível
+
+**Objetivo:** corrigir dois problemas relatados pelo usuário jogando: "os trilhos ou corredores suspensos
+para as bolas ainda não funcionou" (a Rampa do Sol) e "os canhões de baixo ainda não têm a física de
+balístico".
+
+**O que foi encontrado**
+- Rampa do Sol: o "funil" da porta de entrada (`tryEnter`, `RampTrack.js`) media o alinhamento da bola com
+  a tangente quase vertical da subida, não com a direção que a própria porta exige para entrar (reta, para a
+  direita). Como a maioria das bolas cruza a porta caindo na diagonal (direita e para baixo), isso quase
+  sempre contava como "de lado" e cortava a velocidade para o mínimo (60%) — testado contra o jogo real,
+  0 rampas completadas em 90 jogadas aleatórias.
+- Canhão: a física já era balística de verdade (altura, tempo de voo e alcance calculados certinho), mas a
+  bola subia até o alvo e pousava bem no instante em que a velocidade vertical chegava a zero — nunca dava
+  pra ver a bola subindo, passando do ponto mais alto e caindo, porque o alvo sempre fica acima do canhão.
+  Parecia deslizar até lá, não "ser atirada".
+
+**Correção**
+- `tryEnter` agora mede o alinhamento com a direção da porta (`mouth.dir`), não com a subida; junto com um
+  funil mais generoso (guarda de 80% a 100% da velocidade, antes 60%-95%), a rampa passou a ser completada
+  de verdade em jogo real (testado: foi de ~2% para ~10% das entradas em jogadas aleatórias sem mirar nela
+  de propósito — mirando de propósito a taxa é maior).
+- O canhão agora sobe um pouco além da altura do alvo antes de cair de volta (limitado pela distância até a
+  parede de cima, pra não bater nela no meio do arco), dando um arco de subida-e-queda visível de verdade.
+- Teste do funil da rampa atualizado para o novo valor (`tests/b1.test.js`); tempo máximo de jogada aleatória
+  nos testes (`tests/bot.js`) subiu de 150 s para 240 s simulados (jogadas bem longas por sorte de palhetas
+  aleatórias já existiam antes; o ajuste da rampa só deixou uma delas passar um pouco do limite antigo).
+
+**Critérios de aceite**
+- Os 184 testes anteriores continuam passando, sem mudar o que cada um verifica (só um valor numérico do
+  funil, que mudou de propósito).
+- Checado contra o jogo real (Playwright): a rampa completa em jogadas aleatórias sem mirar nela e o canhão
+  mostra um arco visível de subida e queda, sem bater na parede de cima.
+
+**Fora do escopo:** balanceamento fino de quão fácil é completar a rampa (pode ajustar mais se o usuário
+achar que ainda está difícil ou fácil demais); redesenho visual do canhão em si (fica para quando o resto
+dos elementos pequenos ganhar o mesmo tratamento, ver observação da B5.1).

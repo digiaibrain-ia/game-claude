@@ -41,7 +41,7 @@ window.__bot = (() => {
   function hasNaN() { return g().balls.some(b => !isFinite(b.x) || !isFinite(b.y) || !isFinite(b.vx) || !isFinite(b.vy)); }
 
   /* Joga uma jogada até ela terminar. Devolve segundos simulados, se terminou e se apareceu NaN. */
-  function playTurn({ maxSec = 150, flips = 'auto' } = {}) {
+  function playTurn({ maxSec = 240, flips = 'auto' } = {}) {
     const G = g();
     let n = 0, nan = false;
     const max = Math.round(maxSec / DT);

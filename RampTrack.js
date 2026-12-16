@@ -16,7 +16,7 @@ const TRACK = {
   kd: 0.00015,                       // arrasto (px/s² por (px/s)²)
   stallV: 4, stallT: 0.4, push: 60,  // anti-encalhe num trecho plano: empurrão para a frente
   rollbackCool: 0.35,                // tempo sem poder reentrar depois de descer de volta
-  funnelMin: 0.6, funnelMax: 0.95    // fração da velocidade que sobra no funil (de lado .. já alinhada)
+  funnelMin: 0.8, funnelMax: 1.0     // fração da velocidade que sobra no funil (de lado .. já alinhada)
 };
 
 /* Um trecho: polilinha com comprimentos acumulados e altura por vértice */
@@ -98,8 +98,11 @@ class Track {
     if (!segCross(b.px, b.py, b.x, b.y, m.a[0], m.a[1], m.b[0], m.b[1])) return false;
     const sp = Math.hypot(b.vx, b.vy);
     if (sp < 1 || b.vx * m.dir[0] + b.vy * m.dir[1] <= 0) return false;
-    const seg = this.segs[this.start], s = seg.nearest(b.x, b.y), t = seg.tan(s);
-    const along = Math.max(0, (b.vx * t[0] + b.vy * t[1]) / sp);     // 1 = já vem na direção da rampa
+    const seg = this.segs[this.start], s = seg.nearest(b.x, b.y);
+    /* "along" mede o quanto a bola já vem na direção que a porta aceita (m.dir), não a direção da subida:
+       a maioria das bolas cruza a porta caindo na diagonal (indo para a direita e para baixo), e usar a
+       tangente da subida (quase vertical) tratava isso quase sempre como "de lado", perdendo força demais. */
+    const along = Math.max(0, (b.vx * m.dir[0] + b.vy * m.dir[1]) / sp);     // 1 = já vem bem na direção da porta
     this.place(b, this.start, s, sp * (TRACK.funnelMin + (TRACK.funnelMax - TRACK.funnelMin) * along));
     return true;
   }

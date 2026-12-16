@@ -51,3 +51,10 @@ Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
 | # | Onde | O que acontecia / foi pedido | Correção | Teste |
 |---|---|---|---|---|
 | 15 | Mesa toda (`Renderer25D.js`) | "A parte visual das mesas são todas iguais e tudo está muito pequeno", com imagem de referência de uma mesa maior e mais colorida | Pinos, bola, bumpers e palhetas desenhados ~32% maiores (`VSCALE`, só no desenho, nenhum raio de colisão muda); cada uma das 20 fases ganhou uma cor de destaque própria que tinge o chão e o brilho de fundo (`PHASE_ACCENT`) | visual (Playwright, 3 fases conferidas), 184 testes de regra continuam passando |
+
+### Rodada seguinte (B5.2): rampa do sol não funcionava e canhão sem arco visível
+
+| # | Onde | O que acontecia / foi pedido | Correção | Teste |
+|---|---|---|---|---|
+| 16 | Rampa do Sol (`RampTrack.js`) | "Os trilhos ou corredores suspensos para as bolas ainda não funcionou". O funil da porta media o alinhamento com a subida (quase vertical), não com a direção que a porta exige (reta, pra direita); quase toda bola real cruza caindo na diagonal, então quase sempre perdia força demais para subir. Testado: 0 rampas completadas em 90 jogadas aleatórias | Funil agora mede o alinhamento com a direção da porta (`mouth.dir`), e guarda de 80% a 100% da velocidade (antes 60%-95%) | `[B1 rampa] bola lenta…` (valor do funil atualizado); checado contra o jogo real (de ~2% para ~10% de conclusão em jogadas aleatórias sem mirar na rampa de propósito) |
+| 17 | Canhão (`PinballElements.js`) | "Os canhões de baixo ainda não têm a física de balístico". A física já era correta, mas a bola pousava exatamente no instante em que a velocidade vertical chegava a zero — nunca se via ela subir, passar do ponto mais alto e cair, porque o alvo sempre fica acima do canhão | Agora sobe um pouco além da altura do alvo antes de cair de volta, limitado pela distância até a parede de cima (pra não bater nela no meio do arco) | visual (Playwright: arco de subida e queda visível, sem bater na parede); os 2 testes de canhão existentes continuam passando |

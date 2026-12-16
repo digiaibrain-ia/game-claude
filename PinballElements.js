@@ -190,6 +190,7 @@ class DropBank {
 /* Canhão lateral (embaixo das palhetas): captura a bola que desce pela lateral e a lança pelo ar, por cima
    dos pinos, num tiro balístico que pousa exatamente em "land" (no alto da subida). Gasta a carga. */
 const CANNON_SPREAD = 0.15;   // variação de mira a cada disparo, em radianos (~8,6°)
+const CANNON_OVERSHOOT_PX = 40; // o quanto a bola sobe além da altura do alvo antes de cair de volta (limitado pela parede de cima)
 class Cannon {
   constructor(def) {
     this.side = def.side; this.x = def.x; this.y = def.y;
@@ -202,7 +203,10 @@ class Cannon {
   get aimAngle() { return this.baseAngle + this.aimOffset; }
   /* No ar não há atrito da mesa: vy0 leva a bola até a altura do pouso; vz faz o voo durar o mesmo tempo.
      A cada disparo a mira gira um pouco (5 posições fixas, sem aleatório, pra ficar determinístico).
-     O primeiro disparo usa offset 0 (pousa exatamente em "land"); os seguintes alternam ao redor dele. */
+     O primeiro disparo usa offset 0 (pousa exatamente em "land"); os seguintes alternam ao redor dele.
+     A bola sobe um pouco ALÉM da altura do alvo (OS) e cai de volta antes de pousar — senão, como o alvo
+     fica sempre acima do canhão, ela "flutuava" até lá sem nunca descer, e não parecia um tiro balístico.
+     OS é limitado pela distância até a parede de cima da mesa, pra esse extra de subida não bater nela. */
   launch(b) {
     const OFFSETS = [0, 1, -1, 0.5, -0.5];
     this.aimOffset = OFFSETS[this.shots % OFFSETS.length] * CANNON_SPREAD;
@@ -210,7 +214,11 @@ class Cannon {
     const dist = Math.hypot(this.land[0] - this.x, this.land[1] - this.y);
     const lx = this.x + Math.cos(this.aimAngle) * dist, ly = this.y + Math.sin(this.aimAngle) * dist;
     const dy = this.y - ly;
-    const vy = -Math.sqrt(2 * PHYS.g * dy), T = -vy / PHYS.g;
+    const headroom = Math.max(0, ly - (TABLE.T + PHYS.ballR) - 15);
+    const os = Math.min(CANNON_OVERSHOOT_PX, headroom);
+    const tUp = Math.sqrt(2 * Math.max(dy + os, 1) / PHYS.g), tDown = Math.sqrt(2 * os / PHYS.g);
+    const T = tUp + tDown;
+    const vy = -Math.sqrt(2 * PHYS.g * Math.max(dy + os, 1));
     b.px = b.x = this.x; b.py = b.y = this.y;
     b.vx = (lx - this.x) / T; b.vy = vy;
     b.air = true; b.z = 0.01; b.vz = GZ * T / 2;
