@@ -194,13 +194,25 @@ const CANNON_OVERSHOOT_PX = 40; // o quanto a bola sobe além da altura do alvo 
 class Cannon {
   constructor(def) {
     this.side = def.side; this.x = def.x; this.y = def.y;
-    this.zone = def.zone; this.land = def.land;
+    this.zone = def.zone; this.baseLand = def.land; this.land = def.land;
     this.lit = true; this.glow = 0; this.hold = 0.5; this.busy = false;
     this.shots = 0; this.aimOffset = 0;    // giro automático: a mira varia um pouco a cada disparo
   }
   inZone(b) { const z = this.zone; return b.x >= z[0] && b.x <= z[1] && b.y >= z[2] && b.y <= z[3]; }
   get baseAngle() { return Math.atan2(this.land[1] - this.y, this.land[0] - this.x); }
   get aimAngle() { return this.baseAngle + this.aimOffset; }
+  /* Escolhe o laranja ainda não tocado mais perto deste canhão como alvo do próximo tiro (chamado na
+     captura da bola, pra mirar de verdade nas bolas objetivo da fase); sem laranja restante, mantém o
+     ponto padrão de sempre. */
+  aimAt(pegs) {
+    let best = null, bd = Infinity;
+    for (const p of pegs) {
+      if (p.cleared || p.hit || p.type !== 'orange') continue;
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    this.land = best ? [best.x, best.y] : this.baseLand;
+  }
   /* No ar não há atrito da mesa: vy0 leva a bola até a altura do pouso; vz faz o voo durar o mesmo tempo.
      A cada disparo a mira gira um pouco (5 posições fixas, sem aleatório, pra ficar determinístico).
      O primeiro disparo usa offset 0 (pousa exatamente em "land"); os seguintes alternam ao redor dele.

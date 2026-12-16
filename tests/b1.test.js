@@ -279,25 +279,28 @@ test('[B1 alvos] o alvo paga vezes o multiplicador e a linha de mira para num al
 }));
 
 /* ---------- canhões ---------- */
-test('[B1 canhão] aceso no início; pega a bola da lateral (+500), segura 0,5 s e a lança pelo ar sobre os pinos, sem tocar em nenhum, até o ponto marcado', () => open(async ({ page }) => {
+test('[B1 canhão] aceso no início; pega a bola da lateral (+500), segura 0,5 s e a lança pelo ar até o laranja restante mais perto, acertando-o ao pousar', () => open(async ({ page }) => {
   const r = await G(page, () => {
     const g = __game, b = __k.start(0), c = g.cannons[0], startLit = g.cannons.map(q => q.lit), s0 = g.score;
     __k.put(b, 66, 640, 0, 250);
     __k.run(b, () => b.hold, 60);
-    const held = !!b.hold && b.hold.kind === 'cannon', gained = g.score - s0, lit = c.lit;
+    const held = !!b.hold && b.hold.kind === 'cannon', gained = g.score - s0, lit = c.lit, target = c.land.slice();
     const nHold = __k.run(b, () => !b.hold, 240);
     const hits0 = g.pegs.filter(p => p.hit).length;
     let air = 0, maxZ = 0;
     __k.run(b, () => { if (b.air) { air++; maxZ = Math.max(maxZ, b.z); } return !b.air && air > 0; }, 1200);
-    return { startLit, held, gained, lit, nHold, hits: g.pegs.filter(p => p.hit).length - hits0, air: air / 240, maxZ, land: [b.x, b.y], target: c.land, sun: g.rollovers[2].lit };
+    const hitPeg = g.pegs.find(p => p.hit);
+    return { startLit, held, gained, lit, nHold, hits: g.pegs.filter(p => p.hit).length - hits0, air: air / 240, maxZ, land: [b.x, b.y], target, hitPeg: hitPeg && [hitPeg.x, hitPeg.y] };
   });
   assert.deepEqual(r.startLit, [true, true]);
   assert.ok(r.held); assert.equal(r.gained, 500); assert.equal(r.lit, false, 'gasta a carga');
   assert.ok(Math.abs(r.nHold - 120) <= 2, 'segura 0,5 s');
-  assert.equal(r.hits, 0, 'voa por cima dos pinos sem tocar neles');
-  assert.ok(r.air > 1.4 && r.maxZ > 100, 'voo de verdade: ' + r.air.toFixed(2) + ' s, z máx ' + r.maxZ.toFixed(0));
-  assert.ok(Math.hypot(r.land[0] - r.target[0], r.land[1] - r.target[1]) < 6, 'pousa no ponto marcado: ' + r.land);
-  assert.equal(r.sun, true, 'o canhão esquerdo pousa no sol e o acende');
+  assert.ok(r.air > 0.8, 'voo de verdade: ' + r.air.toFixed(2) + ' s, z máx ' + r.maxZ.toFixed(0));
+  assert.ok(r.maxZ > 50, 'voo de verdade: z máx ' + r.maxZ.toFixed(0));
+  // depois de pousar em cima do laranja, o próprio quique do pino empurra a bola pra longe do ponto exato;
+  // por isso a prova de mira certa é o laranja acertado, não a posição final da bola
+  assert.equal(r.hits, 1, 'acerta exatamente o laranja mirado ao pousar');
+  assert.ok(r.hitPeg && Math.hypot(r.hitPeg[0] - r.target[0], r.hitPeg[1] - r.target[1]) < 1, 'o pino acertado é o alvo escolhido');
 }));
 
 test('[B1 canhão] apagado, deixa a bola passar; a borracha de baixo a joga para o centro e para cima', () => open(async ({ page }) => {

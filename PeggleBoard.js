@@ -558,6 +558,7 @@ class Game {
     for (const c of this.cannons) {                 // canhão aceso: pega a bola que desce pela lateral
       if (c.lit && !c.busy && c.inZone(b)) {
         c.lit = false; c.glow = 1; this.stats.cannons++;
+        c.aimAt(this.pegs);                          // mira no laranja restante mais perto (bola objetivo)
         this.grab(b, 'cannon', c, c.hold);
         this.addScore(AWARD.cannon, c.x, c.y - 24, '#ffcf8a', 18);
         this.audio.cannonLoad();

@@ -220,3 +220,32 @@ balístico".
 **Fora do escopo:** balanceamento fino de quão fácil é completar a rampa (pode ajustar mais se o usuário
 achar que ainda está difícil ou fácil demais); redesenho visual do canhão em si (fica para quando o resto
 dos elementos pequenos ganhar o mesmo tratamento, ver observação da B5.1).
+
+## Marco seguinte — canhão: mira nas bolas objetivo + giro/subida
+
+**Objetivo**
+- Pedido do usuário: "No canhão falta ainda fazer movimento de giro, subir e descer. A área de cálculo deve
+  mira sobre as bolas objetivo."
+- O canhão mirava sempre num ponto fixo da fase (sol ou alvo de queda), não nos pinos laranja (o objetivo
+  real de cada fase); e o cano só era desenhado parado no ângulo final, sem nenhum movimento mecânico.
+
+**Correção**
+- `Cannon.aimAt(pegs)` (`PinballElements.js`): na captura da bola, escolhe o laranja ainda não tocado mais
+  perto do canhão e mira nele; sem laranja restante, usa o ponto fixo original como reserva (`baseLand`).
+  Chamado em `PeggleBoard.js` logo na captura, antes de segurar a bola, para que o disparo (no fim da
+  carga) já use o alvo novo.
+- `cannonPose()` + `drawCannon()` (`Renderer25D.js`): puramente visual, não mexe em `aimAngle` nem na física
+  do tiro. Ocioso e aceso, o cano varre devagar buscando alvo e sobe/desce num balanço suave; com a bola
+  presa, o cano gira até travar no ângulo real da mira (suavizado, caminho mais curto) e sobe durante a
+  carga de 0,5 s, descendo de volta no instante do disparo.
+
+**Critérios de aceite**
+- `[B1 canhão]` (`tests/b1.test.js`) reescrito: a bola pousa e acerta exatamente o laranja escolhido como
+  alvo (antes verificava um pouso num ponto fixo, sem acertar pino nenhum).
+- 184 testes de regra continuam passando.
+- Checado contra o jogo real (Playwright, ângulo/elevação lidos quadro a quadro): varredura ociosa do cano
+  bem visível (ângulo e leve sobe-desce variando com o tempo); durante a carga o cano trava no ângulo real
+  da mira e sobe suavemente até o pico, descendo de volta ao soltar a bola.
+
+**Fora do escopo:** variar a velocidade de giro por fase ou dificuldade; mostrar uma mira/linha de tiro na
+tela (já existe a seta de aviso na pista); redesenho visual do corpo do canhão em si.

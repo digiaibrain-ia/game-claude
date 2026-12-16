@@ -401,16 +401,42 @@ class Renderer25D {
   }
 
   /* Canhão lateral: cano de basalto apontado para o pouso; lâmpada de cornalina acesa = carregado */
+  /* Ângulo e elevação do cano: ocioso ele varre buscando alvo e sobe/desce devagar; com a bola presa,
+     o giro e a subida travam na mira de verdade (calculada em cima do laranja escolhido) enquanto carrega,
+     como um canhão de verdade apontando antes de disparar. Puramente visual — não muda `cn.aimAngle`, que é
+     a mira real usada no disparo (Cannon.launch, em PinballElements.js). */
+  cannonPose(g, cn) {
+    const heldBall = cn.busy && g.balls.find(b => b.hold && b.hold.el === cn);
+    let targetAngle, targetLift;
+    if (heldBall) {
+      const prog = Math.min(1, 1 - heldBall.hold.t / cn.hold);
+      targetAngle = cn.aimAngle;
+      targetLift = 7 * Math.sin(prog * Math.PI);                       // sobe durante a mira, desce ao disparar
+    } else if (cn.lit) {
+      targetAngle = cn.aimAngle + Math.sin(g.time * 0.8 + cn.x) * 0.45; // varredura ociosa buscando alvo
+      targetLift = 2 + 2.5 * Math.sin(g.time * 1.3 + cn.x);
+    } else {
+      targetAngle = cn.aimAngle; targetLift = 0;
+    }
+    if (cn._drawAngle === undefined) cn._drawAngle = targetAngle;
+    let d = targetAngle - cn._drawAngle;
+    while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;       // caminho mais curto do giro
+    cn._drawAngle += d * (heldBall ? 0.25 : 0.08);
+    cn._drawLift = (cn._drawLift === undefined ? targetLift : cn._drawLift + (targetLift - cn._drawLift) * 0.15);
+    return { angle: cn._drawAngle, lift: cn._drawLift };
+  }
+
   drawCannon(c, g, cn) {
     const p = this.P(cn.x, cn.y), k = this.s(cn.y);
+    const pose = this.cannonPose(g, cn);
     if (cn.lit) {                                   // seta na pista avisando que o canhão pega a bola
       const z = cn.zone, m = this.P((z[0] + z[1]) / 2, (z[2] + z[3]) / 2);
       c.strokeStyle = 'rgba(255,106,61,' + (0.45 + 0.35 * Math.sin(g.time * 5)) + ')'; c.lineWidth = 3.5; c.lineCap = 'round';
       c.beginPath(); c.moveTo(m[0] - 8, m[1] - 5); c.lineTo(m[0], m[1] + 3); c.lineTo(m[0] + 8, m[1] - 5); c.stroke();
     }
-    c.save(); c.translate(p[0], p[1]); c.scale(k, k);
-    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(6, 10, 16, 0, TAU); c.fill();
-    c.save(); c.rotate(cn.aimAngle);
+    c.save(); c.translate(p[0], p[1] - pose.lift); c.scale(k, k);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(6, 10 + pose.lift, 16, 0, TAU); c.fill();
+    c.save(); c.rotate(pose.angle);
     c.fillStyle = '#2b1d12'; this.rr(c, 0, -7, 30, 14, 4); c.fill();
     c.fillStyle = '#c99a2e'; c.fillRect(22, -7, 4, 14);
     c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(3, -5, 24, 2.5);
@@ -421,7 +447,7 @@ class Renderer25D {
     c.lineWidth = 3; c.strokeStyle = '#c99a2e'; c.stroke();
     c.fillStyle = cn.lit ? '#ff6a3d' : '#3a2606'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill();
     c.restore();
-    if (cn.lit) this.glowAt(c, p[0], p[1], 46 * k, 0.35 + 0.2 * Math.sin(g.time * 4));
+    if (cn.lit) this.glowAt(c, p[0], p[1] - pose.lift, 46 * k, 0.35 + 0.2 * Math.sin(g.time * 4));
     if (cn.glow > 0) this.glowAt(c, p[0], p[1], 90 * k, cn.glow);
   }
 
