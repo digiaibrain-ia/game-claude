@@ -45,3 +45,9 @@ Lista separada, como pedido. Cada item indica a fase em que deve ser tratado.
 | 13 | Painel DEV (`Renderer25D.js`) | Painel abria em cima, tampando o placar e as telas de menu/vitória/derrota, e escurecia a tela toda | Desce pra baixo da zona de pinos (fora do HUD e das telas) e só tem um cartão atrás dos botões, sem escurecer o resto | visual (Playwright), sem teste de regra nova |
 | 14 | Bumpers (`PinballElements.js`) | Dois bumpers perto um do outro podiam trocar a bola pra sempre, sempre com a mesma força (650 px/s fixos) — "loop de bola" relatado pelo usuário, mais provável depois que o B5 somou bumpers extras em algumas fases | Quiques seguidos em menos de 0,6 s sem tocar em mais nada vão perdendo força até a bola sair sozinha do loop | `[correção] bumper: quiques seguidos…` (2 testes) |
 | — | Botão TILT (novo, pedido do usuário) | Faltava uma saída manual pra bola presa num cantinho ruim | Botão no canto inferior direito durante a jogada: dá um empurrão na bola. Mais de 3 empurrões na mesma jogada "tilta" e trava as palhetas até a bola cair (como pinball de verdade, pra não virar botão de trapaça) | `[TILT] empurrão move a bola…` |
+
+### Rodada de redesenho visual (B5.1)
+
+| # | Onde | O que acontecia / foi pedido | Correção | Teste |
+|---|---|---|---|---|
+| 15 | Mesa toda (`Renderer25D.js`) | "A parte visual das mesas são todas iguais e tudo está muito pequeno", com imagem de referência de uma mesa maior e mais colorida | Pinos, bola, bumpers e palhetas desenhados ~32% maiores (`VSCALE`, só no desenho, nenhum raio de colisão muda); cada uma das 20 fases ganhou uma cor de destaque própria que tinge o chão e o brilho de fundo (`PHASE_ACCENT`) | visual (Playwright, 3 fases conferidas), 184 testes de regra continuam passando |

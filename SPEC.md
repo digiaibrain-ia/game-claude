@@ -163,4 +163,22 @@ não um checklist de regulamento.
 **Fora do escopo:** balanceamento fino de dificuldade entre as 20 fases; novo sistema de pontuação ou
 economia; a tela de "não continuar/voltar ao mapa" ao fim de fase (agora que as 20 fases existem, isso vira
 um mapa de fases de verdade — trabalho à parte, ainda não pedido); redesenho visual das mesas (pedido em
-paralelo, tratado como rodada própria — ver observação abaixo).
+paralelo, tratado como rodada própria — ver seção seguinte).
+
+## Marco B5.1 — Redesenho visual (mesas maiores e com identidade de cor)
+
+**Objetivo:** corrigir o pedido do usuário de que "a parte visual das mesas são todas iguais e tudo está
+muito pequeno" — sem mexer em física nem em regras.
+
+**Critérios de aceite**
+- Pinos, bola, bumpers e palhetas desenhados ~32% maiores na tela (constante `VSCALE` em `Renderer25D.js`),
+  aplicada só ao desenho (raio/espessura de traço); nenhum raio de colisão real (`PHYS.ballR`, `PHYS.pegR`,
+  `bumper.r`, `flipper.rad`/`len`) muda — o espaçamento e o ajuste fino de física de todas as fases continuam
+  valendo.
+- Cada uma das 20 fases ganha uma cor de destaque própria (`PHASE_ACCENT`, uma cor por fase) que tinge o chão
+  e o brilho de fundo da mesa, trocada automaticamente quando a fase muda — assim as mesas deixam de parecer
+  todas iguais.
+- Todos os 184 testes continuam passando sem alteração (mudança é só visual).
+
+**Fora do escopo:** redesenhar pots, kickers, spinners, ímã, portal, canhão, rampa e alvos (podem ganhar o
+mesmo tratamento depois, se pedido); um mapa de fases com arte própria por fase (fora de escopo, não pedido).

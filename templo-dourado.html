@@ -1883,6 +1883,21 @@ const PEG_PAL = {
   green:  ['#23d16a', '#d8ffe6', '#043c18'],
   purple: ['#c15bff', '#f6e6ff', '#330a66']
 };
+/* redesenho visual: elementos maiores na tela (sem mexer no raio de colisão/física, só no desenho) */
+const VSCALE = 1.32;
+/* um acento de cor por fase, pra cada mesa ter sua própria cara (sem trocar a moldura do templo) */
+const PHASE_ACCENT = [
+  '#e3ab57', '#ffb347', '#2e8b8b', '#b5651d', '#c9a227',
+  '#36c7c7', '#2fae60', '#7b4fa0', '#4a6fa5', '#2d7dd2',
+  '#1f9d6e', '#3b2e7a', '#d6579b', '#d4af37', '#1f8a8c',
+  '#4a3267', '#3aa6a6', '#a67c3d', '#5b6b7a', '#a6321f'
+];
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mixRgba(h1, h2, t, a) {
+  const c1 = hexToRgb(h1), c2 = hexToRgb(h2);
+  const r = c1.map((v, i) => Math.round(v + (c2[i] - v) * t));
+  return `rgba(${r[0]},${r[1]},${r[2]},${a})`;
+}
 
 function makeSprite(size, fn) {
   const c = document.createElement('canvas');
@@ -1980,7 +1995,8 @@ class Renderer25D {
     c.stroke(); c.restore();
   }
 
-  buildBackground() {
+  buildBackground(accent) {
+    this._accent = accent = accent || this._accent || PHASE_ACCENT[0];
     const bg = this.bg; bg.width = this.cv.width; bg.height = this.cv.height;
     const c = bg.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1990,9 +2006,10 @@ class Renderer25D {
     this.setLogical(c);
     const { L, R, T, H } = TABLE;
 
-    // piso de arenito (paleta mais quente e saturada)
+    // piso de arenito (paleta mais quente e saturada), com um acento de cor próprio de cada fase
     const g = c.createLinearGradient(0, T, 0, H);
-    g.addColorStop(0, '#c2893a'); g.addColorStop(0.55, '#e3ab57'); g.addColorStop(1, '#f2c478');
+    g.addColorStop(0, mixRgba('#c2893a', accent, 0.35, 1)); g.addColorStop(0.55, mixRgba('#e3ab57', accent, 0.4, 1));
+    g.addColorStop(1, mixRgba('#f2c478', accent, 0.3, 1));
     this.poly(c, [[L, T], [R, T], [R, H], [L, H]]);
     c.fillStyle = g; c.fill();
     c.save(); c.clip();
@@ -2005,7 +2022,7 @@ class Renderer25D {
     // disco solar e pirâmides ao fundo
     const sp = this.P(270, 300);
     const sg = c.createRadialGradient(sp[0], sp[1], 10, sp[0], sp[1], 170);
-    sg.addColorStop(0, 'rgba(255,225,140,0.35)'); sg.addColorStop(1, 'rgba(255,225,140,0)');
+    sg.addColorStop(0, mixRgba('#ffe18c', accent, 0.35, 0.35)); sg.addColorStop(1, mixRgba('#ffe18c', accent, 0.35, 0));
     c.fillStyle = sg; c.beginPath(); c.arc(sp[0], sp[1], 170, 0, TAU); c.fill();
     c.fillStyle = 'rgba(80,50,10,0.10)';
     this.poly(c, [[60, 940], [150, 790], [240, 940]]); c.fill();
@@ -2050,6 +2067,10 @@ class Renderer25D {
   /* ---------- frame ---------- */
   render() {
     const c = this.c, g = this.game;
+    if (this._bgPhase !== g.levelIdx) {                 // cada fase com seu próprio acento de cor no fundo
+      this._bgPhase = g.levelIdx;
+      this.buildBackground(PHASE_ACCENT[g.levelIdx % PHASE_ACCENT.length]);
+    }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.bg, 0, 0);
     this.setLogical(c);
@@ -2092,7 +2113,7 @@ class Renderer25D {
   drawTable(c, g) {
     // sombras
     c.fillStyle = 'rgba(0,0,0,0.28)';
-    for (const b of g.bumpers) { c.beginPath(); this.circ(c, b.x + 6, b.y + 10, b.r); c.fill(); }
+    for (const b of g.bumpers) { c.beginPath(); this.circ(c, b.x + 6, b.y + 10, b.r * VSCALE); c.fill(); }
     for (const s of g.slings) { this.poly(c, [s.a, s.c, s.b].map(p => [p[0] + 6, p[1] + 10])); c.fill(); }
 
     // kickers (cavernas) e os kickers de saída abaixo das palhetas (marco B2)
@@ -2114,7 +2135,7 @@ class Renderer25D {
     }
     // bumpers (cogumelos)
     for (const b of g.bumpers) {
-      const p = this.P(b.x, b.y), sc = this.s(b.y), r = b.r * sc * (1 + 0.25 * b.pulse);
+      const p = this.P(b.x, b.y), sc = this.s(b.y), r = b.r * sc * VSCALE * (1 + 0.25 * b.pulse);
       let gr = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.4, 2, p[0], p[1], r);
       gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.55, '#d9a62f'); gr.addColorStop(1, '#6a4500');
       c.fillStyle = gr; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill();
@@ -2305,10 +2326,10 @@ class Renderer25D {
   drawPegs(c, g) {
     // sombras num único caminho
     c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath();
-    for (const p of g.pegs) { const q = this.P(p.x + 6, p.y + 10); c.moveTo(q[0] + p.r * this.s(p.y), q[1]); c.arc(q[0], q[1], p.r * this.s(p.y), 0, TAU); }
+    for (const p of g.pegs) { const q = this.P(p.x + 6, p.y + 10), sr = p.r * this.s(p.y) * VSCALE; c.moveTo(q[0] + sr, q[1]); c.arc(q[0], q[1], sr, 0, TAU); }
     c.fill();
     for (const p of g.pegs) {
-      const q = this.P(p.x, p.y), r = p.r * this.s(p.y) * 1.08, t = p.purple ? 'purple' : p.type;
+      const q = this.P(p.x, p.y), r = p.r * this.s(p.y) * 1.08 * VSCALE, t = p.purple ? 'purple' : p.type;
       c.drawImage((p.hit ? this.sp.pegHit : this.sp.peg)[t], q[0] - r, q[1] - r, r * 2, r * 2);
       if (p.glow > 0.01 || p.hit) {
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, p.hit ? 0.55 + p.glow * 0.4 : p.glow);
@@ -2338,18 +2359,19 @@ class Renderer25D {
     }
     for (const f of g.flippers.concat(g.miniFlippers).concat(g.sideFlippers)) {   // + palhetas laterais verticais
       const a = this.P(f.px, f.py), t = f.pointAt(1, f.angle), z = this.P(t[0], t[1]), k = this.s(f.py);
+      const rad = f.rad * VSCALE;      // mais grossa na tela, sem mudar o raio de colisão real (f.rad)
       // sombra
       const sa = this.P(f.px + 6, f.py + 10), sz = this.P(t[0] + 6, t[1] + 10);
-      c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = f.rad * 2 * k;
+      c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = rad * 2 * k;
       c.beginPath(); c.moveTo(sa[0], sa[1]); c.lineTo(sz[0], sz[1]); c.stroke();
       // corpo dourado em camadas
-      c.strokeStyle = '#4a2f00'; c.lineWidth = (f.rad * 2 + 5) * k; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
-      c.strokeStyle = f.pressed ? '#ffd86b' : '#d9a62f'; c.lineWidth = f.rad * 2 * k; c.stroke();
-      c.strokeStyle = '#fff3b8'; c.lineWidth = f.rad * 0.7 * k;
+      c.strokeStyle = '#4a2f00'; c.lineWidth = (rad * 2 + 5) * k; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(z[0], z[1]); c.stroke();
+      c.strokeStyle = f.pressed ? '#ffd86b' : '#d9a62f'; c.lineWidth = rad * 2 * k; c.stroke();
+      c.strokeStyle = '#fff3b8'; c.lineWidth = rad * 0.7 * k;
       c.beginPath(); c.moveTo(a[0], a[1] - 3); c.lineTo(z[0], z[1] - 3); c.stroke();
       // pivô
-      c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(a[0], a[1], 9 * k, 0, TAU); c.fill();
-      c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(a[0], a[1], 4 * k, 0, TAU); c.fill();
+      c.fillStyle = '#4a2f00'; c.beginPath(); c.arc(a[0], a[1], 9 * k * VSCALE, 0, TAU); c.fill();
+      c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(a[0], a[1], 4 * k * VSCALE, 0, TAU); c.fill();
     }
   }
 
@@ -2412,7 +2434,7 @@ class Renderer25D {
   drawBalls(c, g, up) {
     for (const b of g.balls) {
       if (!!(b.track || b.air) !== up) continue;
-      const e = this.elev(b.z), sc = this.s(b.y) * e.k, r = b.r * sc;
+      const e = this.elev(b.z), sc = this.s(b.y) * e.k, r = b.r * sc * VSCALE;
       for (let i = 0; i < b.trail.length; i++) {                     // rastro
         const t = b.trail[i], q = this.P(t[0], t[1]), a = (i + 1) / b.trail.length;
         c.globalAlpha = a * 0.25; c.fillStyle = '#fff3b8'; c.beginPath(); c.arc(q[0], q[1], r * (0.4 + 0.5 * a), 0, TAU); c.fill();

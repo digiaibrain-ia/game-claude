@@ -12,6 +12,8 @@ Pinos + pinball, tema egípcio. Física 2D a 240 Hz, desenho 2.5D, sem dependên
   testar sem precisar jogar — fase anterior/próxima, vencer a fase na hora, +1000 moedas e bolas infinitas.
 - Botão **TILT** (canto inferior direito, durante a jogada): dá um empurrão na bola pra tirá-la de um
   cantinho ruim. Passar de 3 empurrões na mesma jogada "tilta" a mesa e trava as palhetas até a bola cair.
+- Pinos, bola, bumpers e palhetas são desenhados maiores, e cada uma das 20 fases tem sua própria cor de
+  destaque no chão/fundo da mesa (não muda física nem colisão, só o desenho).
 
 ## Desenvolver
 | Comando | O que faz |
