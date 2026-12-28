@@ -1,0 +1,319 @@
+/* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas e planetas.
+   Gera conteúdo à frente do jogador e recicla o que ficou para trás, então a
+   quantidade de objetos vivos não cresce com a distância percorrida. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { rng, hash3, clamp, damp, TAU } = CCR.math;
+  const { Terrain } = CCR.physics;
+  const C = CCR.CFG;
+
+  const AHEAD = 3400, BEHIND = 2600;      // janela de pista mantida em volta do jogador (px)
+  const CELL_W = 760, CELL_H = 700;       // células do campo de planetas
+  const FIELD_LO = 12900;                 // altitude onde os planetas começam
+
+  class World {
+    constructor() {
+      this.terrain = new Terrain();
+      this.items = [];                    // tudo que se pega ou se atropela
+      this.pool = [];                     // objetos reciclados
+      this.planets = [];
+      this.cells = new Map();             // células do espaço já povoadas
+      this.reset(1, false);
+    }
+
+    reset(seed, first) {
+      this.seed = seed >>> 0;
+      this.first = !!first;
+      this.rnd = rng(seed ^ 0xA11CE);
+      this.airRnd = rng(seed ^ 0xBEEF1);
+      this.terrain.reset(seed);
+      while (this.items.length) this.pool.push(this.items.pop());
+      this.clearField();                  // mesa de planetas desligada até chegar ao espaço
+      this.cursor = 560;
+      this.airWait = 0.9;
+      this.last = '';
+      this.buildHill();
+      this.extendRoad(0);
+    }
+
+    add(k, x, y) {
+      const it = this.pool.pop() || {};
+      it.k = k; it.x = x; it.y = y; it.vx = 0; it.vy = 0; it.a = 0; it.va = 0;
+      it.on = true; it.t = 0; it.ph = this.rnd() * TAU; it.w = 0; it.h = 0; it.v = 1;
+      it.gold = false; it.home = false; it.free = false; it.life = 1e9; it.air = false;
+      it.orb = null; it.ramp = null; it.tint = 0;
+      this.items.push(it);
+      return it;
+    }
+    drop(i) {
+      const it = this.items[i], end = this.items.pop();
+      if (it !== end) this.items[i] = end;
+      if (it.ramp) {
+        const k = this.terrain.ramps.indexOf(it.ramp);
+        if (k >= 0) this.terrain.ramps.splice(k, 1);
+      }
+      it.orb = null; it.ramp = null;
+      if (this.pool.length < 400) this.pool.push(it);
+    }
+
+    /* ---------- peças ---------- */
+    star(x, y, gold) {
+      const s = this.add('star', x, y);
+      if (gold) { s.gold = true; s.v = 2; }
+      return s;
+    }
+    onRoad(k, x, w, h) {
+      const it = this.add(k, x, this.terrain.base(x));
+      it.w = w; it.h = h; it.a = Math.atan(this.terrain.baseSlope(x));
+      it.tint = Math.floor(this.rnd() * 4);
+      return it;
+    }
+    cone(x) { return this.onRoad('cone', x, 15, 40); }
+    barricade(x) { return this.onRoad('barricade', x, 26, 54); }
+    mud(x, len) { return this.onRoad('mud', x, len / 2, 10); }
+    hydrant(x) { return this.onRoad('hydrant', x, 30, 560); }
+    tramp(x) { return this.onRoad('tramp', x, 62, 30); }
+    barrel(x) { return this.onRoad('barrel', x, 24, 56); }
+    ramp(x, len, h) {
+      const r = this.terrain.addRamp(x, len, h), it = this.onRoad('ramp', x, len, h);
+      it.ramp = r;
+      return r;
+    }
+    refill(x, y, big) { const it = this.add(big ? 'spray' : 'horn', x, y); it.v = big ? 2 : 1; return it; }
+
+    starLine(x, n, gap, up) {
+      for (let i = 0; i < n; i++) { const px = x + i * gap; this.star(px, this.terrain.height(px) - up); }
+    }
+    starColumn(x, from, n, gap) {
+      const g = this.terrain.base(x);
+      for (let i = 0; i < n; i++) this.star(x, g - from - i * gap);
+    }
+    /* Arco de estrelas que segue um salto: ensina para onde o piloto vai voar. */
+    starArc(x, y, vx, vy, n, dt) {
+      for (let i = 1; i <= n; i++) {
+        const t = i * dt, px = x + vx * t, py = y + vy * t + 0.5 * C.G * t * t;
+        if (py < this.terrain.height(px) - 34) this.star(px, py);
+      }
+    }
+
+    /* ---------- ladeira: 5 pontos fixos, conteúdo sorteado ---------- */
+    buildHill() {
+      const r = this.rnd, spots = [-3180, -2640, -2170, -1640, -1120];
+      // na primeira corrida a ladeira é gentil; depois, no máximo 2 obstáculos ruins
+      const plans = this.first ? [['trilha', 'rampa', 'trilha', 'cones', 'trilha']] : [
+        ['trilha', 'cones', 'rampa', 'lama', 'trilha'], ['cones', 'rampa', 'trilha', 'barril', 'trilha'],
+        ['trilha', 'barreira', 'rampa', 'trilha', 'cones'], ['rampa', 'lama', 'trilha', 'cama', 'trilha'],
+        ['trilha', 'hidrante', 'cones', 'rampa', 'trilha'], ['cones', 'trilha', 'barreira', 'rampa', 'trilha'],
+        ['lama', 'rampa', 'trilha', 'hidrante', 'trilha'], ['trilha', 'rampa', 'barreira', 'trilha', 'barril'],
+        ['rampa', 'trilha', 'cones', 'cama', 'trilha']
+      ];
+      const plan = r.pick(plans);
+      spots.forEach((x, i) => {
+        switch (plan[i]) {
+          case 'trilha': this.starLine(x, 5, 54, 44); break;
+          case 'cones': this.cone(x); this.cone(x + 46); this.starArc(x - 150, this.terrain.base(x - 150) - 40, 640, -300, 5, 0.09); break;
+          case 'barreira': this.barricade(x + 20); this.starArc(x - 150, this.terrain.base(x - 150) - 40, 640, -330, 5, 0.09); break;
+          case 'lama': this.mud(x + 40, 190); this.starArc(x - 120, this.terrain.base(x - 120) - 40, 660, -320, 5, 0.09); break;
+          case 'rampa': {
+            const q = this.ramp(x, 190, 80);
+            this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -240, 6, 0.11);
+            break;
+          }
+          case 'hidrante': this.hydrant(x + 40); this.starColumn(x + 60, 170, 4, 74); break;
+          case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
+          case 'barril': this.barrel(x + 30); this.starArc(x + 60, this.terrain.base(x) - 60, 1050, -820, 7, 0.15); break;
+        }
+      });
+      this.starLine(-560, 6, 88, 44);      // trilha subindo a mega-rampa
+    }
+
+    /* ---------- pista: sequência infinita de pequenos cenários ---------- */
+    extendRoad(px) {
+      while (this.cursor < px + AHEAD) this.cursor += this.roadPiece(this.cursor);
+    }
+    roadPiece(x) {
+      const r = this.rnd, far = clamp(x / 26000, 0, 1);
+      const bag = [
+        ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
+        ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
+        ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6]
+      ];
+      let sum = 0;
+      for (const b of bag) if (b[0] !== this.last) sum += b[1];
+      let t = r() * sum, kind = 'trilha';
+      for (const b of bag) { if (b[0] === this.last) continue; t -= b[1]; if (t <= 0) { kind = b[0]; break; } }
+      this.last = kind;
+      const T = this.terrain;
+      switch (kind) {
+        case 'trilha': this.starLine(x, r.int(5, 8), 56, 44); return 560;
+        case 'rampa': {
+          this.starLine(x, 3, 56, 44);
+          const q = this.ramp(x + 230, 190, r.range(74, 96));
+          this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -430, 7, 0.12);
+          return 1240;
+        }
+        case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.4)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
+        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.35)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
+        case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
+        case 'cones': {
+          const n = r.int(2, 3);
+          for (let i = 0; i < n; i++) this.cone(x + 90 + i * 130);
+          for (let i = 0; i < n; i++) this.star(x + 90 + i * 130, T.base(x + 90 + i * 130) - 108);
+          return 640;
+        }
+        case 'barreira': this.barricade(x + 120); this.starArc(x, T.base(x) - 50, 560, -430, 6, 0.09); return 600;
+        case 'lama': { const len = r.range(170, 260); this.mud(x + 170, len); this.starLine(x + 170 - len / 2, 5, len / 4, 104); return 640; }
+        case 'bate-e-voa': this.barricade(x + 60); this.barrel(x + 230); this.starArc(x + 230, T.base(x + 230) - 60, 940, -940, 7, 0.16); return 1080;
+        default: {                          // circuito: rampa que cai na cama elástica
+          const q = this.ramp(x + 40, 190, 84);
+          this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -430, 5, 0.12);
+          this.tramp(x + 940); this.starColumn(x + 990, 210, 5, 84);
+          return 1500;
+        }
+      }
+    }
+
+    /* ---------- céu: um pequeno grupo de estrelas à frente da trajetória ---------- */
+    airPiece(run) {
+      const r = this.airRnd, b = run.body, g = C.G * run.gf;
+      const t = r.range(1.05, 1.5);
+      let x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t;
+      const off = r.range(-230, 190);      // fora da linha: pede um risco para alcançar
+      y += off;
+      const floor = this.terrain.base(x) - 330;
+      if (y > floor) return false;
+      const low = run.charges < run.maxCharges, fill = r.chance(low ? 0.6 : 0.16), big = r.chance(0.28);
+      const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
+      switch (r.int(0, 3)) {
+        case 0:                            // roda com prêmio no meio
+          for (let i = 0; i < 8; i++) this.star(x + Math.cos(i / 8 * TAU) * 96, y + Math.sin(i / 8 * TAU) * 96, gold).air = true;
+          if (fill) this.refill(x, y, big).air = true;
+          break;
+        case 1:                            // fileira na diagonal, subindo
+          for (let i = 0; i < 6; i++) this.star(x + i * 52, y - i * 40, gold).air = true;
+          if (fill) this.refill(x + 6 * 52 + 14, y - 6 * 40 - 12, big).air = true;
+          break;
+        case 2:                            // onda que acompanha o voo
+          for (let i = 0; i < 8; i++) this.star(x + Math.cos(dir) * i * 56, y + Math.sin(dir) * i * 56 + Math.sin(i * 0.9) * 30, gold).air = true;
+          if (fill) this.refill(x + Math.cos(dir) * 8 * 56 + 10, y + Math.sin(dir) * 8 * 56, big).air = true;
+          break;
+        default:                           // recarga cercada de poucas estrelas
+          this.refill(x, y, big).air = true;
+          for (let i = 0; i < 3; i++) this.star(x + Math.cos(i / 3 * TAU - 1.57) * 62, y + Math.sin(i / 3 * TAU - 1.57) * 62, gold).air = true;
+      }
+      return true;
+    }
+
+    /* Estrela no caminho do drone, em zigue-zague: arrastar o dedo ajuda a pegar. */
+    liftStar(x, y, i) { this.star(x + Math.sin(i * 0.62) * 150, y, i % 4 === 3).air = true; }
+
+    /* Estrelas douradas que saltam de um planeta e depois voam até o jogador. */
+    burst(x, y, nx, ny, n) {
+      const r = this.airRnd;
+      for (let i = 0; i < n; i++) {
+        const s = this.star(x, y, true), a = Math.atan2(ny, nx) + (i / Math.max(1, n - 1) - 0.5) * 2.2, v = r.range(420, 700);
+        s.v = 1; s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; s.free = true; s.air = true;
+      }
+    }
+    /* Chuva de estrelas douradas em volta do jogador (combos altos). */
+    shower(x, y, n) {
+      const r = this.airRnd;
+      for (let i = 0; i < n; i++) {
+        const s = this.star(x + r.range(-420, 420), y - r.range(420, 1100), true);
+        s.v = 1; s.vx = r.range(-60, 60); s.vy = r.range(520, 820); s.free = true; s.air = true;
+      }
+    }
+
+    /* ---------- planetas ---------- */
+    lightField(x, y) { this.clearField(); this.field = true; this.fillField(x, y, true); }
+    clearField() {
+      this.field = false; this.planets.length = 0; this.cells.clear(); this.cellAt = NaN;
+      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb) this.drop(i);
+    }
+    fillField(x, y, intro) {
+      const cx = Math.floor(x / CELL_W), row = Math.floor(-y / CELL_H), here = cx * 4096 + row;
+      if (here === this.cellAt) return;     // só trabalha quando o jogador muda de célula
+      this.cellAt = here;
+      this.trimField(cx, row);
+      for (let j = row - 3; j <= row + 3; j++) {
+        if (j * CELL_H < FIELD_LO) continue;
+        for (let i = cx - 2; i <= cx + 2; i++) {
+          const key = i * 4096 + j;
+          if (this.cells.has(key)) continue;
+          this.cells.set(key, true);
+          const r = rng(hash3(this.seed, i, j));
+          // fileiras desencontradas, como tijolos: quem passa por um vão acha o próximo planeta
+          const mx = (i + 0.5 + (j & 1 ? 0.5 : 0)) * CELL_W, my = -(j + 0.5) * CELL_H;
+          if (r() < 0.84) {
+            const roll = r(), type = roll < 0.30 ? 'lua' : roll < 0.58 ? 'marte' : roll < 0.82 ? 'saturno' : 'jupiter';
+            const P = CCR.PLANETS[type], rad = r.range(P.r[0], P.r[1]);
+            const px = mx + r.range(-1, 1) * (CELL_W / 2 - rad - 66), py = my + r.range(-1, 1) * Math.max(0, CELL_H / 2 - rad - 70);
+            if (intro && Math.hypot(px - x, py - y) < rad + 190) continue;   // não nasce em cima do jogador
+            const pl = {
+              type, x: px, y: py, r: rad, key, hits: 0, born: intro ? -Math.hypot(px - x, py - y) / 2600 : 0,
+              squash: 0, sv: 0, nx: 0, ny: -1, mood: 0, glow: 0, ph: r() * TAU, tilt: r.range(-0.5, 0.5)
+            };
+            this.planets.push(pl);
+            if (r() < 0.30) {               // anel de estrelas orbitando
+              const n = 5, orb = rad + 74;
+              for (let q = 0; q < n; q++) {
+                const s = this.star(px, py, true);
+                s.v = 1; s.orb = { x: px, y: py, r: orb, a: q / n * TAU, w: 0.55, key }; s.air = true;
+              }
+            }
+          } else if (r() < 0.75) this.refill(mx, my, r() < 0.5).air = true;
+        }
+      }
+    }
+    /* Esquece as células longe do jogador, com os planetas e os anéis de estrelas delas. */
+    trimField(cx, row) {
+      const P = this.planets, items = this.items;
+      for (const key of this.cells.keys()) {
+        const j = ((key % 4096) + 4096) % 4096, i = Math.round((key - j) / 4096);
+        if (Math.abs(i - cx) > 4 || Math.abs(j - row) > 5) this.cells.delete(key);
+      }
+      for (let i = P.length - 1; i >= 0; i--) if (!this.cells.has(P[i].key)) { P[i] = P[P.length - 1]; P.pop(); }
+      for (let i = items.length - 1; i >= 0; i--) if (items[i].orb && !this.cells.has(items[i].orb.key)) this.drop(i);
+    }
+
+    /* ---------- passo do mundo (uma vez por quadro) ---------- */
+    update(dt, run) {
+      const px = run.body.x, py = run.body.y, items = this.items;
+      this.extendRoad(px);
+      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
+        this.airWait -= dt;
+        if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.t += dt; it.life -= dt;
+        if (it.orb) { it.orb.a += it.orb.w * dt; it.x = it.orb.x + Math.cos(it.orb.a) * it.orb.r; it.y = it.orb.y + Math.sin(it.orb.a) * it.orb.r; }
+        else if (it.free) {
+          it.x += it.vx * dt; it.y += it.vy * dt; it.a += it.va * dt;
+          if (it.k === 'star') {
+            it.vx = damp(it.vx, 0, 1.6, dt); it.vy = damp(it.vy, 60, 1.6, dt);
+            if (it.t > 0.38) it.home = true;                    // depois do salto, procura o jogador
+          } else {                                              // cone ou barricada arremessados
+            it.vy += C.G * dt;
+            const g = this.terrain.base(it.x) - 8;
+            if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
+          }
+        }
+        const far = it.orb ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
+        if (it.life <= 0 || far) this.drop(i);
+      }
+      if (this.field) {
+        if (run.phase === 'SPACE_PINBALL') this.fillField(px, py, false);
+        else if (-py < FIELD_LO - 4300) this.clearField();
+        for (const p of this.planets) {
+          p.born += dt; p.mood = Math.max(0, p.mood - dt); p.glow = Math.max(0, p.glow - dt * 1.8);
+          p.sv += (-420 * p.squash - 13 * p.sv) * dt; p.squash += p.sv * dt;    // mola do amassado
+        }
+      }
+    }
+  }
+  World.FIELD_LO = FIELD_LO;
+
+  CCR.World = World;
+})(typeof globalThis !== 'undefined' ? globalThis : window);

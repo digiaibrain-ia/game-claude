@@ -1,0 +1,176 @@
+/* config.js — números do jogo e utilidades de matemática.
+   Tudo o que se ajusta para equilibrar o jogo mora aqui. Não toca na tela, então
+   também roda no Node (é assim que tests/simula.js joga milhares de corridas).
+
+   Unidades: pixels de mundo e segundos. 10 px = 1 m mostrado ao jogador.
+   Eixo y cresce para baixo; altitude é -y (o asfalto da baixada fica em y = 0). */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR = root.CCR || {};
+
+  /* ---------- matemática ---------- */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  /* Onde v está entre a e b, de 0 a 1. */
+  const inv = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const smooth = t => t * t * (3 - 2 * t);
+  const ease = (a, b, v) => smooth(inv(a, b, v));
+  /* Aproximação suave que dá o mesmo resultado em qualquer taxa de quadros. */
+  const damp = (cur, target, rate, dt) => target + (cur - target) * Math.exp(-rate * dt);
+  /* Traz um ângulo para o intervalo de -PI a PI. */
+  const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
+
+  /* Sorteio com semente (mulberry32): a mesma semente gera sempre o mesmo mundo. */
+  function rng(seed) {
+    let s = seed >>> 0;
+    const f = () => {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    f.range = (a, b) => a + (b - a) * f();
+    f.int = (a, b) => Math.floor(a + (b - a + 1) * f());
+    f.pick = arr => arr[Math.floor(f() * arr.length)];
+    f.chance = p => f() < p;
+    return f;
+  }
+  /* Mistura três inteiros numa semente: usado para sortear cada célula do espaço. */
+  function hash3(a, b, c) {
+    let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b ^ 0xC2B2AE35, 0x27D4EB2F) ^ Math.imul(c ^ 0x165667B1, 0x9E3779B1);
+    h ^= h >>> 15; h = Math.imul(h, 0x85EBCA77); h ^= h >>> 13;
+    return h >>> 0;
+  }
+
+  CCR.math = { TAU, clamp, lerp, inv, smooth, ease, damp, wrap, rng, hash3 };
+
+  /* ---------- mundo e física ---------- */
+  CCR.CFG = {
+    PX_M: 10,
+
+    /* ladeira e mega-rampa: x = 0 é a ponta da rampa, e a distância conta dali */
+    WALL_X: -4180, START_X: -3830, HILL_X: -3700, HILL_H: 1150,
+    RAMP_X: -620, RAMP_H: 260, RAMP_POW: 2.15,
+
+    /* gravidade: cheia perto do chão, reduzida no espaço */
+    G: 1100, G_SPACE: 0.46, G_FADE_LO: 6000, G_FADE_HI: 12500,
+
+    /* ar */
+    DRAG: 0.00020, FALL_MAX: 1500, FALL_MAX_SPACE: 900, SPEED_MAX: 3200,
+
+    /* altitudes (px) das faixas do céu */
+    SUNSET_LO: 2400, SUNSET_HI: 5000, STRATO: 8400, SPACE: 11600,
+    SPACE_ENTER: 11800, SPACE_LEAVE: 11200,
+
+    /* embalo na ladeira */
+    HILL_VMAX: 940, HILL_DRAG: 0.74, PUSH: 92, HOP: 440, MIN_HILL_V: 430, MIN_RAMP_V: 600,
+    METER_T: 1.15, METER_LO: 0.80, METER_HI: 0.955,
+
+    /* Turbo Buzina */
+    BOOST: 640, BOOST_CD: 0.15,
+
+    /* fim de corrida */
+    STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 260,
+
+    SUB: 1 / 240
+  };
+
+  /* ---------- veículos (atributos que a física usa de verdade) ----------
+     push    força de cada embalo          accel   velocidade máxima na ladeira
+     boost   força da Turbo Buzina         spin    rotação ganha no ar
+     stab    quanto se endireita sozinho   bounce  quique no chão
+     rampPop pulo extra em rampas          drag    resistência do ar
+     glide   sustentação ao cair           tramp   impulso na cama elástica
+     smash   destrói cone e barricada sem perder velocidade */
+  CCR.VEHICLES = [
+    {
+      id: 'skate', name: 'Skate', price: 0,
+      desc: 'Equilibrado. Gira rápido no ar e salta alto nas rampas.',
+      push: 1.00, accel: 1.00, boost: 1.00, spin: 1.45, stab: 1.0, bounce: 1.00, rampPop: 1.22,
+      drag: 1.00, glide: 0.00, tramp: 1.00, smash: false, roll: 1.0, wheel: 21,
+      stats: { arrancada: 5, giro: 9, quique: 7, planeio: 4, robustez: 3 }
+    },
+    {
+      id: 'patins', name: 'Patins inline', price: 150,
+      desc: 'Arranca forte e tem a buzina mais ágil. Quica menos no asfalto.',
+      push: 1.45, accel: 1.13, boost: 1.22, spin: 1.05, stab: 1.1, bounce: 0.66, rampPop: 1.04,
+      drag: 0.96, glide: 0.00, tramp: 1.00, smash: false, roll: 0.8, wheel: 17,
+      stats: { arrancada: 9, giro: 6, quique: 3, planeio: 5, robustez: 3 }
+    },
+    {
+      id: 'bmx', name: 'Bicicleta BMX', price: 400,
+      desc: 'Pesada: atravessa cones e barricadas e voa alto na cama elástica.',
+      push: 1.05, accel: 1.20, boost: 1.06, spin: 0.85, stab: 1.3, bounce: 0.96, rampPop: 1.08,
+      drag: 1.04, glide: 0.00, tramp: 1.38, smash: true, roll: 0.72, wheel: 25,
+      stats: { arrancada: 6, giro: 4, quique: 6, planeio: 4, robustez: 10 }
+    },
+    {
+      id: 'snowboard', name: 'Snowboard turbinado', price: 900,
+      desc: 'Corta o ar e plana longe. O melhor caminho para a estratosfera.',
+      push: 1.12, accel: 1.28, boost: 1.16, spin: 0.75, stab: 2.0, bounce: 0.98, rampPop: 1.06,
+      drag: 0.40, glide: 0.46, tramp: 1.05, smash: false, roll: 0.9, wheel: 30,
+      stats: { arrancada: 7, giro: 4, quique: 6, planeio: 10, robustez: 5 }
+    }
+  ];
+  CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
+
+  /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
+  CCR.MAX_LEVEL = 5;
+  CCR.UPGRADES = [
+    {
+      id: 'wheels', name: 'Rodinhas & Rolamentos', cost: [25, 60, 130, 240, 400],
+      value: l => 940 + 175 * l,
+      label: l => `Velocidade na rampa: ${Math.round((940 + 175 * l) / 10)}`
+    },
+    {
+      id: 'horns', name: 'Reserva de Buzinas', cost: [35, 80, 150, 270, 440],
+      value: l => 3 + l,
+      label: l => `Cargas no ar: ${3 + l}`
+    },
+    {
+      id: 'bounce', name: 'Amortecedores & Shape', cost: [25, 60, 120, 230, 380],
+      value: l => 0.42 + 0.074 * l,
+      label: l => `Quique: ${Math.round((0.42 + 0.074 * l) * 100)}%`
+    },
+    {
+      id: 'aero', name: 'Aerodinâmica', cost: [25, 60, 120, 230, 380],
+      value: l => 1 - 0.145 * l,
+      label: l => `Resistência do ar: ${Math.round((1 - 0.145 * l) * 100)}%`
+    },
+    {
+      id: 'drone', name: 'Sinalizador de Drone', cost: [40, 90, 170, 300, 480],
+      value: l => l,
+      label: l => `Drone a cada ${Math.round(CCR.droneEvery(l))} s, sobe ${Math.round(CCR.droneTop(l) / 10)} m`
+    }
+  ];
+  /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
+  CCR.droneEvery = l => 17 - 2.3 * l;
+  CCR.droneTop = l => 18600 + 700 * l;
+  /* Chamado de Drone: item de uso único comprado na oficina. */
+  CCR.DRONE_CALL = { price: 60, max: 3 };
+
+  /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
+  CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);
+
+  /* ---------- planetas ---------- */
+  CCR.PLANETS = {
+    lua:     { name: 'Lua',     r: [96, 122],  kick: 690, neon: '#bfe6ff' },
+    marte:   { name: 'Marte',   r: [112, 140], kick: 620, neon: '#ff7a3d' },
+    saturno: { name: 'Saturno', r: [108, 130], kick: 650, neon: '#ffd64a' },
+    jupiter: { name: 'Júpiter', r: [176, 212], kick: 780, neon: '#ff5fa2' }
+  };
+
+  /* ---------- cenários ao longo da pista (só visual) ---------- */
+  CCR.ZONES = [
+    { id: 'morro', from: 0 },
+    { id: 'orla', from: 6500 },
+    { id: 'parque', from: 15000 },
+    { id: 'serra', from: 26000 }
+  ];
+  CCR.zoneAt = x => {
+    let z = 0;
+    for (let i = 0; i < CCR.ZONES.length; i++) if (x >= CCR.ZONES[i].from) z = i;
+    return z;
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
