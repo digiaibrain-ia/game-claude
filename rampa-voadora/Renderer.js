@@ -60,7 +60,7 @@ class Renderer2D {
     ctx.textAlign = 'center';
     if (r.state === 'ready') {
       ctx.font = '16px sans-serif';
-      ctx.fillText('toque e segure pra carregar a rampa', w / 2, h * 0.5);
+      ctx.fillText('risque o dedo na tela pra lançar', w / 2, h * 0.5);
     }
     if (r.state === 'ended') {
       ctx.font = 'bold 20px sans-serif';

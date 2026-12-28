@@ -45,10 +45,16 @@ sintetizado só entra na Fase C (turbo).
 ## Marco B — lançamento, voo, quique e rolamento
 
 **Objetivo**
-Dar física de verdade ao personagem: carregar a rampa (toque rápido ou segurar e
-soltar), descer e saltar do penhasco, voar girando no ar, quicar no chão conforme
-velocidade/ângulo de impacto e rolar com atrito até parar — fechando uma rodada
-jogável do início ao fim (sem turbo, obstáculos ou loja ainda).
+Dar física de verdade ao personagem: lançar riscando o dedo na tela e soltando (a
+força vem da velocidade do arrasto, como em Doofus Drop/Learn to Fly — não de
+segurar parado), descer e saltar do penhasco, voar girando no ar, quicar no chão
+conforme velocidade/ângulo de impacto e rolar com atrito até parar — fechando uma
+rodada jogável do início ao fim (sem turbo, obstáculos ou loja ainda).
+
+> **Correção no meio do marco:** a primeira versão usava "segura e solta" (carga
+> proporcional ao tempo parado com o dedo na tela). O usuário apontou que o jogo de
+> referência usa arrasto (risca o dedo pra lançar), não espera parada — trocado
+> ainda dentro deste marco, sem mudar o resto da física (voo/quique/rolamento).
 
 **O que entra**
 - `Physics.js` (novo): máquina de estados da rodada (`game.run.state`): `ready` →
@@ -64,22 +70,27 @@ jogável do início ao fim (sem turbo, obstáculos ou loja ainda).
   atravessa voando, como esperado de um penhasco. Os morros começam quase planos
   logo depois do penhasco e só ganham altura total de verdade mais adiante
   (`fadeLen`), pra não existir uma subida íngreme bem na zona de pouso.
-- `Game.js`: `game.run` com o estado da rodada, `pressStart()`/`pressEnd()` chamados
-  pelo toque, `reset()` pra tentar de novo (terreno novo a cada tentativa, sempre
-  reproduzível a partir da semente). Câmera passa a seguir o personagem.
-- `Renderer.js`: barra de carga enquanto segura o toque, texto de distância (m), e
-  tela de fim de rodada com a distância e "toque pra tentar de novo".
-- `main.js`: toque inicia a carga / solta pra descer; toque depois do fim de rodada
-  reinicia.
+- `Game.js`: `game.run` com o estado da rodada, `pressStart()`/`swipeMove(dx,dy,dt)`/
+  `pressEnd()` chamados pelo toque, `reset()` pra tentar de novo (terreno novo a
+  cada tentativa, sempre reproduzível a partir da semente). Câmera segue o personagem.
+- `Renderer.js`: barra de carga (pico de velocidade do arrasto) enquanto risca o
+  dedo, texto de distância (m), e tela de fim de rodada com "toque pra tentar de novo".
+- `main.js`: `pointerdown` começa o risco, `pointermove` alimenta `swipeMove()` com
+  o deslocamento e o tempo entre amostras, `pointerup` solta e lança; toque depois
+  do fim de rodada reinicia.
 
 **Critérios de aceite**
-- 10 testes (`tests/b1.test.js`): carga sobe com o tempo segurado; toque rápido
-  (carga quase zero) ainda assim desce e salta do penhasco; gravidade e giro no ar
-  de verdade; a rodada **sempre** termina (testado com várias sementes e cargas,
-  sem nenhum caso de ficar girando/quicando pra sempre); mais carga alcança mais
-  distância em média; tocar depois do fim de rodada reinicia com terreno novo.
-- Checado contra o jogo real (Playwright, sementes 1–100 × 4 cargas = 400 rodadas):
-  100% terminam dentro de 60 s simulados, sem nenhuma física instável.
+- 11 testes (`tests/b1.test.js`): riscar rápido carrega mais que riscar devagar;
+  soltar sem arrastar ainda lança com a força mínima (nunca trava "sem gesto
+  nenhum"); o módulo do arrasto conta (não só a direção); gravidade e giro no ar de
+  verdade; a rodada **sempre** termina (testado com várias sementes/velocidades de
+  arrasto, sem nenhum caso de ficar girando/quicando pra sempre); arrasto mais
+  rápido alcança mais distância em média; tocar depois do fim de rodada reinicia
+  com terreno novo.
+- Checado contra o jogo real (Playwright, sementes 1–100 × 4 forças de arrasto =
+  400 rodadas): 100% terminam dentro de 60 s simulados, sem nenhuma física instável.
+- Testado com um arrasto de mouse de verdade (`pointerdown`→`pointermove`→
+  `pointerup`) de ponta a ponta: carrega, lança, voa e termina a rodada.
 - Visual conferido: barra de carga, arco de voo passando por cima do penhasco,
   giro no ar, pouso e rolamento, tela de fim de rodada sem sobrepor o desenho.
 

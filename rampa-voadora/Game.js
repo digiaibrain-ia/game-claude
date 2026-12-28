@@ -20,7 +20,7 @@ class Game {
 
     this.run = {
       state: 'ready',       // ready | charging | sliding | air | roll | ended
-      charge: 0, chargeStart: 0,
+      charge: 0, peakSwipeSpeed: 0,
       speed: 0, vx: 0, vy: 0, angVel: 0,
       maxDistanceM: 0,
     };
@@ -32,8 +32,9 @@ class Game {
     return Math.atan2(b.y - a.y, b.x - a.x);
   }
 
-  pressStart() { pressStart(this); }
-  pressEnd() { pressEnd(this); }
+  pressStart() { beginSwipe(this); }
+  swipeMove(dx, dy, dt) { applySwipe(this, dx, dy, dt); }
+  pressEnd() { endSwipe(this); }
 
   /* Reinicia a rodada. Sem semente explícita, usa a próxima (terreno novo a cada tentativa,
      mas sempre reproduzível a partir da semente original). */

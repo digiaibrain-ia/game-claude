@@ -3,10 +3,14 @@
    Funções puras que mexem no estado do jogo (game.run, game.character); nada de
    desenho aqui. Máquina de estados em game.run.state:
      ready -> charging -> sliding -> air -> roll -> ended
-   (de "air" pode voltar pra "air" algumas vezes: cada quique no chão.) */
+   (de "air" pode voltar pra "air" algumas vezes: cada quique no chão.)
+
+   O lançamento é por arrasto (risca o dedo na tela e solta — como em Doofus Drop/
+   Learn to Fly), não por segurar parado: a força vem da velocidade do arrasto
+   (px/s na tela), não do tempo que o dedo fica na tela. */
 
 const GRAVITY = 1800;          // px/s²
-const CHARGE_TIME = 0.9;       // s pra carga máxima (toque rápido ou segurar)
+const SWIPE_MAX_SPEED = 2500;  // px/s de arrasto na tela que já dá carga máxima
 const BASE_SPEED = 150;        // px/s ao soltar com carga ~0
 const BOOST_SPEED = 550;       // px/s extra na carga máxima
 const RAMP_FRICTION = 0.5;     // atrito ao descer a rampa antes do penhasco
@@ -27,16 +31,23 @@ function slopeAngle(terrain, x) {
   return Math.atan2(y2 - y1, eps * 2);
 }
 
-/* --- entradas do jogador --- */
-function pressStart(game) {
+/* --- entradas do jogador: começar o risco, amostrar o arrasto, soltar --- */
+function beginSwipe(game) {
   if (game.run.state !== 'ready') return;
   game.run.state = 'charging';
-  game.run.chargeStart = game.time;
+  game.run.peakSwipeSpeed = 0;
+  game.run.charge = 0;
 }
-function pressEnd(game) {
+/* Chamado a cada movimento do dedo (dx, dy em px na tela, dt em segundos desde a
+   última amostra): guarda o pico de velocidade do arrasto — é ele que vira força. */
+function applySwipe(game, dx, dy, dt) {
+  if (game.run.state !== 'charging' || dt <= 0) return;
+  const speed = Math.hypot(dx, dy) / dt;
+  game.run.peakSwipeSpeed = Math.max(game.run.peakSwipeSpeed, speed);
+  game.run.charge = Math.min(1, game.run.peakSwipeSpeed / SWIPE_MAX_SPEED);
+}
+function endSwipe(game) {
   if (game.run.state !== 'charging') return;
-  const held = Math.min(CHARGE_TIME, Math.max(0, game.time - game.run.chargeStart));
-  game.run.charge = held / CHARGE_TIME;
   game.run.speed = BASE_SPEED + BOOST_SPEED * game.run.charge;
   game.run.state = 'sliding';
 }
@@ -46,8 +57,7 @@ function stepPhysics(game, dt) {
   const r = game.run, ch = game.character, terr = game.terrain;
   switch (r.state) {
     case 'charging':
-      r.charge = Math.min(1, (game.time - r.chargeStart) / CHARGE_TIME);
-      return;
+      return; // a carga sobe por applySwipe(), não com o tempo parado
 
     case 'sliding': {
       const angle = slopeAngle(terr, ch.x);

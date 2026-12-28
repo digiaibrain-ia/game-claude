@@ -15,15 +15,24 @@ function fitScreen() {
 window.addEventListener('resize', fitScreen);
 fitScreen();
 
-/* Toque: carrega a rampa (toque rápido ou segura-e-solta) e, com a rodada encerrada,
-   toca na tela pra tentar de novo. */
+/* Toque: risca o dedo na tela pra lançar (a força vem da velocidade do arrasto,
+   não de segurar parado) e, com a rodada encerrada, um toque reinicia. */
+let drag = null;
 function onDown(e) {
-  if (game.run.state === 'ready') game.pressStart();
+  if (game.run.state === 'ready') { game.pressStart(); drag = { x: e.clientX, y: e.clientY, t: performance.now() }; }
   else if (game.run.state === 'ended') game.reset();
   e.preventDefault();
 }
-function onUp(e) { game.pressEnd(); e.preventDefault(); }
+function onMove(e) {
+  if (!drag) return;
+  const now = performance.now();
+  const dt = (now - drag.t) / 1000;
+  if (dt > 0) game.swipeMove(e.clientX - drag.x, e.clientY - drag.y, dt);
+  drag = { x: e.clientX, y: e.clientY, t: now };
+}
+function onUp(e) { game.pressEnd(); drag = null; e.preventDefault(); }
 canvas.addEventListener('pointerdown', onDown, { passive: false });
+window.addEventListener('pointermove', onMove, { passive: false });
 window.addEventListener('pointerup', onUp, { passive: false });
 
 let last = performance.now();
