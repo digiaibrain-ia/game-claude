@@ -1,0 +1,8 @@
+{
+  "name": "rampa-voadora",
+  "private": true,
+  "description": "Jogo HTML5 mobile: lançamento e física de voo (estilo Learn to Fly / Doofus Drop)",
+  "scripts": {
+    "test": "node tests/run.js"
+  }
+}
