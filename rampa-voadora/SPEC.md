@@ -87,8 +87,11 @@ rodada jogável do início ao fim (sem turbo, obstáculos ou loja ainda).
   arrasto, sem nenhum caso de ficar girando/quicando pra sempre); arrasto mais
   rápido alcança mais distância em média; tocar depois do fim de rodada reinicia
   com terreno novo.
-- Checado contra o jogo real (Playwright, sementes 1–100 × 4 forças de arrasto =
-  400 rodadas): 100% terminam dentro de 60 s simulados, sem nenhuma física instável.
+- Checado contra o jogo real (Playwright, sementes 1–100 × 4 velocidades de arrasto =
+  400 rodadas, já com o lançamento por arrasto): 100% terminam dentro de 60 s simulados.
+- Limite conhecido: a distância não cresce junto com a força. Nessa mesma varredura o
+  arrasto mais fraco (carga 0,04) andou em média 35 m, os médios 28 m e o máximo 44 m.
+  Não foi corrigido: a ideia seguiu no jogo novo, `clown-chaos-rider/`.
 - Testado com um arrasto de mouse de verdade (`pointerdown`→`pointermove`→
   `pointerup`) de ponta a ponta: carrega, lança, voa e termina a rodada.
 - Visual conferido: barra de carga, arco de voo passando por cima do penhasco,

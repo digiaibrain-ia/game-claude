@@ -43,7 +43,7 @@ test('[B1] soltar sem arrastar (toque parado) ainda lança com a força mínima'
   assert.ok(r.speed > 0, 'ainda assim sai da rampa com a velocidade base');
 }));
 
-test('[B1] arrasto pra trás (na tela) não soma carga, só o módulo do deslocamento pra frente conta', open(async ({ page }) => {
+test('[B1] arrasto pra trás também carrega: conta a velocidade do dedo, não a direção', open(async ({ page }) => {
   // arrasta rápido pra trás (dx negativo): ainda gera uma velocidade de arrasto (módulo),
   // então carrega, mas o lançamento em si sempre acelera a descida da rampa (pra frente).
   const r = await swipe(page, 5, -20, 0, 1 / 120);
