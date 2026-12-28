@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Rampa Voadora</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #faf6ec; }
+  canvas { display: block; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+'use strict';
+/* Terrain.js — gerador de terreno procedural determinístico.
+   Semente própria (mulberry32), nunca usa Math.random() global: cada chamada com a
+   mesma semente sempre devolve o mesmo caminho de pontos. */
+
+/* PRNG determinístico simples (mesmo algoritmo usado nos testes do outro jogo). */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* Gera o caminho do terreno: rampa reta de descida (penhasco) + morros procedurais.
+   Devolve uma lista de pontos {x,y} em ordem crescente de x (y cresce pra baixo). */
+function genTerrain(seed, opts) {
+  const o = opts || {};
+  const segLen = o.segLen || 16;        // distância horizontal entre pontos
+  const totalLen = o.totalLen || 6000;   // comprimento total gerado além do penhasco
+  const rampLen = o.rampLen || 180;      // comprimento horizontal da rampa inicial
+  const rampDrop = o.rampDrop || 90;     // queda vertical da rampa inicial
+  const gap = o.gap || 120;              // vão (penhasco) antes do terreno de pouso
+
+  const rng = mulberry32(seed >>> 0);
+  const pts = [];
+  pts.push({ x: 0, y: 0 });
+
+  const rampSteps = Math.max(1, Math.round(rampLen / segLen));
+  for (let i = 1; i <= rampSteps; i++) {
+    pts.push({ x: (rampLen * i) / rampSteps, y: (rampDrop * i) / rampSteps });
+  }
+  const cliff = pts[pts.length - 1];
+
+  const baseY = cliff.y + 140;           // nível médio do terreno de pouso
+  const freqs = [0.0025 + rng() * 0.002, 0.008 + rng() * 0.004, 0.02 + rng() * 0.01];
+  const amps = [70 + rng() * 40, 25 + rng() * 20, 8 + rng() * 6];
+  const phase = [rng() * Math.PI * 2, rng() * Math.PI * 2, rng() * Math.PI * 2];
+
+  let x = cliff.x + gap;
+  const endX = cliff.x + gap + totalLen;
+  while (x < endX) {
+    let y = baseY;
+    for (let k = 0; k < freqs.length; k++) y += Math.sin(x * freqs[k] + phase[k]) * amps[k];
+    pts.push({ x, y });
+    x += segLen;
+  }
+  return pts;
+}
+
+/* Altura interpolada do terreno num x qualquer (usada a partir da Fase B, pra colisão). */
+function heightAt(terrain, x) {
+  if (x <= terrain[0].x) return terrain[0].y;
+  const last = terrain[terrain.length - 1];
+  if (x >= last.x) return last.y;
+  let lo = 0, hi = terrain.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (terrain[mid].x <= x) lo = mid; else hi = mid;
+  }
+  const a = terrain[lo], b = terrain[hi];
+  const t = (x - a.x) / (b.x - a.x);
+  return a.y + (b.y - a.y) * t;
+}
+
+</script>
+<script>
+'use strict';
+/* Renderer.js — desenho 2D estilo "caderno quadriculado": fundo claro, grade fina,
+   traços pretos grossos e destaques em laranja/dourado. Sem imagens externas. */
+
+const PAPER = '#faf6ec';
+const GRID = 'rgba(40,40,60,0.08)';
+const INK = '#1a1a1a';
+const GOLD = '#e0a438';
+const GOLD_FILL = 'rgba(224,164,56,0.28)';
+const GRID_STEP = 40;
+
+class Renderer2D {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.dpr = 1;
+    this.w = 0; this.h = 0;
+  }
+
+  /* Redimensiona o canvas pro tamanho em CSS pixels dado, respeitando a densidade da tela. */
+  resize(cssW, cssH) {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.cv.width = Math.round(cssW * this.dpr);
+    this.cv.height = Math.round(cssH * this.dpr);
+    this.cv.style.width = cssW + 'px';
+    this.cv.style.height = cssH + 'px';
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.w = cssW; this.h = cssH;
+  }
+
+  render(game) {
+    const { ctx, w, h } = this;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, h);
+    this.drawGrid();
+
+    ctx.save();
+    ctx.translate(w * 0.32 - game.camera.x, h * 0.45 - game.camera.y);
+    this.drawTerrain(game.terrain);
+    this.drawCharacter(game.character);
+    ctx.restore();
+  }
+
+  drawGrid() {
+    const { ctx, w, h } = this;
+    ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += GRID_STEP) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0; y <= h; y += GRID_STEP) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+  }
+
+  drawTerrain(terrain) {
+    const { ctx } = this;
+    if (!terrain.length) return;
+    const last = terrain[terrain.length - 1];
+    ctx.beginPath();
+    ctx.moveTo(terrain[0].x, terrain[0].y);
+    for (let i = 1; i < terrain.length; i++) ctx.lineTo(terrain[i].x, terrain[i].y);
+    ctx.lineTo(last.x, last.y + 400);
+    ctx.lineTo(terrain[0].x, terrain[0].y + 400);
+    ctx.closePath();
+    ctx.fillStyle = GOLD_FILL; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(terrain[0].x, terrain[0].y);
+    for (let i = 1; i < terrain.length; i++) ctx.lineTo(terrain[i].x, terrain[i].y);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+
+  /* Boneco palito sentado no carrinho, parado no início da rampa (sem física ainda). */
+  drawCharacter(ch) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(ch.x, ch.y);
+    ctx.rotate(ch.angle);
+
+    // carrinho: dois eixos (rodas) + chassi
+    ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-16, 10); ctx.lineTo(16, 10); ctx.stroke();
+    ctx.fillStyle = GOLD;
+    ctx.beginPath(); ctx.arc(-12, 12, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(12, 12, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // boneco palito: cabeça, tronco, braço e perna dobrada (sentado)
+    ctx.beginPath(); ctx.arc(0, -26, 7, 0, Math.PI * 2); ctx.stroke(); // cabeça
+    ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(0, -2); ctx.stroke(); // tronco
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(10, -6); ctx.stroke(); // braço (segurando o carrinho)
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(-10, 2); ctx.lineTo(-14, 10); ctx.stroke(); // perna
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(10, 2); ctx.lineTo(14, 10); ctx.stroke();   // outra perna
+
+    ctx.restore();
+  }
+}
+
+</script>
+<script>
+'use strict';
+/* Game.js — estado do jogo. Nesta fase (A) só guarda terreno, câmera e o personagem
+   parado no começo da rampa; update(dt) ainda não tem física, só avança o relógio. */
+
+class Game {
+  constructor(opts) {
+    const o = opts || {};
+    this.seed = o.seed || 1;
+    this.terrain = genTerrain(this.seed);
+    this.camera = { x: 0, y: 0 };
+    this.time = 0;
+
+    const start = this.terrain[0];
+    this.character = { x: start.x, y: start.y, angle: this.rampAngle() };
+
+    // reservado pra Fase B (carga da rampa de lançamento): só registra início/duração do toque por enquanto
+    this.input = { pressing: false, pressStart: 0, pressDur: 0 };
+  }
+
+  /* Ângulo da rampa de lançamento, pelos dois primeiros pontos do terreno. */
+  rampAngle() {
+    const a = this.terrain[0], b = this.terrain[1];
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  }
+
+  update(dt) {
+    this.time += dt;
+  }
+}
+
+</script>
+<script>
+'use strict';
+/* main.js — ponto de entrada: cria o canvas responsivo, o jogo e o laço de desenho.
+   window.__pauseLoop pausa o avanço automático do tempo (usado pelos testes). */
+
+const canvas = document.getElementById('cv');
+const renderer = new Renderer2D(canvas);
+const game = new Game({ seed: window.__seed || 1 });
+
+window.__game = game;          // ganchos para testes automatizados (tests/)
+window.__renderer = renderer;
+
+function fitScreen() {
+  renderer.resize(window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', fitScreen);
+fitScreen();
+
+/* Toque: por enquanto só mede início/duração da pressão (a carga de lançamento
+   de verdade, usando essa duração, entra na Fase B). */
+function pressStart(e) { game.input.pressing = true; game.input.pressStart = game.time; e.preventDefault(); }
+function pressEnd(e) {
+  if (game.input.pressing) { game.input.pressDur = game.time - game.input.pressStart; game.input.pressing = false; }
+  e.preventDefault();
+}
+canvas.addEventListener('pointerdown', pressStart, { passive: false });
+window.addEventListener('pointerup', pressEnd, { passive: false });
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!window.__pauseLoop) game.update(dt);
+  renderer.render(game);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
