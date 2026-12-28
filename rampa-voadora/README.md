@@ -22,16 +22,20 @@ npm test resize     # filtra só os testes cujo nome contém "resize"
 ## Estrutura
 
 - `Terrain.js` — gerador de terreno procedural determinístico (`genTerrain(seed)`):
-  rampa de lançamento + penhasco + morros. `heightAt()` (colisão) é usado a partir da Fase B.
-- `Renderer.js` — desenho 2D: fundo de papel, grade, terreno e o boneco palito no carrinho.
-- `Game.js` — estado do jogo (terreno, câmera, personagem, relógio).
-- `main.js` — inicialização, redimensionamento responsivo, laço de jogo e captura de toque.
+  rampa de lançamento + penhasco (queda íngreme, não colidível) + morros, com uma
+  zona de pouso quase plana logo depois do penhasco. `heightAt()` pra colisão.
+- `Physics.js` — máquina de estados da rodada: carga → descida → voo → quique/rolamento → fim.
+- `Renderer.js` — desenho 2D: fundo de papel, grade, terreno, boneco palito no carrinho e HUD
+  (distância, barra de carga, tela de fim de rodada).
+- `Game.js` — estado do jogo (terreno, câmera que segue o personagem, `run` da rodada).
+- `main.js` — inicialização, redimensionamento responsivo, laço de jogo e captura de toque
+  (carregar a rampa / reiniciar após o fim de rodada).
 - `tests/` — suíte Playwright própria deste projeto (independente da do Templo Dourado).
 
 ## Progresso (ver `SPEC.md` para critérios de aceite de cada marco)
 
 - [x] **Fase A** — esqueleto: tela responsiva, terreno procedural, personagem parado na rampa.
-- [ ] Fase B — lançamento (carga de toque) + física de voo, quique e rolamento.
+- [x] **Fase B** — lançamento (carga de toque) + física de voo, quique e rolamento.
 - [ ] Fase C — turbo (cargas, partículas, som sintetizado) + galões de recarga.
 - [ ] Fase D — obstáculos (molas, espinhos/lama) e estrelas douradas.
 - [ ] Fase E — loja de upgrades entre rodadas (distância, recorde, melhorias).

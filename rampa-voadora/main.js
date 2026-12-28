@@ -15,15 +15,16 @@ function fitScreen() {
 window.addEventListener('resize', fitScreen);
 fitScreen();
 
-/* Toque: por enquanto só mede início/duração da pressão (a carga de lançamento
-   de verdade, usando essa duração, entra na Fase B). */
-function pressStart(e) { game.input.pressing = true; game.input.pressStart = game.time; e.preventDefault(); }
-function pressEnd(e) {
-  if (game.input.pressing) { game.input.pressDur = game.time - game.input.pressStart; game.input.pressing = false; }
+/* Toque: carrega a rampa (toque rápido ou segura-e-solta) e, com a rodada encerrada,
+   toca na tela pra tentar de novo. */
+function onDown(e) {
+  if (game.run.state === 'ready') game.pressStart();
+  else if (game.run.state === 'ended') game.reset();
   e.preventDefault();
 }
-canvas.addEventListener('pointerdown', pressStart, { passive: false });
-window.addEventListener('pointerup', pressEnd, { passive: false });
+function onUp(e) { game.pressEnd(); e.preventDefault(); }
+canvas.addEventListener('pointerdown', onDown, { passive: false });
+window.addEventListener('pointerup', onUp, { passive: false });
 
 let last = performance.now();
 function frame(now) {

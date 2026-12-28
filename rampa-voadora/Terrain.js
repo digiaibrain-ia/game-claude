@@ -14,15 +14,21 @@ function mulberry32(seed) {
   };
 }
 
-/* Gera o caminho do terreno: rampa reta de descida (penhasco) + morros procedurais.
-   Devolve uma lista de pontos {x,y} em ordem crescente de x (y cresce pra baixo). */
+const TERRAIN_SEG_LEN = 16;      // distância horizontal padrão entre pontos
+
+/* Gera o caminho do terreno: rampa reta de descida, uma queda íngreme (penhasco de
+   verdade, sem "buraco" na malha — senão a física trata a borda como chão sólido) e
+   depois morros procedurais. Devolve uma lista de pontos {x,y}, y crescendo pra baixo.
+   O x onde a rampa termina (início do penhasco) vem em `pts.cliffX` (propriedade extra
+   no array; não afeta JSON.stringify nem o uso normal como lista de pontos). */
 function genTerrain(seed, opts) {
   const o = opts || {};
-  const segLen = o.segLen || 16;        // distância horizontal entre pontos
-  const totalLen = o.totalLen || 6000;   // comprimento total gerado além do penhasco
-  const rampLen = o.rampLen || 180;      // comprimento horizontal da rampa inicial
-  const rampDrop = o.rampDrop || 90;     // queda vertical da rampa inicial
-  const gap = o.gap || 120;              // vão (penhasco) antes do terreno de pouso
+  const segLen = o.segLen || TERRAIN_SEG_LEN;
+  const totalLen = o.totalLen || 6000;     // comprimento gerado depois do penhasco
+  const rampLen = o.rampLen || 180;        // comprimento horizontal da rampa inicial
+  const rampDrop = o.rampDrop || 90;       // queda vertical da rampa inicial
+  const cliffFaceLen = o.cliffFaceLen || 60;   // largura horizontal da face do penhasco
+  const cliffDrop = o.cliffDrop || 300;        // altura da queda do penhasco
 
   const rng = mulberry32(seed >>> 0);
   const pts = [];
@@ -32,25 +38,35 @@ function genTerrain(seed, opts) {
   for (let i = 1; i <= rampSteps; i++) {
     pts.push({ x: (rampLen * i) / rampSteps, y: (rampDrop * i) / rampSteps });
   }
-  const cliff = pts[pts.length - 1];
+  const cliffX = pts[pts.length - 1].x;
 
-  const baseY = cliff.y + 140;           // nível médio do terreno de pouso
+  const faceSteps = Math.max(1, Math.round(cliffFaceLen / segLen));
+  for (let i = 1; i <= faceSteps; i++) {
+    pts.push({ x: cliffX + (cliffFaceLen * i) / faceSteps, y: rampDrop + (cliffDrop * i) / faceSteps });
+  }
+
+  const baseY = rampDrop + cliffDrop;       // nível médio do terreno de pouso
   const freqs = [0.0025 + rng() * 0.002, 0.008 + rng() * 0.004, 0.02 + rng() * 0.01];
   const amps = [70 + rng() * 40, 25 + rng() * 20, 8 + rng() * 6];
   const phase = [rng() * Math.PI * 2, rng() * Math.PI * 2, rng() * Math.PI * 2];
 
-  let x = cliff.x + gap;
-  const endX = cliff.x + gap + totalLen;
+  const landStart = cliffX + cliffFaceLen;
+  const fadeLen = o.fadeLen || 500;   // zona de pouso logo após o penhasco: começa quase plana
+  let x = landStart + segLen;
+  const endX = landStart + totalLen;
   while (x < endX) {
+    const fade = Math.min(1, (x - landStart) / fadeLen);
     let y = baseY;
-    for (let k = 0; k < freqs.length; k++) y += Math.sin(x * freqs[k] + phase[k]) * amps[k];
+    for (let k = 0; k < freqs.length; k++) y += Math.sin(x * freqs[k] + phase[k]) * amps[k] * fade;
     pts.push({ x, y });
     x += segLen;
   }
+  pts.cliffX = cliffX;
+  pts.landStart = landStart;   // x a partir de onde a face do penhasco vira chão de verdade (colidível)
   return pts;
 }
 
-/* Altura interpolada do terreno num x qualquer (usada a partir da Fase B, pra colisão). */
+/* Altura interpolada do terreno num x qualquer (colisão). Além do fim, mantém o último nível. */
 function heightAt(terrain, x) {
   if (x <= terrain[0].x) return terrain[0].y;
   const last = terrain[terrain.length - 1];

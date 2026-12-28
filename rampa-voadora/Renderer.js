@@ -39,6 +39,35 @@ class Renderer2D {
     this.drawTerrain(game.terrain);
     this.drawCharacter(game.character);
     ctx.restore();
+
+    this.drawHud(game);
+  }
+
+  drawHud(game) {
+    const { ctx, w, h } = this;
+    const r = game.run;
+    const distM = Math.round(r.maxDistanceM || 0);
+
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '16px sans-serif';
+    ctx.fillText('Distância: ' + distM + ' m', 14, 26);
+
+    if (r.state === 'charging') {
+      const bx = 14, by = 38, bw = 150, bh = 14;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = GOLD; ctx.fillRect(bx + 2, by + 2, (bw - 4) * r.charge, bh - 4);
+    }
+
+    ctx.textAlign = 'center';
+    if (r.state === 'ready') {
+      ctx.font = '16px sans-serif';
+      ctx.fillText('toque e segure pra carregar a rampa', w / 2, h * 0.5);
+    }
+    if (r.state === 'ended') {
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('Fim de rodada — ' + distM + ' m', w / 2, h * 0.2);
+      ctx.font = '16px sans-serif';
+      ctx.fillText('toque pra tentar de novo', w / 2, h * 0.2 + 26);
+    }
   }
 
   drawGrid() {

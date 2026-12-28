@@ -41,3 +41,48 @@ carrinho no topo da rampa de lançamento. Nenhuma mecânica de jogo ainda.
 **Fora do escopo:** qualquer física (carga de lançamento, voo, quique, rolamento,
 turbo, obstáculos, estrelas, loja) — entra nas fases seguintes (B a E). Áudio
 sintetizado só entra na Fase C (turbo).
+
+## Marco B — lançamento, voo, quique e rolamento
+
+**Objetivo**
+Dar física de verdade ao personagem: carregar a rampa (toque rápido ou segurar e
+soltar), descer e saltar do penhasco, voar girando no ar, quicar no chão conforme
+velocidade/ângulo de impacto e rolar com atrito até parar — fechando uma rodada
+jogável do início ao fim (sem turbo, obstáculos ou loja ainda).
+
+**O que entra**
+- `Physics.js` (novo): máquina de estados da rodada (`game.run.state`): `ready` →
+  `charging` (carga 0–1 proporcional ao tempo segurado, até 0,9 s) → `sliding`
+  (desce a rampa com a velocidade ganha) → `air` (voo balístico: gravidade, arrasto
+  do ar, giro) → `roll` (rolamento com atrito, respeitando a inclinação do morro) →
+  `ended` (velocidade baixa em chão quase plano). De `air` pode voltar pra `air`
+  várias vezes (cada quique).
+- `Terrain.js`: o penhasco agora é uma queda íngreme de verdade (não um "buraco" na
+  malha de pontos — isso fazia a física tratar a beirada como chão sólido). A faixa
+  entre o fim da rampa e o início do terreno de pouso (`cliffX`..`landStart`,
+  propriedades no array devolvido por `genTerrain`) não colide — o personagem
+  atravessa voando, como esperado de um penhasco. Os morros começam quase planos
+  logo depois do penhasco e só ganham altura total de verdade mais adiante
+  (`fadeLen`), pra não existir uma subida íngreme bem na zona de pouso.
+- `Game.js`: `game.run` com o estado da rodada, `pressStart()`/`pressEnd()` chamados
+  pelo toque, `reset()` pra tentar de novo (terreno novo a cada tentativa, sempre
+  reproduzível a partir da semente). Câmera passa a seguir o personagem.
+- `Renderer.js`: barra de carga enquanto segura o toque, texto de distância (m), e
+  tela de fim de rodada com a distância e "toque pra tentar de novo".
+- `main.js`: toque inicia a carga / solta pra descer; toque depois do fim de rodada
+  reinicia.
+
+**Critérios de aceite**
+- 10 testes (`tests/b1.test.js`): carga sobe com o tempo segurado; toque rápido
+  (carga quase zero) ainda assim desce e salta do penhasco; gravidade e giro no ar
+  de verdade; a rodada **sempre** termina (testado com várias sementes e cargas,
+  sem nenhum caso de ficar girando/quicando pra sempre); mais carga alcança mais
+  distância em média; tocar depois do fim de rodada reinicia com terreno novo.
+- Checado contra o jogo real (Playwright, sementes 1–100 × 4 cargas = 400 rodadas):
+  100% terminam dentro de 60 s simulados, sem nenhuma física instável.
+- Visual conferido: barra de carga, arco de voo passando por cima do penhasco,
+  giro no ar, pouso e rolamento, tela de fim de rodada sem sobrepor o desenho.
+
+**Fora do escopo:** turbo (Fase C); obstáculos — molas, espinhos/lama — e estrelas
+(Fase D); loja de upgrades e recorde salvo (Fase E); efeito sonoro de nenhum tipo
+ainda (entra junto do turbo, na Fase C).
