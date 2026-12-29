@@ -104,3 +104,17 @@ test('monociclo: quica e salta mais que o skate, e é o quarto da garagem em pre
   const v = CCR.vehicle('monociclo'), s = CCR.vehicle('skate'); assert(v.price === 250 && v.bounce > s.bounce * 1.15 && v.rampPop > s.rampPop && !v.smash);
   let ended = 0; for (let k = 1; k <= 30; k++) { const r = play({ seed: k * 19, vehicle: 'monociclo' }, 0.6); if (r.run.over) ended++; assert.strictEqual(r.run.sank, 0); } assert.strictEqual(ended, 30);
 });
+
+test('roda-gigante: a cabine leva até o topo e arremessa para cima e para a frente', () => {
+  const f = fly({ alt: 0 }), { run, b, w } = f; b.place(6000, w.terrain.base(6000) - FOOT); b.vx = 600; b.touchT = 0; const it = CCR.circus.add.ferris(w, 6400), hub = CCR.circus.hub(it);
+  f.until(() => run.held, 900); assert(run.held && run.held.k === 'ferris', 'não embarcou'); let top = 1e9; f.until(() => { if (run.held) top = Math.min(top, b.y); return !run.held; }, 900);
+  assert(f.has('ferris-out')); assert(top < hub.y - CCR.CIRCUS.ferris.r + 40, 'não chegou ao topo'); assert(b.vy < -900 && b.vx >= CCR.CIRCUS.ferris.min - 5, `saída ${b.vx} ${b.vy} wear ${run.wear}`); assert.strictEqual(it.v, 0, 'uma volta por roda');
+});
+test('globo da morte: embalado, dá duas voltas por dentro e sai na diagonal; devagar, passa direto', () => {
+  const go = vx => { const f = fly({ alt: 0 }), { run, b, w } = f; b.place(6000, w.terrain.base(6000) - FOOT); b.vx = vx; b.touchT = 0; const it = CCR.circus.add.globe(w, 6200); return Object.assign(f, { it }); };
+  const slow = go(300); for (let i = 0; i < 200; i++) slow.run.step(DT); assert(!slow.has('globe-in'), 'entrou devagar');
+  const f = go(800), { run, b, it } = f, c = CCR.circus.orb(it); f.until(() => run.held, 900); assert(f.has('globe-in')); let turned = 0, last = null;
+  f.until(() => { if (run.held) { const a = Math.atan2(b.y - c.y, b.x - c.x); if (last !== null && run.held.t > 0.12) turned += CCR.math.wrap(a - last); last = a; assert(Math.hypot(b.x - c.x, b.y - c.y) < CCR.CIRCUS.globe.r || run.held.t < 0.12, 'saiu da grade'); } return !run.held; }, 900);
+  assert(f.has('globe-out')); assert(Math.abs(turned) > Math.PI * 3.4, 'voltas ' + turned / 6.28); assert(b.vx > 700 && b.vy < -700 && Math.abs(b.vx + b.vy) < 80, `saída ${b.vx} ${b.vy}`);
+});
+test('pista: o mundo também monta roda-gigante e globo da morte', () => { const seen = new Set(); for (let s = 1; s < 6; s++) { const w = new CCR.World(); w.reset(s, false); for (let x = 0; x < 60000; x += 2000) { w.extendRoad(x); for (const i of w.items) seen.add(i.k); } } assert(seen.has('ferris') && seen.has('globe')); });

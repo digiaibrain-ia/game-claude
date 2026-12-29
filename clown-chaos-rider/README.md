@@ -74,6 +74,11 @@ abertas direto do aparelho (`file://`). Cada um se registra num objeto único, `
 
 6º veículo da Garagem (600 estrelas). Depois de um voo, cada toque no asfalto vira um salto, enquanto houver embalo.
 
+## Parque na pista
+
+Roda-gigante (encoste numa cabine e seja arremessado do topo), globo da morte (entre embalado: duas voltas e saída na
+diagonal) e, na Galáxia, o emblema de gravidade zero com a altitude cósmica.
+
 ## Socorro e Galáxia
 
 - **Socorro:** quando a corrida ia acabar (depois de 8 s de jogo), o botão "SOCORRO!" fica 3 s na tela. Um toque chama o drone, que devolve o palhaço ao ar com 3 buzinas. Uma vez por corrida.

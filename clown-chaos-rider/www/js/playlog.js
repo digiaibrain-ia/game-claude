@@ -9,7 +9,7 @@
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);

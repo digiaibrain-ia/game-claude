@@ -93,7 +93,7 @@ test('toque: nada rola, dá zoom ou seleciona texto; só as listas rolam', async
   const g = await open({ save: RICH, w: 360, h: 600 }); await g.page.evaluate(() => { window.__sem = 0; addEventListener('touchmove', e => { if (!e.defaultPrevented) window.__sem++; }); __ccr.play(); });
   await g.swipe(180, 500, 180, 120, 10); await g.touch('touchStart', [[100, 300, 1], [220, 300, 2]]); await g.touch('touchMove', [[60, 300, 1], [300, 300, 2]]); await g.touch('touchEnd', []);
   const s = await g.page.evaluate(() => ({ y: scrollY, x: scrollX, k: visualViewport.scale, sem: window.__sem, sel: String(getSelection()), w: document.documentElement.scrollWidth <= innerWidth, h: document.documentElement.scrollHeight <= innerHeight, vp: document.querySelector('meta[name=viewport]').content })); assert.deepStrictEqual([s.x, s.y, s.k, s.sem, s.sel, s.w, s.h], [0, 0, 1, 0, '', true, true]); assert(/user-scalable=no/.test(s.vp));
-  await g.page.evaluate(() => { __ccr.quit(); __ccr.go('SHOP'); }); const l = await g.page.locator('#o-lista').boundingBox(), can = await g.page.evaluate(() => { const e = document.getElementById('o-lista'); return e.scrollHeight - e.clientHeight; });
+  await g.page.evaluate(() => { __ccr.quit(); __ccr.go('SHOP'); }); await g.page.waitForTimeout(500); const l = await g.page.locator('#o-lista').boundingBox(), can = await g.page.evaluate(() => { const e = document.getElementById('o-lista'); return e.scrollHeight - e.clientHeight; });
   if (can > 20) { await g.swipe(180, l.y + l.height - 20, 180, l.y + 20, 12); await g.page.waitForTimeout(150); assert(await g.page.evaluate(() => document.getElementById('o-lista').scrollTop) > 5, 'a lista da oficina não rolou'); assert.strictEqual(await g.page.evaluate(() => scrollY), 0); }
 });
 

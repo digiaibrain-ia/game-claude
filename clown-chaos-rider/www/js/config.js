@@ -216,6 +216,10 @@
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
     /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
     hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
+    /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
+    ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
+    /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
+    globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 

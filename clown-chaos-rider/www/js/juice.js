@@ -55,6 +55,10 @@
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      'ferris-in'() { sound.link(0.4); g.buzz(20); parts.shout('RODA-GIGANTE!', 30, YELLOW, 1); },
+      'ferris-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.06); parts.shout('LÁ VAI!', 38, PINK, 1); parts.confetti(x, y, 30, -PI / 2, 1.2, 700); },
+      'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },
+      'globe-out'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); parts.sparks(x, y, 26, -PI / 4, 1.4, 900); parts.ring(x, y, 40, 220, 0.4, 16, YELLOW); },
       cow(x, y, n) { sound.moo(); sound.crash(); g.freeze(45); g.shake(0.4); g.buzz([20, 30, 20]); parts.shout(n > 1 ? `MUUU! x${n}` : 'MUUU!', 40, CREAM, 1); parts.sparks(x, y, 10, -PI / 2, 2, 560); parts.dust(x, y + 30, 8, 'rgba(255,241,208,.9)'); },
       popcorn(x, y, n) { sound.crash(); sound.refill(); g.freeze(35); g.shake(0.35); g.buzz(18); parts.confetti(x, y - 20, 34, -PI / 2, 1.4, 700); parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 32, YELLOW, 0.9); },
       fence(x, y, n) { sound.crash(); g.freeze(25); g.shake(0.3); g.buzz(14); parts.sparks(x, y, 12, -PI / 2, 1.8, 620); parts.dust(x, y + 30, 10, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
@@ -166,6 +170,7 @@
           seen('gas', 2);
           if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
         }
+        if (g.run.held && g.run.held.k === 'globe' && Math.random() < dt * 90) { const p = feet(); parts.sparks(p[0], p[1], 2, Math.random() * PI * 2, 0.8, 520); }
         const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
         if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }

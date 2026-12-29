@@ -10,7 +10,10 @@
   const { FOOT } = CCR.physics;
   const K = CCR.CIRCUS, C = CCR.CFG;
   const REACH = K.trapeze.rope + K.trapeze.arms;             // do balão ao centro do corpo pendurado
-  const KINDS = { cannon: 1, trapeze: 1, ring: 1, tent: 1 };
+  const KINDS = { cannon: 1, trapeze: 1, ring: 1, tent: 1, ferris: 1, globe: 1 };
+  /* Centro da roda-gigante e do globo, que ficam apoiados na pista (it.y é o chão). */
+  const hub = it => ({ x: it.x, y: it.y - K.ferris.r - K.ferris.lift });
+  const orb = it => ({ x: it.x, y: it.y - K.globe.r - 4 });
 
   /* ---------- geometria ---------- */
   /* Eixo do canhão. Na pista, a carreta levanta o cano do chão; no céu, ele pende dos balões. */
@@ -24,7 +27,9 @@
     trapeze(w, x, y) { const it = w.add('trapeze', x, y); it.air = true; it.a = K.trapeze.start; return it; },
     ring(w, x, y, dir) { const it = w.add('ring', x, y); it.air = true; it.a = dir || 0; return it; },
     roadCannon(w, x) { return w.onRoad('cannon', x, 58, 100); },
-    tent(w, x) { return w.onRoad('tent', x, K.tent.w, K.tent.h); }
+    tent(w, x) { return w.onRoad('tent', x, K.tent.w, K.tent.h); },
+    ferris(w, x) { const it = w.onRoad('ferris', x, K.ferris.r, K.ferris.r * 2 + K.ferris.lift); it.a = Math.PI / 2; return it; },
+    globe(w, x) { return w.onRoad('globe', x, K.globe.r, K.globe.r * 2); }
   };
 
   /* Um brinquedo no céu, perto de onde o piloto vai passar, com estrelas mostrando a saída. */
@@ -72,7 +77,22 @@
         b.vy = -kick; b.vx = run.phase === 'LAUNCH' ? Math.max(b.vx + 90, 840) : Math.max(b.vx * 1.02 + 80, 420);
         b.w = -3 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0; it.t = 0; it.va = 1;
         run.emit('tent', it.x, it.y, kick);
+        break;
       }
+      case 'ferris': {                       // encostou numa cabine: vai junto
+        if (!it.v || run.wear > 0.9) break;
+        const c = hub(it);
+        for (let i = 0; i < 8; i++) {
+          const th = it.a + i * Math.PI / 4;
+          if (Math.hypot(c.x + Math.cos(th) * K.ferris.r - b.x, c.y + Math.sin(th) * K.ferris.r - b.y) > K.ferris.grab) continue;
+          grab(run, it, { x0: b.x, y0: b.y, vx: b.vx, th, th0: th });
+          break;
+        }
+        break;
+      }
+      case 'globe':                           // só entra quem chega embalado, por baixo
+        if (it.v && run.wear <= 0.9 && b.vx > K.globe.enter && dx > -30 && dx < K.globe.r && b.y + FOOT > it.y - 100) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+        break;
     }
   }
   function grab(run, it, h) {
@@ -100,6 +120,27 @@
       if (H.t >= Y.time) {
         leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
         run.emit('hydrant-out', it.x, b.y);
+      }
+      return;
+    }
+    if (H.k === 'ferris') {                                    // gira na cabine até passar pelo topo
+      const F = K.ferris, c = hub(it), top = Math.PI * 1.5, q = smooth(Math.min(1, H.t / 0.14));
+      const turn = ((top - H.th0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), need = turn < 0.5 ? turn + Math.PI * 2 : turn;
+      H.th = H.th0 + Math.min(need, F.om * H.t); it.a = H.th;
+      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q);
+      b.vx = -Math.sin(H.th) * F.om * F.r; b.vy = Math.cos(H.th) * F.om * F.r; b.a = damp(wrap(b.a), 0, 12, h);
+      if (F.om * H.t >= need) { leave(run, Math.max(F.min, H.vx * F.keep), -F.up * (1 - 0.3 * run.wear)); run.emit('ferris-out', it.x, b.y); }
+      return;
+    }
+    if (H.k === 'globe') {                                     // voltas por dentro da grade, saindo na diagonal
+      const G = K.globe, c = orb(it), r = G.r - FOOT - 4, all = Math.PI * 2 * G.laps + Math.PI / 4, done = Math.min(all, G.om * H.t);
+      const th = Math.PI / 2 - done, q = smooth(Math.min(1, H.t / 0.1));
+      b.x = lerp(H.x0, c.x + Math.cos(th) * r, q); b.y = lerp(H.y0, c.y + Math.sin(th) * r, q);
+      b.vx = Math.sin(th) * G.om * r; b.vy = -Math.cos(th) * G.om * r; b.a = th - Math.PI / 2;
+      if (done >= all) {
+        const v = clamp(H.vx * 1.1 + 300, G.out[0], G.out[1]) * (1 - 0.3 * run.wear);
+        b.x = c.x + G.r * 0.8; b.y = c.y - G.r * 0.6; b.a = -0.5;
+        leave(run, v * Math.SQRT1_2, -v * Math.SQRT1_2); run.emit('globe-out', it.x, c.y);
       }
       return;
     }
@@ -138,10 +179,11 @@
   /* Balanço da barra: à espera, só respira; depois de usada, vira um pêndulo vazio que amansa. */
   function update(it, dt) {
     if (it.k === 'hydrant') { it.va = damp(it.va, 58, 6, dt); return; }        // sem ninguém em cima, só um esguicho
+    if (it.k === 'ferris') { it.a += K.ferris.om * dt; return; }
     if (it.k !== 'trapeze') return;
     if (it.v) it.a = K.trapeze.start + Math.sin(it.t * 1.7 + it.ph) * 0.06;
     else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
   }
 
-  CCR.circus = { KINDS, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
+  CCR.circus = { KINDS, hub, orb, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

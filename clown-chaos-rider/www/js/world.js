@@ -158,7 +158,7 @@
         ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
         ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
-        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1]
+        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1], ['roda', 0.45], ['globo', 0.55]
       ];
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
@@ -176,6 +176,8 @@
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
         case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
+        case 'roda': circus.add.ferris(this, x + 420); this.starArc(x + 560, T.base(x + 560) - 620, 520, -1000, 7, 0.11); return 900;
+        case 'globo': circus.add.globe(this, x + 260); this.starArc(x + 400, T.base(x + 400) - 280, 1000, -900, 8, 0.1); return 620;
         case 'feira': {                    // um trecho cheio de coisas para atropelar
           const what = r.int(0, 3);
           if (what === 0) { this.cow(x + 120); this.cow(x + 300); } else if (what === 1) { this.popcorn(x + 140); this.crates(x + 330); } else if (what === 2) { this.fence(x + 100); this.fence(x + 196); this.cow(x + 380); } else { this.crates(x + 120); this.crates(x + 200); this.popcorn(x + 370); }
@@ -376,7 +378,7 @@
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        if ((it.k === 'trapeze' || it.k === 'hydrant') && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if ((it.k === 'trapeze' || it.k === 'hydrant' || it.k === 'ferris') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
         const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);

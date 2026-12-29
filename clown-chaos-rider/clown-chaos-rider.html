@@ -815,6 +815,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
     /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
     hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
+    /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
+    ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
+    /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
+    globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 
@@ -1347,7 +1351,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const { FOOT } = CCR.physics;
   const K = CCR.CIRCUS, C = CCR.CFG;
   const REACH = K.trapeze.rope + K.trapeze.arms;             // do balão ao centro do corpo pendurado
-  const KINDS = { cannon: 1, trapeze: 1, ring: 1, tent: 1 };
+  const KINDS = { cannon: 1, trapeze: 1, ring: 1, tent: 1, ferris: 1, globe: 1 };
+  /* Centro da roda-gigante e do globo, que ficam apoiados na pista (it.y é o chão). */
+  const hub = it => ({ x: it.x, y: it.y - K.ferris.r - K.ferris.lift });
+  const orb = it => ({ x: it.x, y: it.y - K.globe.r - 4 });
 
   /* ---------- geometria ---------- */
   /* Eixo do canhão. Na pista, a carreta levanta o cano do chão; no céu, ele pende dos balões. */
@@ -1361,7 +1368,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     trapeze(w, x, y) { const it = w.add('trapeze', x, y); it.air = true; it.a = K.trapeze.start; return it; },
     ring(w, x, y, dir) { const it = w.add('ring', x, y); it.air = true; it.a = dir || 0; return it; },
     roadCannon(w, x) { return w.onRoad('cannon', x, 58, 100); },
-    tent(w, x) { return w.onRoad('tent', x, K.tent.w, K.tent.h); }
+    tent(w, x) { return w.onRoad('tent', x, K.tent.w, K.tent.h); },
+    ferris(w, x) { const it = w.onRoad('ferris', x, K.ferris.r, K.ferris.r * 2 + K.ferris.lift); it.a = Math.PI / 2; return it; },
+    globe(w, x) { return w.onRoad('globe', x, K.globe.r, K.globe.r * 2); }
   };
 
   /* Um brinquedo no céu, perto de onde o piloto vai passar, com estrelas mostrando a saída. */
@@ -1409,7 +1418,22 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         b.vy = -kick; b.vx = run.phase === 'LAUNCH' ? Math.max(b.vx + 90, 840) : Math.max(b.vx * 1.02 + 80, 420);
         b.w = -3 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0; it.t = 0; it.va = 1;
         run.emit('tent', it.x, it.y, kick);
+        break;
       }
+      case 'ferris': {                       // encostou numa cabine: vai junto
+        if (!it.v || run.wear > 0.9) break;
+        const c = hub(it);
+        for (let i = 0; i < 8; i++) {
+          const th = it.a + i * Math.PI / 4;
+          if (Math.hypot(c.x + Math.cos(th) * K.ferris.r - b.x, c.y + Math.sin(th) * K.ferris.r - b.y) > K.ferris.grab) continue;
+          grab(run, it, { x0: b.x, y0: b.y, vx: b.vx, th, th0: th });
+          break;
+        }
+        break;
+      }
+      case 'globe':                           // só entra quem chega embalado, por baixo
+        if (it.v && run.wear <= 0.9 && b.vx > K.globe.enter && dx > -30 && dx < K.globe.r && b.y + FOOT > it.y - 100) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+        break;
     }
   }
   function grab(run, it, h) {
@@ -1437,6 +1461,27 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (H.t >= Y.time) {
         leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
         run.emit('hydrant-out', it.x, b.y);
+      }
+      return;
+    }
+    if (H.k === 'ferris') {                                    // gira na cabine até passar pelo topo
+      const F = K.ferris, c = hub(it), top = Math.PI * 1.5, q = smooth(Math.min(1, H.t / 0.14));
+      const turn = ((top - H.th0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), need = turn < 0.5 ? turn + Math.PI * 2 : turn;
+      H.th = H.th0 + Math.min(need, F.om * H.t); it.a = H.th;
+      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q);
+      b.vx = -Math.sin(H.th) * F.om * F.r; b.vy = Math.cos(H.th) * F.om * F.r; b.a = damp(wrap(b.a), 0, 12, h);
+      if (F.om * H.t >= need) { leave(run, Math.max(F.min, H.vx * F.keep), -F.up * (1 - 0.3 * run.wear)); run.emit('ferris-out', it.x, b.y); }
+      return;
+    }
+    if (H.k === 'globe') {                                     // voltas por dentro da grade, saindo na diagonal
+      const G = K.globe, c = orb(it), r = G.r - FOOT - 4, all = Math.PI * 2 * G.laps + Math.PI / 4, done = Math.min(all, G.om * H.t);
+      const th = Math.PI / 2 - done, q = smooth(Math.min(1, H.t / 0.1));
+      b.x = lerp(H.x0, c.x + Math.cos(th) * r, q); b.y = lerp(H.y0, c.y + Math.sin(th) * r, q);
+      b.vx = Math.sin(th) * G.om * r; b.vy = -Math.cos(th) * G.om * r; b.a = th - Math.PI / 2;
+      if (done >= all) {
+        const v = clamp(H.vx * 1.1 + 300, G.out[0], G.out[1]) * (1 - 0.3 * run.wear);
+        b.x = c.x + G.r * 0.8; b.y = c.y - G.r * 0.6; b.a = -0.5;
+        leave(run, v * Math.SQRT1_2, -v * Math.SQRT1_2); run.emit('globe-out', it.x, c.y);
       }
       return;
     }
@@ -1475,12 +1520,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* Balanço da barra: à espera, só respira; depois de usada, vira um pêndulo vazio que amansa. */
   function update(it, dt) {
     if (it.k === 'hydrant') { it.va = damp(it.va, 58, 6, dt); return; }        // sem ninguém em cima, só um esguicho
+    if (it.k === 'ferris') { it.a += K.ferris.om * dt; return; }
     if (it.k !== 'trapeze') return;
     if (it.v) it.a = K.trapeze.start + Math.sin(it.t * 1.7 + it.ph) * 0.06;
     else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
   }
 
-  CCR.circus = { KINDS, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
+  CCR.circus = { KINDS, hub, orb, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -1644,7 +1690,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
         ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
-        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1]
+        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1], ['roda', 0.45], ['globo', 0.55]
       ];
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
@@ -1662,6 +1708,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
         case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
+        case 'roda': circus.add.ferris(this, x + 420); this.starArc(x + 560, T.base(x + 560) - 620, 520, -1000, 7, 0.11); return 900;
+        case 'globo': circus.add.globe(this, x + 260); this.starArc(x + 400, T.base(x + 400) - 280, 1000, -900, 8, 0.1); return 620;
         case 'feira': {                    // um trecho cheio de coisas para atropelar
           const what = r.int(0, 3);
           if (what === 0) { this.cow(x + 120); this.cow(x + 300); } else if (what === 1) { this.popcorn(x + 140); this.crates(x + 330); } else if (what === 2) { this.fence(x + 100); this.fence(x + 196); this.cow(x + 380); } else { this.crates(x + 120); this.crates(x + 200); this.popcorn(x + 370); }
@@ -1862,7 +1910,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        if ((it.k === 'trapeze' || it.k === 'hydrant') && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if ((it.k === 'trapeze' || it.k === 'hydrant' || it.k === 'ferris') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
         const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
@@ -4419,8 +4467,42 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
 
   /* held: dados do piloto que está dentro (só do canhão ou trapézio em uso). */
+  /* Cabine da roda-gigante, com o centro dela no ponto (0, 0). */
+  function cabin(c, col, front) {
+    if (!front) { line(c, 0, -26, -24, -4, 4, INK); line(c, 0, -26, 24, -4, 4, INK); c.beginPath(); c.arc(0, -16, 30, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 3); }
+    rrect(c, -28, 4, 56, 30, 10); c.fillStyle = col; c.fill(); outline(c, 3.4); line(c, -20, 13, 20, 13, 4, CREAM); dot(c, 0, -26, 5, INK);
+  }
+  const CABINS = [RED, YELLOW, TEAL, PURPLE];
+  /* Roda-gigante, desenhada a partir do chão (0, 0). */
+  function ferris(c, it, t, held) {
+    const F = K.ferris, cy = -F.r - F.lift;
+    if (held) { const th = held.th; c.translate(Math.cos(th) * F.r, cy + Math.sin(th) * F.r); cabin(c, CABINS[0], true); return; }
+    for (const s of [-1, 1]) { line(c, 0, cy, s * 120, 2, 18, INK); line(c, 0, cy, s * 120, 0, 9, '#c9b8dc'); }
+    for (let i = 0; i < 8; i++) { const a = it.a + i * TAU / 8; line(c, 0, cy, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 6, INK); line(c, 0, cy, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 2.4, '#fff1d0'); }
+    c.beginPath(); c.arc(0, cy, F.r, 0, TAU); c.lineWidth = 14; c.strokeStyle = INK; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#ff4f9a'; c.stroke();
+    for (let i = 0; i < 24; i++) { const a = it.a + i * TAU / 24; dot(c, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 3.6, (i + Math.floor(t * 4)) % 2 ? YELLOW : CREAM); }
+    dot(c, 0, cy, 24, INK); dot(c, 0, cy, 18, YELLOW); dot(c, 0, cy, 6, INK);
+    for (let i = 0; i < 8; i++) { const a = it.a + i * TAU / 8; c.save(); c.translate(Math.cos(a) * F.r, cy + Math.sin(a) * F.r); if (i === 0) c.rotate(0); cabin(c, CABINS[i % 4], false); c.restore(); }
+  }
+  /* Globo da morte, apoiado no chão (0, 0). Com o piloto dentro, só a grade da frente vai por cima. */
+  function globe(c, it, t, held) {
+    const R = K.globe.r, cy = -R - 4;
+    const bars = (w, col, alpha) => {
+      c.globalAlpha = alpha; c.lineWidth = w; c.strokeStyle = col;
+      for (const q of [0.28, 0.68]) { c.beginPath(); c.ellipse(0, cy, R * q, R, 0, 0, TAU); c.stroke(); }
+      for (const q of [-0.5, 0, 0.5]) { const half = R * Math.sqrt(1 - q * q); c.beginPath(); c.ellipse(0, cy + q * R, half, half * 0.16, 0, 0, TAU); c.stroke(); }
+      c.globalAlpha = 1;
+    };
+    if (!held) { c.beginPath(); c.arc(0, cy, R, 0, TAU); c.fillStyle = 'rgba(43,16,54,.28)'; c.fill(); bars(5, '#8a93ad', 0.75); }
+    else bars(3.6, '#e6e9f5', 0.6);
+    c.beginPath(); c.arc(0, cy, R, 0, TAU); c.lineWidth = 12; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#c7d0e0'; c.stroke();
+    if (!held) { rrect(c, -R * 0.62, -10, R * 1.24, 16, 7); c.fillStyle = RED; c.fill(); outline(c, 3.4); for (let i = -2; i <= 2; i++) dot(c, i * R * 0.24, -2, 4, (i + Math.floor(t * 5) + 4) % 2 ? YELLOW : CREAM); }
+  }
+
   function draw(c, it, t, held) {
     c.save(); c.translate(it.x, it.y); if (CCR.space.KINDS[it.k]) { if (it.free) c.globalAlpha = clamp(it.life, 0, 1); traffic(c, it, t); c.restore(); return; }
+    if (it.k === 'ferris') { ferris(c, it, t, held); c.restore(); return; }
+    if (it.k === 'globe') { globe(c, it, t, held); c.restore(); return; }
     if (!held) c.globalAlpha = spent(it);
     if (it.k === 'cannon') { if (!it.air) c.rotate(0); cannon(c, it, t, held); } else if (it.k === 'trapeze') trapeze(c, it, t); else if (it.k === 'ring') ring(c, it, t); else tent(c, it, t);
     c.restore();
@@ -4448,7 +4530,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
-  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
+  const MARGIN = { ferris: 560, globe: 300, cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
   CCR.circusArt = { prepare, draw, galaxy, constel, balloon, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -5020,6 +5102,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      'ferris-in'() { sound.link(0.4); g.buzz(20); parts.shout('RODA-GIGANTE!', 30, YELLOW, 1); },
+      'ferris-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.06); parts.shout('LÁ VAI!', 38, PINK, 1); parts.confetti(x, y, 30, -PI / 2, 1.2, 700); },
+      'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },
+      'globe-out'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); parts.sparks(x, y, 26, -PI / 4, 1.4, 900); parts.ring(x, y, 40, 220, 0.4, 16, YELLOW); },
       cow(x, y, n) { sound.moo(); sound.crash(); g.freeze(45); g.shake(0.4); g.buzz([20, 30, 20]); parts.shout(n > 1 ? `MUUU! x${n}` : 'MUUU!', 40, CREAM, 1); parts.sparks(x, y, 10, -PI / 2, 2, 560); parts.dust(x, y + 30, 8, 'rgba(255,241,208,.9)'); },
       popcorn(x, y, n) { sound.crash(); sound.refill(); g.freeze(35); g.shake(0.35); g.buzz(18); parts.confetti(x, y - 20, 34, -PI / 2, 1.4, 700); parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 32, YELLOW, 0.9); },
       fence(x, y, n) { sound.crash(); g.freeze(25); g.shake(0.3); g.buzz(14); parts.sparks(x, y, 12, -PI / 2, 1.8, 620); parts.dust(x, y + 30, 10, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
@@ -5131,6 +5217,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           seen('gas', 2);
           if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
         }
+        if (g.run.held && g.run.held.k === 'globe' && Math.random() < dt * 90) { const p = feet(); parts.sparks(p[0], p[1], 2, Math.random() * PI * 2, 0.8, 520); }
         const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
         if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }
@@ -5176,7 +5263,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (r.gassing) this.breath(c, v, r);
         this.tip(c, v, r);
       }
-      if (r.galaxy) this.countdown(c, v, r.galaxy.t);
+      if (r.galaxy && r.galaxy.t < CCR.galaxy.G.time - 1.5) this.countdown(c, v, r.galaxy.t, -r.body.y / C.PX_M);   // depois do grito de entrada
       g.parts.drawTexts(c, v);
       if (g.iris > 0) this.irisOpen(c, v, r);
     }
@@ -5203,12 +5290,21 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       rrect(c, x + 3.5, y + 3.5, Math.max(15, (w - 7) * clamp(r.fuel / C.FUEL, 0, 1)), 15, 7.5); c.fillStyle = r.fuel > 2 ? '#3fe0cf' : '#ff8a1f'; c.fill();
       c.font = '800 13px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('Fôlego', v.w / 2, y + 11.5); c.fillStyle = '#fff1d0'; c.fillText('Fôlego', v.w / 2, y + 11.5); c.restore();
     }
-    /* Tempo que resta na Galáxia. */
-    countdown(c, v, left) {
-      const w = Math.min(270, v.w * 0.86), x = v.w / 2 - w / 2, y = v.tall ? v.h * 0.21 : 66;
-      c.save(); rrect(c, x, y, w, 30, 15); c.fillStyle = INK; c.fill();
-      rrect(c, x + 4, y + 4, Math.max(22, (w - 8) * clamp(left / CCR.galaxy.G.time, 0, 1)), 22, 11); c.fillStyle = '#7a3df0'; c.fill();
-      c.font = '800 15px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText(`GALÁXIA ${Math.ceil(Math.max(0, left))} s  estrelas x${CCR.galaxy.G.mult}`, v.w / 2, y + 16); c.restore();
+    /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
+    countdown(c, v, left, alt) {
+      const w = Math.min(316, v.w - 24), x = v.w / 2 - w / 2, y = v.head + 8, h = 66, sx = x + 34, sy = y + 30;
+      c.save();
+      rrect(c, x, y, w, h, 18); c.fillStyle = 'rgba(30,12,62,.94)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#b48bff'; c.stroke();
+      dot(c, sx, sy, 23, '#150a28'); c.lineCap = 'round';
+      for (let arm = 0; arm < 3; arm++) { c.beginPath(); for (let i = 0; i <= 14; i++) { const q = i / 14, a = arm * TAU / 3 + q * 4.2 + this.clock * 3; c.lineTo(sx + Math.cos(a) * (2 + q * 19), sy + Math.sin(a) * (2 + q * 19)); } c.lineWidth = 3.4; c.strokeStyle = ['#ff7ad0', '#7de9ff', '#ffe27a'][arm]; c.stroke(); }
+      dot(c, sx, sy, 4.6, '#fff');
+      const tx = x + 66, tw = w - 76, fit = (text, px, col, ty) => { c.font = `800 ${px}px Grandstander, sans-serif`; c.fillStyle = col; c.fillText(text, tx, ty, tw); };
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      fit('GALÁXIA • GRAVIDADE ZERO', 14, '#fff1d0', y + 15);
+      fit(`Altitude cósmica ${String(Math.round(alt)).replace(/\B(?=(\d{3})+$)/g, '.')} m`, 13, '#7de9ff', y + 33);
+      fit(`${Math.ceil(Math.max(0, left))} s   estrelas x${CCR.galaxy.G.mult}`, 13, '#ffc629', y + 50);
+      rrect(c, x + 12, y + h - 7, Math.max(8, (w - 24) * clamp(left / CCR.galaxy.G.time, 0, 1)), 4, 2); c.fillStyle = '#b48bff'; c.fill();
+      c.restore();
     }
     /* Riscos brancos que passam correndo quando se vai muito rápido. */
     wind(c, v, r, t) {
@@ -5265,7 +5361,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         case 'FLYING':
           if (r.drone.mode === 'cross' && !r.drone.sure && s.drone < 2 && r.charges > 0 && !r.over) { this.aim(r); return 'drone'; }
           if (s.gas < 2 && r.grounded && r.body.speed < 380 && r.body.speed > 40 && r.fuel > 1 && !r.over) return 'gas';
-          return s.boost < 2 && r.airT > 0.35 && r.charges > 0 && !r.over && r.drone.mode !== 'cross' ? 'boost' : '';
+          return s.boost < 2 && r.airT > 0.35 && r.charges > 0 && !r.over && !r.held && r.drone.mode !== 'cross' ? 'boost' : '';
         case 'DRONE_ASCENT': if (r.drone.t > 3) s.steer = Math.max(s.steer, 1); return s.steer < 1 && r.drone.t > 0.7 ? 'steer' : '';
         case 'SPACE_PINBALL': return s.space < 1 && r.drone.mode === 'off' ? 'space' : '';
       }
@@ -5765,7 +5861,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);
@@ -6327,7 +6423,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
-        if (H && H.it === it && H.k !== 'hydrant') continue;                 // canhão e trapézio em uso vão junto do piloto
+        if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }
@@ -6338,7 +6434,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (swing) circusArt.draw(c, H.it, t, H);
       if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
       this.pilot(c, b, holding);
-      if (H && H.k === 'cannon') circusArt.draw(c, H.it, t, H);      // o cano tampa o corpo: só a cabeça fica de fora
+      if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

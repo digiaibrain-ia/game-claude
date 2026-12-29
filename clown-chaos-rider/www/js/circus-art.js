@@ -141,8 +141,42 @@
   }
 
   /* held: dados do piloto que está dentro (só do canhão ou trapézio em uso). */
+  /* Cabine da roda-gigante, com o centro dela no ponto (0, 0). */
+  function cabin(c, col, front) {
+    if (!front) { line(c, 0, -26, -24, -4, 4, INK); line(c, 0, -26, 24, -4, 4, INK); c.beginPath(); c.arc(0, -16, 30, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 3); }
+    rrect(c, -28, 4, 56, 30, 10); c.fillStyle = col; c.fill(); outline(c, 3.4); line(c, -20, 13, 20, 13, 4, CREAM); dot(c, 0, -26, 5, INK);
+  }
+  const CABINS = [RED, YELLOW, TEAL, PURPLE];
+  /* Roda-gigante, desenhada a partir do chão (0, 0). */
+  function ferris(c, it, t, held) {
+    const F = K.ferris, cy = -F.r - F.lift;
+    if (held) { const th = held.th; c.translate(Math.cos(th) * F.r, cy + Math.sin(th) * F.r); cabin(c, CABINS[0], true); return; }
+    for (const s of [-1, 1]) { line(c, 0, cy, s * 120, 2, 18, INK); line(c, 0, cy, s * 120, 0, 9, '#c9b8dc'); }
+    for (let i = 0; i < 8; i++) { const a = it.a + i * TAU / 8; line(c, 0, cy, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 6, INK); line(c, 0, cy, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 2.4, '#fff1d0'); }
+    c.beginPath(); c.arc(0, cy, F.r, 0, TAU); c.lineWidth = 14; c.strokeStyle = INK; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#ff4f9a'; c.stroke();
+    for (let i = 0; i < 24; i++) { const a = it.a + i * TAU / 24; dot(c, Math.cos(a) * F.r, cy + Math.sin(a) * F.r, 3.6, (i + Math.floor(t * 4)) % 2 ? YELLOW : CREAM); }
+    dot(c, 0, cy, 24, INK); dot(c, 0, cy, 18, YELLOW); dot(c, 0, cy, 6, INK);
+    for (let i = 0; i < 8; i++) { const a = it.a + i * TAU / 8; c.save(); c.translate(Math.cos(a) * F.r, cy + Math.sin(a) * F.r); if (i === 0) c.rotate(0); cabin(c, CABINS[i % 4], false); c.restore(); }
+  }
+  /* Globo da morte, apoiado no chão (0, 0). Com o piloto dentro, só a grade da frente vai por cima. */
+  function globe(c, it, t, held) {
+    const R = K.globe.r, cy = -R - 4;
+    const bars = (w, col, alpha) => {
+      c.globalAlpha = alpha; c.lineWidth = w; c.strokeStyle = col;
+      for (const q of [0.28, 0.68]) { c.beginPath(); c.ellipse(0, cy, R * q, R, 0, 0, TAU); c.stroke(); }
+      for (const q of [-0.5, 0, 0.5]) { const half = R * Math.sqrt(1 - q * q); c.beginPath(); c.ellipse(0, cy + q * R, half, half * 0.16, 0, 0, TAU); c.stroke(); }
+      c.globalAlpha = 1;
+    };
+    if (!held) { c.beginPath(); c.arc(0, cy, R, 0, TAU); c.fillStyle = 'rgba(43,16,54,.28)'; c.fill(); bars(5, '#8a93ad', 0.75); }
+    else bars(3.6, '#e6e9f5', 0.6);
+    c.beginPath(); c.arc(0, cy, R, 0, TAU); c.lineWidth = 12; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#c7d0e0'; c.stroke();
+    if (!held) { rrect(c, -R * 0.62, -10, R * 1.24, 16, 7); c.fillStyle = RED; c.fill(); outline(c, 3.4); for (let i = -2; i <= 2; i++) dot(c, i * R * 0.24, -2, 4, (i + Math.floor(t * 5) + 4) % 2 ? YELLOW : CREAM); }
+  }
+
   function draw(c, it, t, held) {
     c.save(); c.translate(it.x, it.y); if (CCR.space.KINDS[it.k]) { if (it.free) c.globalAlpha = clamp(it.life, 0, 1); traffic(c, it, t); c.restore(); return; }
+    if (it.k === 'ferris') { ferris(c, it, t, held); c.restore(); return; }
+    if (it.k === 'globe') { globe(c, it, t, held); c.restore(); return; }
     if (!held) c.globalAlpha = spent(it);
     if (it.k === 'cannon') { if (!it.air) c.rotate(0); cannon(c, it, t, held); } else if (it.k === 'trapeze') trapeze(c, it, t); else if (it.k === 'ring') ring(c, it, t); else tent(c, it, t);
     c.restore();
@@ -170,6 +204,6 @@
   }
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
-  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
+  const MARGIN = { ferris: 560, globe: 300, cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
   CCR.circusArt = { prepare, draw, galaxy, constel, balloon, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -303,7 +303,7 @@
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
-        if (H && H.it === it && H.k !== 'hydrant') continue;                 // canhão e trapézio em uso vão junto do piloto
+        if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }
@@ -314,7 +314,7 @@
       if (swing) circusArt.draw(c, H.it, t, H);
       if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
       this.pilot(c, b, holding);
-      if (H && H.k === 'cannon') circusArt.draw(c, H.it, t, H);      // o cano tampa o corpo: só a cabeça fica de fora
+      if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

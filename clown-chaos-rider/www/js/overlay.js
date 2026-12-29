@@ -34,7 +34,7 @@
         if (r.gassing) this.breath(c, v, r);
         this.tip(c, v, r);
       }
-      if (r.galaxy) this.countdown(c, v, r.galaxy.t);
+      if (r.galaxy && r.galaxy.t < CCR.galaxy.G.time - 1.5) this.countdown(c, v, r.galaxy.t, -r.body.y / C.PX_M);   // depois do grito de entrada
       g.parts.drawTexts(c, v);
       if (g.iris > 0) this.irisOpen(c, v, r);
     }
@@ -61,12 +61,21 @@
       rrect(c, x + 3.5, y + 3.5, Math.max(15, (w - 7) * clamp(r.fuel / C.FUEL, 0, 1)), 15, 7.5); c.fillStyle = r.fuel > 2 ? '#3fe0cf' : '#ff8a1f'; c.fill();
       c.font = '800 13px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('Fôlego', v.w / 2, y + 11.5); c.fillStyle = '#fff1d0'; c.fillText('Fôlego', v.w / 2, y + 11.5); c.restore();
     }
-    /* Tempo que resta na Galáxia. */
-    countdown(c, v, left) {
-      const w = Math.min(270, v.w * 0.86), x = v.w / 2 - w / 2, y = v.tall ? v.h * 0.21 : 66;
-      c.save(); rrect(c, x, y, w, 30, 15); c.fillStyle = INK; c.fill();
-      rrect(c, x + 4, y + 4, Math.max(22, (w - 8) * clamp(left / CCR.galaxy.G.time, 0, 1)), 22, 11); c.fillStyle = '#7a3df0'; c.fill();
-      c.font = '800 15px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText(`GALÁXIA ${Math.ceil(Math.max(0, left))} s  estrelas x${CCR.galaxy.G.mult}`, v.w / 2, y + 16); c.restore();
+    /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
+    countdown(c, v, left, alt) {
+      const w = Math.min(316, v.w - 24), x = v.w / 2 - w / 2, y = v.head + 8, h = 66, sx = x + 34, sy = y + 30;
+      c.save();
+      rrect(c, x, y, w, h, 18); c.fillStyle = 'rgba(30,12,62,.94)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#b48bff'; c.stroke();
+      dot(c, sx, sy, 23, '#150a28'); c.lineCap = 'round';
+      for (let arm = 0; arm < 3; arm++) { c.beginPath(); for (let i = 0; i <= 14; i++) { const q = i / 14, a = arm * TAU / 3 + q * 4.2 + this.clock * 3; c.lineTo(sx + Math.cos(a) * (2 + q * 19), sy + Math.sin(a) * (2 + q * 19)); } c.lineWidth = 3.4; c.strokeStyle = ['#ff7ad0', '#7de9ff', '#ffe27a'][arm]; c.stroke(); }
+      dot(c, sx, sy, 4.6, '#fff');
+      const tx = x + 66, tw = w - 76, fit = (text, px, col, ty) => { c.font = `800 ${px}px Grandstander, sans-serif`; c.fillStyle = col; c.fillText(text, tx, ty, tw); };
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      fit('GALÁXIA • GRAVIDADE ZERO', 14, '#fff1d0', y + 15);
+      fit(`Altitude cósmica ${String(Math.round(alt)).replace(/\B(?=(\d{3})+$)/g, '.')} m`, 13, '#7de9ff', y + 33);
+      fit(`${Math.ceil(Math.max(0, left))} s   estrelas x${CCR.galaxy.G.mult}`, 13, '#ffc629', y + 50);
+      rrect(c, x + 12, y + h - 7, Math.max(8, (w - 24) * clamp(left / CCR.galaxy.G.time, 0, 1)), 4, 2); c.fillStyle = '#b48bff'; c.fill();
+      c.restore();
     }
     /* Riscos brancos que passam correndo quando se vai muito rápido. */
     wind(c, v, r, t) {
@@ -123,7 +132,7 @@
         case 'FLYING':
           if (r.drone.mode === 'cross' && !r.drone.sure && s.drone < 2 && r.charges > 0 && !r.over) { this.aim(r); return 'drone'; }
           if (s.gas < 2 && r.grounded && r.body.speed < 380 && r.body.speed > 40 && r.fuel > 1 && !r.over) return 'gas';
-          return s.boost < 2 && r.airT > 0.35 && r.charges > 0 && !r.over && r.drone.mode !== 'cross' ? 'boost' : '';
+          return s.boost < 2 && r.airT > 0.35 && r.charges > 0 && !r.over && !r.held && r.drone.mode !== 'cross' ? 'boost' : '';
         case 'DRONE_ASCENT': if (r.drone.t > 3) s.steer = Math.max(s.steer, 1); return s.steer < 1 && r.drone.t > 0.7 ? 'steer' : '';
         case 'SPACE_PINBALL': return s.space < 1 && r.drone.mode === 'off' ? 'space' : '';
       }
