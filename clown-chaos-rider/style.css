@@ -105,9 +105,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .nariz { transform-origin: 153px 53px; }
 .nariz.aperta { animation: aperta .42s; }
 @keyframes aperta { 20% { transform: scale(1.22, .7); } 50% { transform: scale(.9, 1.16); } 75% { transform: scale(1.06, .95); } }
-#b-nariz { position: absolute; left: 34%; top: 12%; width: 20%; height: 46%; border-radius: 50%; }
+#b-nariz { position: absolute; left: 43.7%; top: 35%; width: max(20%, 46px); height: max(46%, 46px); transform: translate(-50%, -50%); border-radius: 50%; }
 .controles { display: flex; flex-direction: column; gap: 13px; width: 100%; max-width: 420px; margin: 0 auto; }
-.par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .recorde { text-align: center; color: var(--cream); font-size: 17px; text-shadow: var(--contorno); min-height: 20px; }
 
 /* ================= garagem ================= */
@@ -133,7 +133,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #oficina .painel { margin-bottom: 0; flex: 0 1 auto; }
 #oficina .painel .balcao { padding: 22px 12px 4px; }
 #o-lista { display: flex; flex-direction: column; gap: 9px; padding: 0 0 8px; }
-.item { flex: none; color: var(--ink); }
+.item { flex: none; min-height: 47px; color: var(--ink); }
 .item .tk-a { gap: 9px; }
 .item .tk-a > canvas { margin: -9px 0 -9px -7px; flex: none; }
 .item .txt { flex: 1; min-width: 0; margin: -9px -5px -9px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; }
@@ -195,7 +195,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .caixa h2 { text-align: center; font-size: 32px; }
 .caixa .bt, .caixa .ib { color: var(--ink); }
 .caixa .ib { position: absolute; right: 16px; top: 33px; }
-.caixa .tk.grande .tk-a b { font-size: 25px; margin: 5px 0; }
+.caixa .tk.grande .tk-a b { font-size: min(25px, 6.6vw); margin: 5px 0; }
 
 /* ================= entrada das telas ================= */
 @keyframes sobe { 0% { transform: translateY(70%); } }
@@ -219,8 +219,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #g-ficha p { min-height: 0; }
 }
 @media (max-width: 400px) { h2 { font-size: 19px; } .item .tk-b { width: 77px; gap: 2px; } .item .tk-b canvas { width: 21px !important; height: 21px !important; } .item small { font-size: 13px; } .furos { gap: 2px; } .furos i { width: 10px; height: 10px; } }
-@media (max-width: 379px) { #o-denovo { display: none; } h2 { font-size: 16px; } .saldo.longo { font-size: 15px; } #resumo .maior b { font-size: 33px; } }
-@media (max-width: 350px) { .item .tk-a > canvas { display: none; } #resumo b { font-size: 17px; } #resumo span { font-size: 13px; } .bt { padding: 0 12px; font-size: 17px; } .ico { padding: 0; width: 72px; } h2 { font-size: 14px; } header { gap: 6px; } .cofre { padding: 0 9px 0 4px; font-size: 18px; gap: 2px; } .saldo.longo { font-size: 14px; } #resumo .maior b { font-size: 28px; } }
+@media (max-width: 379px) { #o-denovo { display: none; } h2 { font-size: 15.5px; } .cofre { padding: 0 10px 0 4px; gap: 3px; } .saldo.longo { font-size: 14.5px; } #resumo .maior b { font-size: 33px; } }
+@media (max-width: 350px) { .item .tk-a > canvas { display: none; } #resumo b { font-size: 17px; } #resumo span { font-size: 13px; } .bt { padding: 0 12px; font-size: 17px; } .ico { padding: 0; width: 72px; } h2 { font-size: 13px; } header { gap: 6px; } .cofre { padding: 0 8px 0 3px; font-size: 18px; gap: 1px; } .cofre canvas { width: 23px !important; height: 23px !important; } .saldo.longo { font-size: 13.5px; } #resumo .maior b { font-size: 28px; } }
 @media (min-width: 620px) and (orientation: portrait) {
   .painel, .acoes, #resumo { width: 100%; max-width: 600px; align-self: center; margin-left: 0; margin-right: 0; }
   #oficina .acoes { max-width: 600px; }
@@ -252,6 +252,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .acoes .tk.grande .tk-a b { font-size: 21px; margin: -3px 0; } .acoes .tk.grande .tk-b { width: 58px; } .ico { width: 76px; } .ico canvas { width: 32px !important; height: 32px !important; }
   h2 { font-size: 20px; }
   #o-lista { gap: 4px; padding-bottom: 5px; } #oficina .painel .balcao { padding-top: 19px; padding-bottom: 6px; }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  #menu { grid-template-columns: minmax(0, 1fr) minmax(0, .5fr) minmax(0, 1.3fr); }
+  .quem { gap: 8px; } .eu { gap: 2px; font-size: 16px; } .bt { padding: 0 6px; font-size: 17px; } .recorde { font-size: 15.5px; }
+  /* sem espaço para o título ao lado do cofre: ele desce para a linha de baixo */
+  #garagem header, #oficina header { flex-wrap: wrap; row-gap: 5px; } #garagem h2, #oficina h2 { order: 9; flex: 1 0 100%; } #garagem .cofre, #oficina .cofre { margin-left: auto; }
+  .item .tk-a > canvas, #o-denovo { display: none; } .item .tk-b { width: 76px; font-size: 17px; }
+  #oficina .acoes .tk.grande .tk-a b, #oficina:not(.fim) .acoes .tk.grande .tk-a b { font-size: 21px; }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+  .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; }
+  .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 6px 9px; gap: 2px 6px; } #resumo span { font-size: 12.5px; } #resumo b { font-size: 16px; } #resumo .maior span { font-size: 14px; } #resumo .maior b { font-size: 24px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
 }
 @media (orientation: landscape) and (min-height: 640px) {
   .painel, #oficina .painel { align-self: center; margin: 0; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden; }

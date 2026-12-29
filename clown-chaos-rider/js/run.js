@@ -6,7 +6,7 @@
   'use strict';
   const CCR = root.CCR;
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
-  const { Body, gravityAt, airAt, FOOT } = CCR.physics;
+  const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
   const C = CCR.CFG;
 
   const HANG = 158;            // distância do centro do drone até o piloto pendurado
@@ -60,6 +60,7 @@
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
       this.mudT = 0; this.jetT = 0;
+      this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
     }
@@ -182,6 +183,8 @@
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
       if (this.streakT <= 0) this.streak = 0;
+      this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t);
+      if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
       if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
       const n = Math.max(1, Math.ceil(dt / C.SUB - 1e-6)), h = dt / n;
       for (let i = 0; i < n; i++) this.sub(h);
@@ -203,6 +206,7 @@
       // resistência do ar: cresce com o quadrado da velocidade e some com a altitude
       const sp = b.speed, k = this.drag * airAt(alt) * sp * h;
       b.vx -= b.vx * k; b.vy -= b.vy * k;
+      if (this.veh.rise && b.vy < 0 && b.touchT > 0.05 && !launch) g *= 1 - this.veh.rise;
       if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
 
       const parked = !this.started && launch;
@@ -219,12 +223,13 @@
       b.move(h);
       if (this.world.field) this.hitPlanets(h);
       const spinBefore = b.w;
-      b.collide(T, launch ? 0.12 : this.rest, launch ? 0.2 : Math.max(0.38, this.rest * 0.9), px);
+      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
+      b.collide(T, rolling ? 0.12 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
       if (b.y > T.height(b.x) - 9) this.sank++;
       if (air) this.spun += spinBefore * h;
       if (b.touchT === 0) {
         this.touchDown(wasAir);
-        if (launch) this.keepHillSpeed(vBefore);
+        if (rolling) this.keepRoll(vBefore);
       }
 
       this.crossEdges(px, y0);
@@ -264,14 +269,18 @@
         if (this.queued > 0 && this.pushCd <= 0) { this.queued--; this.push(C.PUSH); this.pushCd = 0.08; return; }
       } else {
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
-        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * h);
+        if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
     }
 
-    /* Na ladeira, cair de um salto não mata o embalo: a velocidade vira rolagem. */
-    keepHillSpeed(before) {
+    /* Rampa de madeira embaixo do piloto, se houver. */
+    rampUnder(x) { for (const r of this.terrain.ramps) if (x > r.x0 - 40 && x <= r.x1) return r; return null; }
+    /* Na ladeira e ao entrar rolando numa rampa, a trepidação não mata o embalo: a
+       velocidade vira rolagem. */
+    keepRoll(before) {
       const b = this.body, ang = this.terrain.angle(b.x), cos = Math.cos(ang), sin = Math.sin(ang);
       const v = b.vx * cos + b.vy * sin, want = before * 0.95;
       if (v < want) { b.vx += (want - v) * cos; b.vy += (want - v) * sin; }
@@ -290,7 +299,7 @@
         this.emit('launch', b.speed);
       }
       for (const r of this.terrain.ramps) {
-        if (px <= r.x1 && b.x > r.x1 && b.touchT < 0.05 && b.vx > 120) {
+        if (px <= r.x1 && b.x > r.x1 && b.touchT < 0.18 && b.vx > 120 && b.y > Terrain.rampY(r, r.x1) - FOOT - 60) {
           b.vy -= 175 * this.veh.rampPop; b.vx *= 1.05; b.w = -2.4 * this.veh.spin; this.spun = 0;
           this.emit('ramp', r.x1, b.y);
         }
@@ -310,7 +319,7 @@
         this.gain(turns * 3, b.x, b.y - 60);
         this.emit('flip', turns);
       }
-      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * Math.min(hit, 1100); this.spring *= C.TIRE; }
+      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
       if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
     }
 
@@ -359,7 +368,7 @@
             }
             break;
           case 'tramp':
-            if (Math.abs(dx) < it.w && feet > -34 && b.vy > -60 && it.t > 0.25) {
+            if (Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
               const kick = Math.min(1750, Math.max(960, Math.abs(b.vy) * 1.12)) * veh.tramp * (1 + 0.03 * this.levels.bounce);
               b.vy = -kick; b.vx = b.vx * 1.02 + (launch ? 40 : 90);
               b.w = -2.6 * veh.spin; it.t = 0; it.va = 1; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;
@@ -454,7 +463,7 @@
       d.t += dt;
       switch (d.mode) {
         case 'off':
-          if (this.phase === 'FLYING' && !this.over) {
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
             d.wait -= dt;
             if (d.wait <= 0 && b.speed > 120) this.sendDrone();
           }
@@ -518,10 +527,12 @@
       if (d.t < 0.6) { d.vy = damp(d.vy, 60, 7, h); d.power = damp(d.power, 0.75, 4, h); }
       else { d.vy = Math.max(-vtop, d.vy - (3000 + 300 * this.levels.drone) * h); d.power = damp(d.power, 1, 4, h); }
       d.vx = damp(d.vx, d.steer * 620 + (d.x0 - d.x) * 0.5, 5, h);
-      d.x += d.vx * h; d.y += d.vy * h;
+      d.x = Math.max(C.WALL_X + 120, d.x + d.vx * h); d.y += d.vy * h;
       d.tilt = damp(d.tilt, clamp(d.vx / 1500, -0.4, 0.4), 6, h);
       const sway = Math.sin(this.t * 5.2) * 0.07 - d.vx * 0.00042;
       b.x = d.x + Math.sin(-sway) * HANG; b.y = d.y + Math.cos(sway) * HANG;
+      const low = b.y - (this.terrain.height(b.x) - FOOT - 4);
+      if (low > 0) { d.y -= low; b.y -= low; d.vy = Math.min(d.vy, 0); }
       b.vx = d.vx; b.vy = d.vy; b.a = damp(wrap(b.a), sway * 1.4, 9, h); b.w = 0;
       b.touchT = 1; b.wheelT = 1;
       this.gf = gravityAt(-b.y);

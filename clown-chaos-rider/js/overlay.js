@@ -100,18 +100,18 @@
       return '';
     }
     /* A luva risca para onde o drone está de verdade. */
-    aim(r) { const d = r.drone, dx = d.x - r.body.x, dy = d.y + 158 - r.body.y, k = 0.17 / (Math.hypot(dx, dy) || 1), p = HINTS.drone.path; p[0] = -dx * k; p[1] = -dy * k - 0.04; p[2] = dx * k; p[3] = dy * k - 0.04; }
+    aim(r) { const d = r.drone, dx = d.x - r.body.x, dy = d.y + CCR.Run.HANG - r.body.y, k = 0.17 / (Math.hypot(dx, dy) || 1), p = HINTS.drone.path; p[0] = -dx * k; p[1] = -dy * k - 0.04; p[2] = dx * k; p[3] = dy * k - 0.04; }
     tip(c, v, r) {
       const want = this.pick(r); if (want && !this.hint) this.hint = want;
       this.show = clamp(this.show + (want && want === this.hint ? 5 : -6) * this.dt, 0, 1); if (this.show <= 0) { this.hint = want; if (!want) return; }
       const h = HINTS[this.hint]; if (!h) return;
-      const t = this.g.stateT, cx = v.w / 2, y = v.h * (v.tall ? 0.80 : 0.79) - (1 - this.show) * -30, fs = clamp(v.w * 0.046, 15, 19);
+      const t = this.g.stateT, cx = v.w / 2, y = v.h * (v.tall ? 0.80 : 0.85) + (1 - this.show) * 30, fs = clamp(v.w * 0.046, 15, 19);
       c.globalAlpha = this.show; c.font = `800 ${fs}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = Math.max(...h.text.map(s => c.measureText(s).width)) + 40, H = fs * 2.6 + 20; rrect(c, cx - w / 2, y - H / 2, w, H, 16); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.fillStyle = INK; c.fillText(h.text[0], cx, y - fs * 0.62); c.fillStyle = '#7a2a5c'; c.fillText(h.text[1], cx, y + fs * 0.72);
       if (h.path) {
         const p = h.path, S = Math.min(v.w, 460), q0 = (t * 0.75) % 1, q = h.swing ? 0.5 - 0.5 * Math.cos(t * 3) : ease(0.12, 0.55, q0), a = h.swing ? 1 : q0 < 0.12 ? q0 / 0.12 : q0 > 0.72 ? Math.max(0, 1 - (q0 - 0.72) / 0.14) : 1;
-        const gy = y - H / 2 - (v.tall ? 74 : 46), X = k => cx + (p[0] + (p[2] - p[0]) * k) * S, Y = k => gy + (p[1] + (p[3] - p[1]) * k) * S;
+        const gy = y - H / 2 - (v.tall ? 74 : 68), X = k => cx + (p[0] + (p[2] - p[0]) * k) * S, Y = k => gy + (p[1] + (p[3] - p[1]) * k) * S;
         c.globalAlpha = this.show * a; if (!h.swing) { c.lineCap = 'round'; c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(q), Y(q)); c.lineWidth = 16; c.strokeStyle = 'rgba(43,16,54,.55)'; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#ffc629'; c.stroke(); }
         this.glove(c, X(q), Y(q));
       } else { starPath(c, cx - w / 2 + 2, y - H / 2 + 2, 13, 0.46, t * 2); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3); }

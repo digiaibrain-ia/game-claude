@@ -111,6 +111,7 @@
     hills('meioSerra0', 1, '#a9d8a4', '#7fbf93'); hills('meioSerra1', 2.4, '#b4dda6', '#7fbf93');
   }
 
+  const DUST = 512, dust = [];
   function buildSky() {
     const tint = { dia: ['#ffffff', '#cfe6fa'], tarde: ['#ffdcbc', '#f3938c'], roxo: ['#cfaef5', '#8159c4'] };
     const forms = [[[52, 74, 32], [94, 52, 42], [146, 60, 38], [190, 78, 27], [122, 80, 34]], [[44, 78, 25], [82, 62, 33], [128, 48, 40], [172, 66, 32], [208, 80, 23]], [[60, 70, 36], [112, 62, 40], [160, 74, 32]]];
@@ -118,7 +119,9 @@
       const draw = (dy, g, col) => { c.fillStyle = col; for (const [x, y, r] of f) { c.beginPath(); c.arc(x, y + dy, r - g, 0, TAU); c.fill(); } };
       c.save(); c.beginPath(); c.rect(0, 0, 250, 102); c.clip(); draw(0, 0, tint[k][1]); draw(-9, 2, tint[k][0]); c.restore();
     }, 0.7));
-    bake('estrelas', 512, 512, c => { const r = rng(77); for (let i = 0; i < 210; i++) { const x = r() * 512, y = r() * 512, s = r(); c.globalAlpha = 0.25 + r() * 0.7; dot(c, x, y, s < 0.86 ? 0.8 : 1.5, ['#ffffff', '#cfe0ff', '#ffe3c2', '#ffd0ec'][r.int(0, 3)]); } }, 1);
+    // estrelinhas: 8 grupos (cor e brilho) de pontos que se repetem a cada DUST px
+    const r = rng(77), tone = ['255,255,255', '207,224,255', '255,227,194', '255,208,236'];
+    for (let i = 0; i < 8; i++) { const g = { col: `rgba(${tone[i % 4]},${i < 4 ? 0.85 : 0.45})`, x: [], y: [], s: [] }; for (let k = 0; k < 24; k++) { g.x.push(r() * DUST); g.y.push(r() * DUST); g.s.push(i < 4 && k < 7 ? 2.6 : 1.5); } dust.push(g); }
     bake('nebulosa', 512, 512, c => { const r = rng(9); c.globalCompositeOperation = 'lighter'; const cols = ['90,40,190', '220,50,140', '30,110,210', '255,120,80', '40,190,190']; for (let i = 0; i < 26; i++) { const a = i * 0.5, d = 40 + i * 6.6, x = 256 + Math.cos(a) * d * 0.95 + r.range(-34, 34), y = 256 + Math.sin(a * 1.3) * d * 0.7 + r.range(-34, 34), R = r.range(60, 130), g = c.createRadialGradient(x, y, 0, x, y, R); const k = cols[i % 5]; g.addColorStop(0, `rgba(${k},${r.range(0.16, 0.30)})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); } }, 0.35);
   }
   /* Achados enterrados sob a pista. */
@@ -165,10 +168,10 @@
     space(c, v, t, alt, night) {
       const S = Math.max(v.w, v.h) * 1.35, nx = -((v.x * 0.012) % (S * 0.1));
       c.globalAlpha = night * 0.95; c.drawImage(cache.nebulosa.cv, (v.w - S) / 2 + nx, (v.h - S) / 2 - (alt - 12000) * 0.012, S, S);
-      for (const [p, a] of [[0.025, 0.75], [0.07, 1]]) {
-        const s = 512, ox = -(((v.x * p) % s) + s) % s, oy = -(((v.y * p) % s) + s) % s; c.globalAlpha = night * a;
-        for (let x = ox; x < v.w; x += s) for (let y = oy; y < v.h; y += s) c.drawImage(cache.estrelas.cv, x, y, s, s);
-      }
+      dust.forEach((g, n) => {                          // metade dos grupos fica mais longe e anda mais devagar
+        const p = n & 1 ? 0.07 : 0.025, X = v.x * p, Y = v.y * p; c.globalAlpha = night * (n & 1 ? 1 : 0.8); c.fillStyle = g.col;
+        for (let k = 0; k < g.x.length; k++) for (let x = (((g.x[k] - X) % DUST) + DUST) % DUST; x < v.w; x += DUST) for (let y = (((g.y[k] - Y) % DUST) + DUST) % DUST; y < v.h; y += DUST) c.fillRect(x, y, g.s[k], g.s[k]);
+      });
       for (let i = 0; i < 16; i++) {                    // algumas estrelas grandes que cintilam
         const hx = hash3(i, 7, 1) % 1000 / 1000, hy = hash3(i, 3, 2) % 1000 / 1000, X = ((hx * v.w * 1.2 - v.x * 0.05) % (v.w * 1.2) + v.w * 1.2) % (v.w * 1.2), Y = ((hy * v.h * 1.2 - v.y * 0.05) % (v.h * 1.2) + v.h * 1.2) % (v.h * 1.2);
         c.globalAlpha = night * (0.35 + 0.65 * Math.abs(Math.sin(t * (1 + hx) + i))); starPath(c, X, Y, 5 + hy * 4, 0.2, 0, 4); c.fillStyle = i % 3 ? '#fff' : '#ffe3a8'; c.fill();

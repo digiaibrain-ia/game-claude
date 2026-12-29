@@ -40,7 +40,7 @@
       this.view = { w: 1, h: 1, x: 0, y: 0, z: 1, z0: 1, left: 0, right: 0, top: 0, bottom: 0, head: 60, tall: true };
       this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
       this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
-      this.step = 0; this.perf = { n: 0, sum: 0, before: 0, tried: false, good: 0 };
+      this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
       this.seed = this.newSeed();
       this.juice = CCR.juice(this);
       this.run = new CCR.Run((e, a, b, c, d) => { if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
@@ -249,11 +249,12 @@
     /* Aparelho lento: baixa a resolução em degraus. Se não adiantar (limite de 30 quadros
        do modo de economia, por exemplo), volta e não tenta de novo. */
     watch(real) {
-      const p = this.perf; if (this.paused || real > 0.2) return;
-      p.n++; p.sum += real; if (p.n < 50) return;
-      const avg = p.sum / p.n; p.n = 0; p.sum = 0;
-      if (p.before) { const gained = avg < p.before * 0.94; p.before = 0; if (!gained) { this.setStep(this.step - 1); p.tried = true; } return; }
-      if (avg > 1 / 50 && !p.tried && this.step < QUALITY.length - 1) { p.before = avg; this.setStep(this.step + 1); }
+      const p = this.perf, last = QUALITY.length - 1; if (this.paused) return;
+      p.list[p.n++] = real; p.sum += real; if (p.n < 48 && (p.sum < 1.1 || p.n < 8)) return;
+      const a = p.list.slice(0, p.n).sort(), k = Math.ceil(p.n * 0.9); p.n = 0; p.sum = 0;
+      let avg = 0; for (let i = 0; i < k; i++) avg += a[i] / k;                 // média sem os 10% piores: um engasgo isolado não conta
+      if (p.before) { const gained = avg < p.before * 0.94; p.before = 0; if (!gained) { this.setStep(p.from); p.tried = true; } return; }
+      if (avg > 1 / 50 && !p.tried && this.step < last) { p.before = avg; p.from = this.step; this.setStep(Math.min(last, this.step + (avg > 1 / 25 ? 2 : 1))); }
     }
     setStep(s) { this.step = clamp(s, 0, QUALITY.length - 1); this.parts.density = [1, 0.8, 0.65, 0.5][this.step]; const snap = this.cam.snap; this.resize(); this.cam.snap = snap; }
 

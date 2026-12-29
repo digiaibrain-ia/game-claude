@@ -1,0 +1,10 @@
+{
+  "name": "clown-chaos-rider",
+  "private": true,
+  "description": "Jogo arcade 2D para celular: lançamento, física caótica e pinball espacial. HTML5 puro, sem dependências.",
+  "scripts": {
+    "test": "node tests/run.js",
+    "balance": "node tests/robo.js 40",
+    "build": "node tools/build-single.js"
+  }
+}

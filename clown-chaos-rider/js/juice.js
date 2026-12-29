@@ -38,8 +38,10 @@
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} buzinas` : '+1 buzina', x, y - 40, 24, TEAL, 0.9); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
+      wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
+
       /* ---------- estrelas ---------- */
-      star(n, x, y, gold) { sound.star(g.run.streak, gold); parts.twinkle(x, y, gold ? 7 : 3, gold ? 260 : 170, gold ? '#fff3a8' : YELLOW); if (gold) parts.text('+' + n, x, y - 24, 22, YELLOW, 0.7); },
+      star(n, x, y, gold) { sound.star(g.run.streak, gold); parts.twinkle(x, y, gold ? 7 : 3, gold ? 260 : 170, gold ? '#fff3a8' : YELLOW); if (gold) parts.tally(n, body().x, body().y, YELLOW); },
       gain(n, x, y) { parts.text('+' + n, x, y, 22, YELLOW, 0.8); },
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
@@ -103,8 +105,9 @@
       /* ---------- efeitos contínuos ---------- */
       flow(dt, hot) {
         const r = g.run, b = r.body, p = feet(), sp = b.speed; if (!g.inRun) return;
-        sparkT -= dt; waterT -= dt;
+        sparkT -= dt; waterT -= dt; parts.follow(b.x, b.y);
         if (b.touchT < 0.04 && sp > 780 && sparkT <= 0) { sparkT = 0.05; parts.sparks(p[0] - 16, p[1] - 3, 2, PI, 0.4, 420); if (Math.random() < 0.3) parts.dust(p[0] - 20, p[1] - 4, 1, 'rgba(255,241,208,.8)'); }
+        if (r.wear > 0.3 && b.touchT < 0.06 && sp > 60 && Math.random() < dt * 26 * r.wear) parts.smoke(p[0], p[1] - 4, 1, -PI / 2, 0.7, 120, ['#8a6fa8', '#b9a6cf'], 18);
         if (r.jetT > 0.2 && waterT <= 0) { waterT = 0.03; parts.water(b.x, b.y + 24, 3, -PI / 2, 1.2, 420); }
         if (r.veh.id === 'snowboard' && !r.over && sp > 300 && Math.random() < dt * 40) parts.fire(b.x - Math.cos(b.a) * 44, b.y - Math.sin(b.a) * 44 + 16, b.vx * 0.3 - Math.cos(b.a) * 200, b.vy * 0.3 - Math.sin(b.a) * 200, 9);
         if (hot > 0.15 && Math.random() < dt * 60 * hot) parts.fire(b.x + (Math.random() - 0.5) * 60, b.y - 30, b.vx * 0.4, b.vy * 0.4 - 200, 20);

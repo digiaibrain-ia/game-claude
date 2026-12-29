@@ -183,9 +183,9 @@
       y += off;
       const floor = this.terrain.base(x) - 330;
       if (y > floor) return false;
-      const low = run.charges < run.maxCharges, fill = r.chance(low ? 0.6 : 0.16), big = r.chance(0.28);
+      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.6 : 0.16) * fresh), big = r.chance(0.28);
       const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
-      switch (r.int(0, 3)) {
+      switch (r.int(0, fresh > 0.6 ? 3 : 2)) {
         case 0:                            // roda com prêmio no meio
           for (let i = 0; i < 8; i++) this.star(x + Math.cos(i / 8 * TAU) * 96, y + Math.sin(i / 8 * TAU) * 96, gold).air = true;
           if (fill) this.refill(x, y, big).air = true;

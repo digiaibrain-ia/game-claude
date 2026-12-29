@@ -1,0 +1,19 @@
+'use strict';
+/* arquivo.test.js — o arquivo único e as regras gerais do código entregue. */
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const { open, ROOT } = require('./helpers'), { build, OUT } = require('../tools/build-single');
+const files = fs.readdirSync(path.join(ROOT, 'js'));
+
+test('arquivo único: está em dia com o código', () => { assert(fs.existsSync(OUT), 'rode: node tools/build-single.js'); assert(fs.readFileSync(OUT, 'utf8') === build(), 'desatualizado: rode node tools/build-single.js'); });
+test('arquivo único: abre, joga até o fim e salva, sem rede e sem erro', async () => {
+  const g = await open({ file: 'clown-chaos-rider.html' }), s = await g.page.evaluate(async () => { await document.fonts.ready; const G = __ccr; G.play(); __until(x => x.state === 'SPACE_PINBALL'); G.draw(); __until(x => x.state === 'SHOP', 60000); G.draw(); return { st: G.state, runs: G.store.data.runs, f: [document.fonts.check('30px Chango'), document.fonts.check('800 20px Grandstander')], saved: !!localStorage.getItem('clown-chaos-rider:v1') }; });
+  assert.deepStrictEqual(s, { st: 'SHOP', runs: 1, f: [true, true], saved: true }); assert.deepStrictEqual(g.errors, []); assert.deepStrictEqual(g.ctx.blocked, []);
+});
+test('primeira corrida: todo mundo chega ao espaço, até sem saber jogar', async () => {
+  const { play } = require('./robo'); for (let s = 1; s <= 20; s++) for (const skill of [0, 0.4]) { const r = play({ seed: s * 91, first: true }, skill); assert(r.run.lifts >= 1 && r.sum.altitude > 1200, `semente ${s}, habilidade ${skill}: altitude ${r.sum.altitude}`); }
+});
+test('código: sem dependência, sem alert/confirm/prompt e sem recurso que celular antigo não tem', () => {
+  assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))).filter(k => /depend/i.test(k)), []);
+  for (const f of files) { const s = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); for (const bad of [/\b(alert|confirm|prompt)\(/, /\broundRect\b/, /structuredClone/, /\(\?<[=!]/, /https?:\/\//, /\beval\(/, /\.replaceAll\(/, /\.at\(-/, /\?\?=|\|\|=|&&=/]) assert(!bad.test(s), `${f}: ${bad}`); }
+});
+test('código: os arquivos pedidos existem e a página carrega todos', () => { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); for (const f of ['audio.js', 'sprites.js', 'physics.js', 'particles.js', 'main.js']) assert(files.includes(f), f); for (const f of files) assert(html.includes(`js/${f}`), 'não carregado: ' + f); });

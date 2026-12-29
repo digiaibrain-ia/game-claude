@@ -1,6 +1,6 @@
 /* config.js — números do jogo e utilidades de matemática.
    Tudo o que se ajusta para equilibrar o jogo mora aqui. Não toca na tela, então
-   também roda no Node (é assim que tests/simula.js joga milhares de corridas).
+   também roda no Node (é assim que tests/robo.js joga centenas de corridas).
 
    Unidades: pixels de mundo e segundos. 10 px = 1 m mostrado ao jogador.
    Eixo y cresce para baixo; altitude é -y (o asfalto da baixada fica em y = 0). */
@@ -82,8 +82,12 @@
     /* reentrada: fração do embalo devolvida, velocidade mínima e bônus por batida em planeta */
     BACK_KEEP: 0.9, BACK_MIN: 420, BACK_HIT: 14,
 
+    /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
+       toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
+    WEAR_LO: 75, WEAR_HI: 165,
+
     /* fim de corrida */
-    STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 260,
+    STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
 
     SUB: 1 / 240
   };
@@ -94,6 +98,7 @@
      stab    quanto se endireita sozinho   bounce  quique no chão
      rampPop pulo extra em rampas          drag    resistência do ar
      glide   sustentação ao cair           tramp   impulso na cama elástica
+     rise    peso aliviado pela turbina enquanto sobe
      smash   destrói cone e barricada sem perder velocidade */
   CCR.VEHICLES = [
     {
@@ -121,7 +126,7 @@
       id: 'snowboard', name: 'Snowboard turbinado', price: 900,
       desc: 'Corta o ar e plana longe. O melhor caminho para a estratosfera.',
       push: 1.12, accel: 1.28, boost: 1.16, spin: 0.75, stab: 2.0, bounce: 0.98, rampPop: 1.06,
-      drag: 0.40, glide: 0.46, tramp: 1.05, smash: false, roll: 0.9, wheel: 30,
+      drag: 0.42, glide: 0.38, rise: 0.18, tramp: 1.05, smash: false, roll: 0.9, wheel: 30,
       stats: { arrancada: 7, giro: 4, quique: 6, planeio: 10, robustez: 5 }
     }
   ];

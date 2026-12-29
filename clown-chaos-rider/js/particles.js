@@ -18,8 +18,8 @@
       for (let i = 0; i < MAX; i++) this.list.push({ on: false, k: '', x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 1, s: 1, s2: 1, col: '', a: 0, va: 0, g: 0, d: 0, top: false });
       this.next = 0;
       this.texts = [];
-      for (let i = 0; i < MAX_TEXT; i++) this.texts.push({ on: false, s: '', x: 0, y: 0, t: 0, life: 1, size: 30, col: '#fff', rot: 0, fixed: false, row: 0, wide: 0 });
-      this.nextText = 0;
+      for (let i = 0; i < MAX_TEXT; i++) this.texts.push({ on: false, s: '', x: 0, y: 0, t: 0, life: 1, size: 30, col: '#fff', rot: 0, fixed: false, row: 0, wide: 0, sum: 0 });
+      this.nextText = 0; this.total = null;
       this.density = 1;               // cai sozinha em aparelhos lentos
       this.zoom = 1;
     }
@@ -81,6 +81,12 @@
       for (const t of this.texts) if (t.on && !t.fixed && t.t < 0.4 && Math.abs(t.x - x) * this.zoom < 120 && Math.abs(t.y - y) * this.zoom < 28) y = t.y - 34 / this.zoom;   // não escreve em cima de outro
       return this.letter(s, x, y, size, col, life || 0.9, false);
     }
+    /* Soma corrente de estrelas: um texto só, que cresce e acompanha o piloto (ver follow). */
+    tally(n, x, y, col) {
+      let t = this.total; if (!t || !t.on || !t.sum) { t = this.total = this.letter('', x, y, 22, col, 0.9, false); t.rot = -0.05; }
+      t.sum += n; t.s = '+' + t.sum; t.wide = 0; t.size = Math.min(32, 21 + t.sum * 0.16); t.t = Math.min(t.t, 0.09); this.follow(x, y);
+    }
+    follow(x, y) { const t = this.total; if (t && t.on && t.sum) { t.x = x + 66 / this.zoom; t.y = y - 30 / this.zoom; } }
     /* Grito no alto da tela: no máximo dois ao mesmo tempo, um embaixo do outro. */
     shout(s, size, col, life) {
       let row = 0;
@@ -90,7 +96,7 @@
     }
     letter(s, x, y, size, col, life, fixed) {
       const t = this.texts[this.nextText]; this.nextText = (this.nextText + 1) % MAX_TEXT;
-      t.on = true; t.s = s; t.x = x; t.y = y; t.t = 0; t.life = life; t.size = size; t.col = col || '#ffc629'; t.rot = rnd(-0.06, 0.06); t.fixed = fixed; t.row = 0; t.wide = 0;
+      t.on = true; t.s = s; t.x = x; t.y = y; t.t = 0; t.life = life; t.size = size; t.col = col || '#ffc629'; t.rot = rnd(-0.06, 0.06); t.fixed = fixed; t.row = 0; t.wide = 0; t.sum = 0;
       return t;
     }
 
@@ -132,13 +138,14 @@
     drawTexts(c, view) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       for (const t of this.texts) {
-        if (!t.on) continue;
-        const q = t.t / t.life, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : 1;
+        if (!t.on || (!t.fixed && Math.abs(view.sy(t.y) - view.h / 2) > view.h / 2 + 40)) continue;      // o que saiu da tela não volta como texto
+        // entra crescendo além do ponto e sai encolhendo: sem transparência, que mostraria o contorno por trás das letras
+        const q = t.t / t.life, end = (t.life - t.t) / 0.17, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : end < 1 ? end * (2.1 - 1.1 * end) : 1;
         if (!t.wide) { c.font = '100px Chango, "Arial Black", sans-serif'; t.wide = c.measureText(t.s).width / 100 + 0.34; }     // largura real, para sempre caber na tela
         const base = Math.min(t.fixed && !view.tall ? t.size * 0.8 : t.size, view.w * 0.8 / t.wide), size = base * pop, half = base * t.wide / 2;
         const sx = t.fixed ? view.w / 2 : clamp(view.sx(t.x), half + 8, view.w - half - 8);
         const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : 40) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
-        c.save(); c.translate(sx, sy); c.rotate(t.rot); c.globalAlpha = q > 0.72 ? (1 - q) / 0.28 : 1;
+        c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
         c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();
       }

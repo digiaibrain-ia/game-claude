@@ -75,6 +75,8 @@
       on('b-oficina', () => { s.tap(); g.go('SHOP'); });
       on('b-continuar', () => { s.tap(); g.pause(false); }); on('b-sair', () => { s.back(); g.quit(); });
       on('b-pausa', () => { s.tap(); g.pause(true); });
+      // quem ainda batucava na tela quando a corrida acabou não compra nada sem querer
+      e.oficina.addEventListener('click', ev => { if (g.last && root.performance.now() - this.openAt < 350) { ev.stopPropagation(); ev.preventDefault(); } }, true);
       // só mostra o contorno de foco para quem usa teclado
       root.addEventListener('keydown', () => { this.keys = true; }, true); for (const k of ['touchstart', 'mousedown']) root.addEventListener(k, () => { this.keys = false; }, true);
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
@@ -171,7 +173,7 @@
 
     /* ================= resumo animado ================= */
     openShop() {
-      const L = this.g.last, e = this.el; e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
+      const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
       e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
       e.resumo.classList.toggle('rec', !!((L.rec.altitude && s.altitude > 0) || (L.rec.combo && s.combo > 0)));

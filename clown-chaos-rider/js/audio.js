@@ -70,10 +70,10 @@
       L.windF = filt('bandpass', 400, 0.9); L.windG = g(0); src().connect(L.windF); L.windF.connect(L.windG); L.windG.connect(this.bus);
       L.fireF = filt('lowpass', 420, 0.5); L.fireG = g(0); src().connect(L.fireF); L.fireF.connect(L.fireG); L.fireG.connect(this.bus);
       // Super Drone: motor grave + zunido agudo das hélices, cortados por uma tremulação rápida
-      L.lowO = osc('sawtooth', 52); L.lowO2 = osc('sawtooth', 53.2); L.lowF = filt('lowpass', 320, 1.2);
+      L.lowO = osc('sawtooth', 52); L.lowO2 = osc('sawtooth', 53.2); L.lowF = filt('lowpass', 480, 1.2);
       L.highO = osc('square', 420); L.highO2 = osc('triangle', 633); L.highF = filt('bandpass', 1500, 0.8);
       L.chop = g(0.65); L.chopO = osc('sine', 24); L.chopG = g(0.35); L.chopO.connect(L.chopG); L.chopG.connect(L.chop.gain);
-      const lowG = g(0.62), highG = g(0.15);
+      const lowG = g(0.5), highG = g(0.5);           // o agudo é o que se ouve no alto-falante do celular
       L.lowO.connect(L.lowF); L.lowO2.connect(L.lowF); L.lowF.connect(lowG); lowG.connect(L.chop);
       L.highO.connect(L.highF); L.highO2.connect(L.highF); L.highF.connect(highG); highG.connect(L.chop);
       L.droneG = g(0); L.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : g(1); L.chop.connect(L.droneG); L.droneG.connect(L.pan); L.pan.connect(this.bus);
