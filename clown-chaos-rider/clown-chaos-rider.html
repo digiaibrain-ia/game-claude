@@ -747,7 +747,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   ];
   /* Pulo automático do pula-pula: força (px/s), quanto sobra da velocidade a cada pulo e
      velocidade mínima para continuar pulando (abaixo dela a corrida pode terminar). */
-  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.95, speed: 150 };
+  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.92, speed: 150 };
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
@@ -805,6 +805,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
+    /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
+    hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 
@@ -1408,10 +1410,28 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     run.emit(it.k + '-in', it);
   }
 
+  /* Hidrante estourado: o piloto sobe no jato e fica boiando lá em cima. */
+  function hydrant(run, it) {
+    const b = run.body;
+    grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+    run.emit('hydrant', it.x, b.y);
+  }
+
   /* ---------- enquanto segura ---------- */
   function hold(run, h) {
     const H = run.held, b = run.body, it = H.it; H.t += h;
     b.touchT = b.wheelT = 1; b.w = 0;
+    if (H.k === 'hydrant') {                                   // sobe, desce e sobe de novo na pressão da água
+      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x);
+      const top = base - Y.h - FOOT - Math.sin(H.t / Y.time * Math.PI * 3) * Y.bob;
+      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, top, q); b.a = damp(wrap(b.a), Math.sin(H.t * 17) * 0.22, 14, h);
+      it.va = Math.max(0, base - (b.y + FOOT));                // o jato termina bem nos pés
+      if (H.t >= Y.time) {
+        leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
+        run.emit('hydrant-out', it.x, b.y);
+      }
+      return;
+    }
     if (H.k === 'cannon') {
       const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
       b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);
@@ -1446,12 +1466,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   /* Balanço da barra: à espera, só respira; depois de usada, vira um pêndulo vazio que amansa. */
   function update(it, dt) {
+    if (it.k === 'hydrant') { it.va = damp(it.va, 58, 6, dt); return; }        // sem ninguém em cima, só um esguicho
     if (it.k !== 'trapeze') return;
     if (it.v) it.a = K.trapeze.start + Math.sin(it.t * 1.7 + it.ph) * 0.06;
     else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
   }
 
-  CCR.circus = { KINDS, add, sky, touch, hold, letGo, update, pivot, axisY, REACH };
+  CCR.circus = { KINDS, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -1540,7 +1561,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     cone(x) { return this.onRoad('cone', x, 15, 40); }
     barricade(x) { return this.onRoad('barricade', x, 26, 54); }
     mud(x, len) { return this.onRoad('mud', x, len / 2, 10); }
-    hydrant(x) { return this.onRoad('hydrant', x, 30, 560); }
+    hydrant(x) { return this.onRoad('hydrant', x, 30, CCR.CIRCUS.hydrant.h); }
     tramp(x) { return this.onRoad('tramp', x, 62, 30); }
     barrel(x) { return this.onRoad('barrel', x, 24, 56); }
     ramp(x, len, h) {
@@ -1590,7 +1611,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -240, 6, 0.11);
             break;
           }
-          case 'hidrante': this.hydrant(x + 40); this.starColumn(x + 60, 170, 4, 74); break;
+          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 180, 420, -800, 6, 0.12); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
           case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
           case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
@@ -1627,7 +1648,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           return 1240;
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.6)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
+        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
         case 'cones': {
           const n = r.int(2, 3);
@@ -1823,7 +1844,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        if (it.k === 'trapeze' && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if ((it.k === 'trapeze' || it.k === 'hydrant') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
         const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
@@ -1910,7 +1931,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0; this.jetT = 0;
+      this.mudT = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -2219,7 +2240,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     touchItems(h) {
       const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
       const lift = this.drone.mode === 'lift', reach = this.phase === 'SPACE_PINBALL' ? 190 : lift ? 150 : 118;
-      this.jetT = Math.max(0, this.jetT - h);
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         if (!it.on) continue;
@@ -2255,12 +2275,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             if (Math.abs(dx) < it.w && b.touchT < 0.05) { if (this.mudT <= 0) this.emit('mud', b.x, it.y); this.mudT = 0.06; }
             break;
           case 'hydrant':
-            if (Math.abs(dx) < 46 && feet > -it.h && feet < 60) {
-              const k = 1 + feet / it.h;                  // jato mais forte perto do bico
-              if (b.vy > -(420 + 620 * k)) b.vy -= (2600 + 5200 * k) * h;
-              if (this.jetT <= 0) this.emit('hydrant', it.x, b.y);
-              this.jetT = 0.35; b.touchT = Math.max(b.touchT, 0.05);
-            }
+            if (it.v && Math.abs(dx) < 46 && feet > -it.h - 20 && feet < 60) circus.hydrant(this, it);
             break;
           case 'tramp':
             if (this.wear <= 0.9 && Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
@@ -4098,14 +4113,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     c.restore();
   }
   /* Jato do hidrante: coluna de água com bordas ondulando e espuma no topo. */
+  /* Jato do hidrante: coluna de água do bico (44 px do chão) até `it.va`, que é a altura dos pés
+     de quem está em cima; sem ninguém é só um esguicho. A espuma nunca passa dessa altura. */
   function jet(c, it, t) {
-    const h = it.h * (0.94 + 0.06 * Math.sin(t * 7 + it.ph)), n = 12;
-    const edge = (s, q) => s * (12 + q * 24 + Math.sin(q * 13 - t * 21 + s) * (3 + q * 6));
+    const h = Math.max(8, it.va - 44), n = 10, top = -44 - h;
+    const edge = (s, q) => s * (13 + q * 15 + Math.sin(q * 13 - t * 21 + s) * (3 + q * 4));
     c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(edge(-1, i / n), -44 - h * i / n); for (let i = n; i >= 0; i--) c.lineTo(edge(1, i / n), -44 - h * i / n); c.closePath();
-    c.fillStyle = 'rgba(88,205,255,.72)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,104,190,.55)'; c.stroke();
-    c.beginPath(); for (let k = -1; k <= 1; k++) for (let i = 0; i < 4; i++) { const q = (t * 1.5 + i * 0.25 + k * 0.13 + 9) % 1; c.moveTo(k * (5 + q * 13), -44 - h * q); c.lineTo(k * (6 + q * 15), -44 - h * q - 34); }
-    c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.8)'; c.stroke();
-    for (let i = 0; i < 6; i++) { const a = t * 6 + i * 1.05, x = Math.sin(a) * 34 + (i - 2.5) * 9, y = -44 - h + Math.cos(a * 1.3) * 12; dot(c, x, y, 13 + (i % 3) * 4, i & 1 ? '#ffffff' : '#c9f1ff'); }
+    c.fillStyle = 'rgba(46,190,255,.82)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,104,190,.7)'; c.stroke();
+    c.beginPath(); for (let k = -1; k <= 1; k++) for (let i = 0; i < 3; i++) { const q = (t * 2.2 + i * 0.33 + k * 0.13 + 9) % 1, y = -44 - h * q; c.moveTo(k * (5 + q * 9), y); c.lineTo(k * (6 + q * 10), Math.max(top + 6, y - 24)); }
+    c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke();
+    for (let i = 0; i < 5; i++) dot(c, (i - 2) * 11 + Math.sin(t * 9 + i * 2) * 4, top + 13 + Math.cos(t * 11 + i) * 3, 9 + (i % 2) * 3, i & 1 ? '#ffffff' : '#c9f1ff');
+    for (let i = 0; i < 6; i++) { const q = (t * 1.4 + i / 6) % 1, s = i & 1 ? 1 : -1; dot(c, s * (20 + q * 38), top + 16 + q * q * h * 0.7, 3.6 * (1 - q * 0.5), '#9fe3ff'); }
   }
 
   /* ---------- planeta: corpo pronto, rosto vivo ---------- */
@@ -4937,6 +4955,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      'hydrant-in'() { g.shake(0.2); g.buzz(15); },
+      'hydrant-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.05); parts.shout('CHUÁÁ!', 36, TEAL, 1); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
       boing(x, y) { sound.boing(); g.rider.boing(); parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); parts.ring(x, y - 6, 8, 60, 0.22, 7, CREAM); g.shake(0.12); },
       land(hit, wheels, x) {
         const k = clamp(hit / 1200, 0, 1), y = g.run.terrain.height(x); g.rider.impact(hit, wheels); sound.land(hit, wheels); g.shake(0.15 + 0.6 * k); if (hit > 420) g.punch(0.03 + 0.07 * k);
@@ -6206,7 +6226,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
-        if (H && H.it === it) continue;                                       // o que está em uso é desenhado junto do piloto
+        if (H && H.it === it && H.k !== 'hydrant') continue;                 // canhão e trapézio em uso vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }

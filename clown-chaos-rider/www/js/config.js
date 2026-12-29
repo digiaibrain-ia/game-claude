@@ -148,7 +148,7 @@
   ];
   /* Pulo automático do pula-pula: força (px/s), quanto sobra da velocidade a cada pulo e
      velocidade mínima para continuar pulando (abaixo dela a corrida pode terminar). */
-  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.95, speed: 150 };
+  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.92, speed: 150 };
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
@@ -206,6 +206,8 @@
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
+    /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
+    hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 

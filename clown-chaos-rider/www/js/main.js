@@ -295,7 +295,7 @@
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
-        if (H && H.it === it) continue;                                       // o que está em uso é desenhado junto do piloto
+        if (H && H.it === it && H.k !== 'hydrant') continue;                 // canhão e trapézio em uso vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }

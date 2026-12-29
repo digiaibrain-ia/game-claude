@@ -209,14 +209,17 @@
     c.restore();
   }
   /* Jato do hidrante: coluna de água com bordas ondulando e espuma no topo. */
+  /* Jato do hidrante: coluna de água do bico (44 px do chão) até `it.va`, que é a altura dos pés
+     de quem está em cima; sem ninguém é só um esguicho. A espuma nunca passa dessa altura. */
   function jet(c, it, t) {
-    const h = it.h * (0.94 + 0.06 * Math.sin(t * 7 + it.ph)), n = 12;
-    const edge = (s, q) => s * (12 + q * 24 + Math.sin(q * 13 - t * 21 + s) * (3 + q * 6));
+    const h = Math.max(8, it.va - 44), n = 10, top = -44 - h;
+    const edge = (s, q) => s * (13 + q * 15 + Math.sin(q * 13 - t * 21 + s) * (3 + q * 4));
     c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(edge(-1, i / n), -44 - h * i / n); for (let i = n; i >= 0; i--) c.lineTo(edge(1, i / n), -44 - h * i / n); c.closePath();
-    c.fillStyle = 'rgba(88,205,255,.72)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,104,190,.55)'; c.stroke();
-    c.beginPath(); for (let k = -1; k <= 1; k++) for (let i = 0; i < 4; i++) { const q = (t * 1.5 + i * 0.25 + k * 0.13 + 9) % 1; c.moveTo(k * (5 + q * 13), -44 - h * q); c.lineTo(k * (6 + q * 15), -44 - h * q - 34); }
-    c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.8)'; c.stroke();
-    for (let i = 0; i < 6; i++) { const a = t * 6 + i * 1.05, x = Math.sin(a) * 34 + (i - 2.5) * 9, y = -44 - h + Math.cos(a * 1.3) * 12; dot(c, x, y, 13 + (i % 3) * 4, i & 1 ? '#ffffff' : '#c9f1ff'); }
+    c.fillStyle = 'rgba(46,190,255,.82)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(20,104,190,.7)'; c.stroke();
+    c.beginPath(); for (let k = -1; k <= 1; k++) for (let i = 0; i < 3; i++) { const q = (t * 2.2 + i * 0.33 + k * 0.13 + 9) % 1, y = -44 - h * q; c.moveTo(k * (5 + q * 9), y); c.lineTo(k * (6 + q * 10), Math.max(top + 6, y - 24)); }
+    c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke();
+    for (let i = 0; i < 5; i++) dot(c, (i - 2) * 11 + Math.sin(t * 9 + i * 2) * 4, top + 13 + Math.cos(t * 11 + i) * 3, 9 + (i % 2) * 3, i & 1 ? '#ffffff' : '#c9f1ff');
+    for (let i = 0; i < 6; i++) { const q = (t * 1.4 + i / 6) % 1, s = i & 1 ? 1 : -1; dot(c, s * (20 + q * 38), top + 16 + q * q * h * 0.7, 3.6 * (1 - q * 0.5), '#9fe3ff'); }
   }
 
   /* ---------- planeta: corpo pronto, rosto vivo ---------- */

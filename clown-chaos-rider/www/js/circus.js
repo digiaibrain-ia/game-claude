@@ -81,10 +81,28 @@
     run.emit(it.k + '-in', it);
   }
 
+  /* Hidrante estourado: o piloto sobe no jato e fica boiando lá em cima. */
+  function hydrant(run, it) {
+    const b = run.body;
+    grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+    run.emit('hydrant', it.x, b.y);
+  }
+
   /* ---------- enquanto segura ---------- */
   function hold(run, h) {
     const H = run.held, b = run.body, it = H.it; H.t += h;
     b.touchT = b.wheelT = 1; b.w = 0;
+    if (H.k === 'hydrant') {                                   // sobe, desce e sobe de novo na pressão da água
+      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x);
+      const top = base - Y.h - FOOT - Math.sin(H.t / Y.time * Math.PI * 3) * Y.bob;
+      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, top, q); b.a = damp(wrap(b.a), Math.sin(H.t * 17) * 0.22, 14, h);
+      it.va = Math.max(0, base - (b.y + FOOT));                // o jato termina bem nos pés
+      if (H.t >= Y.time) {
+        leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
+        run.emit('hydrant-out', it.x, b.y);
+      }
+      return;
+    }
     if (H.k === 'cannon') {
       const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
       b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);
@@ -119,10 +137,11 @@
 
   /* Balanço da barra: à espera, só respira; depois de usada, vira um pêndulo vazio que amansa. */
   function update(it, dt) {
+    if (it.k === 'hydrant') { it.va = damp(it.va, 58, 6, dt); return; }        // sem ninguém em cima, só um esguicho
     if (it.k !== 'trapeze') return;
     if (it.v) it.a = K.trapeze.start + Math.sin(it.t * 1.7 + it.ph) * 0.06;
     else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
   }
 
-  CCR.circus = { KINDS, add, sky, touch, hold, letGo, update, pivot, axisY, REACH };
+  CCR.circus = { KINDS, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

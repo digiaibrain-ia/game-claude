@@ -83,7 +83,7 @@
     cone(x) { return this.onRoad('cone', x, 15, 40); }
     barricade(x) { return this.onRoad('barricade', x, 26, 54); }
     mud(x, len) { return this.onRoad('mud', x, len / 2, 10); }
-    hydrant(x) { return this.onRoad('hydrant', x, 30, 560); }
+    hydrant(x) { return this.onRoad('hydrant', x, 30, CCR.CIRCUS.hydrant.h); }
     tramp(x) { return this.onRoad('tramp', x, 62, 30); }
     barrel(x) { return this.onRoad('barrel', x, 24, 56); }
     ramp(x, len, h) {
@@ -133,7 +133,7 @@
             this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -240, 6, 0.11);
             break;
           }
-          case 'hidrante': this.hydrant(x + 40); this.starColumn(x + 60, 170, 4, 74); break;
+          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 180, 420, -800, 6, 0.12); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
           case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
           case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
@@ -170,7 +170,7 @@
           return 1240;
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.6)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
+        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
         case 'cones': {
           const n = r.int(2, 3);
@@ -366,7 +366,7 @@
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        if (it.k === 'trapeze' && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if ((it.k === 'trapeze' || it.k === 'hydrant') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
         const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);

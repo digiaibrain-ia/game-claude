@@ -84,7 +84,7 @@ test('recargas: buzina devolve 1, spray devolve 2, e tanque cheio vira estrela',
 test('barril: mega-impulso para cima e para a frente', () => { const r = meet((w, x) => w.barrel(x)); assert(r.has('barrel')); assert(r.fast > r.before + 350, `${r.before} -> ${r.fast}`); assert(r.height > 300); assert(!r.piece.on); });
 test('cama elástica e hidrante: jogam para o alto', () => {
   const t = meet((w, x) => w.tramp(x)); assert(t.has('tramp')); assert(t.height > 330, 'cama ' + t.height);
-  const h = meet((w, x) => w.hydrant(x), { speed: 420 }); assert(h.has('hydrant')); assert(h.height > 200, 'hidrante ' + h.height);
+  const h = meet((w, x) => w.hydrant(x), { speed: 420 }); assert(h.has('hydrant') && h.has('hydrant-out')); assert(h.height > 200, 'hidrante ' + h.height);
 });
 test('rampa e cama elástica: funcionam em qualquer subida ou descida da pista', () => {
   for (const speed of [500, 700, 1000, 1400]) for (let x = 3000; x < 24000; x += 1310) {
@@ -174,6 +174,13 @@ test('risco: quanto mais longo, mais forte, e o empurrão continua um instante',
 });
 
 test('pula-pula: quica sozinho enquanto anda, para quando o embalo acaba e rende menos distância que a bicicleta', () => {
-  const go = id => { const r = launch({ seed: 21, vehicle: id }, (x, n) => { if (n % 9 === 0) x.tap(); }); let n = 0, boings = 0; const emit = r.emit; r.emit = (e, ...a) => { if (e === 'boing') boings++; emit(e, ...a); }; r.drone.wait = 1e9; while (!r.over && n++ < 30000) { r.drone.wait = 1e9; r.step(DT); if (r.sos > 0) r.sos = 0.001; } return { over: r.over, boings, d: r.distance }; };
-  const pogo = go('pogo'), bmx = go('bmx'); assert(pogo.over, 'não terminou'); assert(pogo.boings >= 3, 'quicou ' + pogo.boings); assert.strictEqual(bmx.boings, 0); assert(pogo.d < bmx.d * 1.15, `pula-pula ${pogo.d} m x bmx ${bmx.d} m`);
+  const go = vehicle => { let d = 0, boings = 0; for (let k = 1; k <= 40; k++) { const r = play({ seed: k * 97, vehicle, levels: LV(0) }, 0.6); assert(r.ended, 'não terminou ' + k); d += r.sum.distance; boings += r.ev.boing || 0; } return { d: d / 40, boings: boings / 40 }; };
+  const pogo = go('pogo'), bmx = go('bmx'); assert(pogo.boings >= 3, 'quicou ' + pogo.boings); assert.strictEqual(bmx.boings, 0); assert(pogo.d < bmx.d, `pula-pula ${pogo.d | 0} m x bmx ${bmx.d | 0} m`);
+});
+
+test('hidrante: boia 0,6 s no topo do jato, sobe-desce-sobe, e sai com metade da força do canhão', () => {
+  const { run, b, w, ev } = fly({ vx: 500, alt: 0 }); b.place(6000, w.terrain.base(6000) - 30); b.vx = 500; b.touchT = 0; const it = w.hydrant(6030), ys = [], t0 = [];
+  for (let i = 0; i < 90 && !ev.some(e => e[0] === 'hydrant-out'); i++) { run.step(DT); if (run.held) { ys.push(b.y); t0.push(run.held && run.held.t); assert(Math.abs(it.va - (w.terrain.base(it.x) - b.y - 30)) < 1, 'jato passou dos pés'); } }
+  const held = ys.length * DT; assert(held > 0.5 && held < 0.66, 'segurou ' + held); let turns = 0; for (let i = 11; i < ys.length - 1; i++) if ((ys[i] - ys[i - 1]) * (ys[i + 1] - ys[i]) < 0) turns++;
+  assert(turns >= 2, 'não balançou: ' + turns); assert(Math.abs(-b.vy - 0.5 * CCR.CIRCUS.cannon.speed) < 60, 'força ' + -b.vy); assert(b.vx >= 400);
 });

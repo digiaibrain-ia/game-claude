@@ -63,7 +63,7 @@
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0; this.jetT = 0;
+      this.mudT = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -372,7 +372,6 @@
     touchItems(h) {
       const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
       const lift = this.drone.mode === 'lift', reach = this.phase === 'SPACE_PINBALL' ? 190 : lift ? 150 : 118;
-      this.jetT = Math.max(0, this.jetT - h);
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         if (!it.on) continue;
@@ -408,12 +407,7 @@
             if (Math.abs(dx) < it.w && b.touchT < 0.05) { if (this.mudT <= 0) this.emit('mud', b.x, it.y); this.mudT = 0.06; }
             break;
           case 'hydrant':
-            if (Math.abs(dx) < 46 && feet > -it.h && feet < 60) {
-              const k = 1 + feet / it.h;                  // jato mais forte perto do bico
-              if (b.vy > -(420 + 620 * k)) b.vy -= (2600 + 5200 * k) * h;
-              if (this.jetT <= 0) this.emit('hydrant', it.x, b.y);
-              this.jetT = 0.35; b.touchT = Math.max(b.touchT, 0.05);
-            }
+            if (it.v && Math.abs(dx) < 46 && feet > -it.h - 20 && feet < 60) circus.hydrant(this, it);
             break;
           case 'tramp':
             if (this.wear <= 0.9 && Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
