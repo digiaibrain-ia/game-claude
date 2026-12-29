@@ -166,7 +166,7 @@
         // braços: equilibram no chão, abanam no ar, sobem no drone
         let hx = R.hands[i][0], hy = R.hands[i][1] - 5; const ph = this.t * 9.5 + i * 2.3;
         if (this.veh !== 'bmx' || this.cheer > 0.4) {
-          if (s.mode === 'idle') { hx = i ? -20 : 21; hy = -4 + Math.sin(this.t * 2.4 + i) * 1.5; if (!i && (this.t % 5) > 3.6) { hx = 33 + Math.sin(this.t * 15) * 6; hy = -54; } }
+          if (s.mode === 'idle') { hx = i ? -21 : 20; hy = (i ? -13 : -17) + Math.sin(this.t * 2.4 + i) * 1.8; if (!i && (this.t % 5) > 3.6) { hx = 33 + Math.sin(this.t * 15) * 6; hy = -54; } }
           else if (air) { hx = (i ? -30 : 33) + Math.cos(ph) * 7; hy = -46 + Math.sin(ph) * 12; }
           else { hx += Math.sin(this.t * 6 + i * 3) * 2.5; hy += this.squat * 0.6; }
           if (this.effort > 0.1) { hx = lerp(hx, i ? -26 : -12, this.effort); hy = lerp(hy, i ? -2 : 2, this.effort); }
@@ -223,16 +223,28 @@
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);
-      // braço erguido passa por trás da cabeça, para não tapar o rosto
-      const raised = this.honkT >= 0.4 && (this.air > 0.5 || this.cheer > 0.4 || (this.mode === 'idle' && this.t % 5 > 3.6));
-      if (raised) this.arm(c, 0, neckX + 1, neckY + 5, L);
+      this.arm(c, 0, neckX + 1, neckY + 5, L);              // antes da cabeça: o ombro nunca tapa o rosto
       c.save(); c.translate(headX, headY); c.rotate(headTilt);
       if (girl) this.headGirl(c, L); else this.headBoy(c, L);
       c.restore();
       if (girl) this.tail(c, 0, headX - 13, headY - 4, L.hairA, L.hairA2);
-      if (!raised) this.arm(c, 0, neckX + 1, neckY + 5, L);
       if (this.honkT < 0.4) this.horn(c);
       if (this.dizzy > 0) this.stars(c, headX, headY);
+    }
+
+    /* Só o veículo, parado: miniaturas da garagem. */
+    drawVehicle(c) {
+      const f = RIG.patins.feet;
+      if (this.veh === 'bmx') this.bike(c);
+      else if (this.veh === 'patins') for (const [x, y, back] of [[f[1][0] + 7, f[1][1], true], [f[0][0] - 7, f[0][1], false]]) { c.save(); c.translate(x, y); this.skate(c, back); c.restore(); }
+      else this.board(c, { x: 0, y: 0 }, 0);
+    }
+    /* Só a cabeça, em volta da origem: seletor de personagem e altímetro. */
+    drawHead(c) {
+      const L = LOOK[this.ch], girl = this.ch === 'palhaca';
+      if (girl) this.tail(c, 1, 12, -6, L.hairB, L.hairB2);
+      if (girl) this.headGirl(c, L); else this.headBoy(c, L);
+      if (girl) this.tail(c, 0, -13, -4, L.hairA, L.hairA2);
     }
 
     arm(c, i, sx, sy, L) {
@@ -243,7 +255,7 @@
       }
       const d = Math.hypot(hx - sx, hy - sy), max = len * 2 + 4;
       if (d > max) { hx = sx + (hx - sx) * max / d; hy = sy + (hy - sy) * max / d; }
-      const e = bend(sx, sy, hx, hy, Math.max(len, d / 2 + 1), i ? 0.75 : -0.75);
+      const soft = this.mode === 'idle' && d < 40 ? 1.25 : 0.75, e = bend(sx, sy, hx, hy, Math.max(len, d / 2 + 1), i ? soft : -soft);   // parado, o cotovelo dobra mais
       limb(c, sx, sy, e[0], e[1], hx, hy, 7.5, i ? shade(L.sleeve) : L.sleeve);
       // punho e luva
       const a = Math.atan2(hy - e[1], hx - e[0]);

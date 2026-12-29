@@ -6,8 +6,9 @@ for (const f of ['config', 'physics', 'world', 'run']) require('../js/' + f + '.
 const CCR = globalThis.CCR;
 const { rng, clamp } = CCR.math;
 
-/* Robô com habilidade de 0 (só embala) a 1 (usa tudo): toca na ladeira, pula parte dos
-   obstáculos, risca quando começa a cair e persegue o drone. */
+/* Robô que joga como uma pessoa, com habilidade de 0 a 1: toca na ladeira, pula parte dos
+   obstáculos, risca quando está perdendo o embalo e mira no drone. Quanto menos hábil,
+   mais buzina desperdiça e menos obstáculos evita. */
 class Bot {
   constructor(run, skill, seed) { this.run = run; this.skill = skill; this.r = rng(seed ^ 0x5EED); this.tapT = 0.3; this.wait = 0; this.jumped = null; }
   step(dt) {
@@ -23,18 +24,17 @@ class Bot {
       return;
     }
     if (run.phase === 'DRONE_ASCENT') { run.steer(Math.sin(run.t * 2) * sk * 0.6); return; }
-    if (this.wait > 0 || run.charges <= 0) return;
+    if (this.wait > 0 || run.charges <= 0 || sk <= 0) return;
     const d = run.drone;
-    if (d.mode === 'cross' && this.r() < sk) {
+    if (d.mode === 'cross' && !d.sure) {
       const dx = d.x - b.x, dy = d.y + 158 - b.y;
-      if (dx > 0 && dx < 900 && Math.abs(dy) < 700) { run.boost(dx, dy - 60); this.wait = 0.5; return; }
+      if (Math.hypot(dx, dy) < 1300 && this.r() < sk) { run.boost(dx, dy); this.wait = 0.6; return; }
+      this.wait = 0.4; return;
     }
     if (run.phase === 'SPACE_PINBALL') { if (b.vy > 420 && this.r() < 0.02 * sk) { run.boost(0.6, -0.8); this.wait = 1; } return; }
-    const gap = run.terrain.height(b.x) - b.y;
-    if ((b.vy > 80 && gap < 420) || (b.touchT < 0.1 && b.speed < 420)) {
-      if (this.r() < 0.15 + sk) run.boost(1, -0.55 - 0.5 * sk * this.r());
-      this.wait = 0.35;
-    }
+    const gap = run.terrain.height(b.x) - b.y, slow = b.speed < 440 && (b.touchT < 0.1 || (b.vy > 0 && gap < 160));
+    if (slow && (run.charges > 1 || sk < 0.5 || b.speed < 200)) { run.boost(1, -0.45 - 0.6 * this.r()); this.wait = 0.4; }        // guarda a última para o drone
+    else if (this.r() < (1 - sk) * 0.03) { run.boost(this.r() * 1.6 - 0.4, -this.r()); this.wait = 0.5; }                          // risco à toa
   }
 }
 

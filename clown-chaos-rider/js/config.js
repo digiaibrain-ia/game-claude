@@ -70,6 +70,18 @@
     /* Turbo Buzina */
     BOOST: 640, BOOST_CD: 0.15,
 
+    /* amortecedor: fração da pancada devolvida para a frente (base, por nível) e cansaço a cada pouso */
+    SPRING: 0.04, SPRING_LV: 0.03, TIRE: 0.965,
+
+    /* Super Drone: quanto a próxima passagem demora mais a cada carona */
+    LIFT_GROW: 6,
+    /* pinball: o empurrão dos planetas cansa a cada batida do combo, até este mínimo */
+    TIRED: 0.015, TIRED_MIN: 0.6,
+    /* depois de um tempo no espaço (s), a Terra puxa cada vez mais: a visita sempre acaba */
+    PULL_LO: 9, PULL_HI: 26, PULL: 1.25,
+    /* reentrada: fração do embalo devolvida, velocidade mínima e bônus por batida em planeta */
+    BACK_KEEP: 0.9, BACK_MIN: 420, BACK_HIT: 14,
+
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 260,
 
@@ -119,36 +131,36 @@
   CCR.MAX_LEVEL = 5;
   CCR.UPGRADES = [
     {
-      id: 'wheels', name: 'Rodinhas & Rolamentos', cost: [25, 60, 130, 240, 400],
+      id: 'wheels', name: 'Rodinhas & Rolamentos', cost: [30, 80, 200, 480, 1000],
       value: l => 940 + 175 * l,
-      label: l => `Velocidade na rampa: ${Math.round((940 + 175 * l) / 10)}`
+      what: 'Velocidade', show: l => String(Math.round((940 + 175 * l) / 10))
     },
     {
-      id: 'horns', name: 'Reserva de Buzinas', cost: [35, 80, 150, 270, 440],
+      id: 'horns', name: 'Reserva de Buzinas', cost: [40, 110, 260, 600, 1200],
       value: l => 3 + l,
-      label: l => `Cargas no ar: ${3 + l}`
+      what: 'Cargas', show: l => String(3 + l)
     },
     {
-      id: 'bounce', name: 'Amortecedores & Shape', cost: [25, 60, 120, 230, 380],
+      id: 'bounce', name: 'Amortecedores & Shape', cost: [30, 80, 200, 480, 1000],
       value: l => 0.42 + 0.074 * l,
-      label: l => `Quique: ${Math.round((0.42 + 0.074 * l) * 100)}%`
+      what: 'Quique', show: l => Math.round((0.42 + 0.074 * l) * 100) + '%'
     },
     {
-      id: 'aero', name: 'Aerodinâmica', cost: [25, 60, 120, 230, 380],
+      id: 'aero', name: 'Aerodinâmica', cost: [30, 80, 200, 480, 1000],
       value: l => 1 - 0.145 * l,
-      label: l => `Resistência do ar: ${Math.round((1 - 0.145 * l) * 100)}%`
+      what: 'Arrasto', show: l => Math.round((1 - 0.145 * l) * 100) + '%'
     },
     {
-      id: 'drone', name: 'Sinalizador de Drone', cost: [40, 90, 170, 300, 480],
+      id: 'drone', name: 'Sinalizador de Drone', cost: [40, 110, 260, 600, 1200],
       value: l => l,
-      label: l => `Drone a cada ${Math.round(CCR.droneEvery(l))} s, sobe ${Math.round(CCR.droneTop(l) / 10)} m`
+      what: 'A cada', show: l => Math.round(CCR.droneEvery(l)) + ' s'
     }
   ];
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
   CCR.droneEvery = l => 17 - 2.3 * l;
   CCR.droneTop = l => 18600 + 700 * l;
   /* Chamado de Drone: item de uso único comprado na oficina. */
-  CCR.DRONE_CALL = { price: 60, max: 3 };
+  CCR.DRONE_CALL = { price: 100, max: 3 };
 
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);

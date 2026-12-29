@@ -18,9 +18,10 @@
       for (let i = 0; i < MAX; i++) this.list.push({ on: false, k: '', x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 1, s: 1, s2: 1, col: '', a: 0, va: 0, g: 0, d: 0, top: false });
       this.next = 0;
       this.texts = [];
-      for (let i = 0; i < MAX_TEXT; i++) this.texts.push({ on: false, s: '', x: 0, y: 0, t: 0, life: 1, size: 30, col: '#fff', rot: 0, dy: 0 });
+      for (let i = 0; i < MAX_TEXT; i++) this.texts.push({ on: false, s: '', x: 0, y: 0, t: 0, life: 1, size: 30, col: '#fff', rot: 0, fixed: false, row: 0, wide: 0 });
       this.nextText = 0;
       this.density = 1;               // cai sozinha em aparelhos lentos
+      this.zoom = 1;
     }
     clear() { for (const p of this.list) p.on = false; for (const t of this.texts) t.on = false; }
     count() { let n = 0; for (const p of this.list) if (p.on) n++; return n; }
@@ -75,10 +76,21 @@
     }
 
     /* ---------- textos ---------- */
+    /* Texto preso a um ponto do mundo (+3 numa estrela, por exemplo). */
     text(s, x, y, size, col, life) {
-      for (const t of this.texts) if (t.on && t.t < 0.5 && Math.abs(t.y - y) < 60) y = Math.min(y, t.y - 64);     // não empilha em cima de outro
+      for (const t of this.texts) if (t.on && !t.fixed && t.t < 0.4 && Math.abs(t.x - x) * this.zoom < 120 && Math.abs(t.y - y) * this.zoom < 28) y = t.y - 34 / this.zoom;   // não escreve em cima de outro
+      return this.letter(s, x, y, size, col, life || 0.9, false);
+    }
+    /* Grito no alto da tela: no máximo dois ao mesmo tempo, um embaixo do outro. */
+    shout(s, size, col, life) {
+      let row = 0;
+      for (const t of this.texts) if (t.on && t.fixed) { if (t.t > 0.7 && t.row === 0) t.on = false; else if (t.row === 0) row = 1; }
+      if (row) for (const t of this.texts) if (t.on && t.fixed && t.row === 1) t.on = false;
+      const t = this.letter(s, 0, 0, size, col, life || 1.25, true); t.row = row; return t;
+    }
+    letter(s, x, y, size, col, life, fixed) {
       const t = this.texts[this.nextText]; this.nextText = (this.nextText + 1) % MAX_TEXT;
-      t.on = true; t.s = s; t.x = x; t.y = y; t.t = 0; t.life = life || 1.15; t.size = size; t.col = col || '#ffc629'; t.rot = rnd(-0.07, 0.07);
+      t.on = true; t.s = s; t.x = x; t.y = y; t.t = 0; t.life = life; t.size = size; t.col = col || '#ffc629'; t.rot = rnd(-0.06, 0.06); t.fixed = fixed; t.row = 0; t.wide = 0;
       return t;
     }
 
@@ -115,17 +127,20 @@
       c.globalAlpha = 1;
     }
 
-    /* Textos em tamanho fixo de tela: chegam com um salto e sobem devagar. */
+    /* Textos em tamanho fixo de tela: chegam com um salto e sobem devagar.
+       view: { w, h, head (altura livre no topo), sx(x), sy(y) } */
     drawTexts(c, view) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       for (const t of this.texts) {
         if (!t.on) continue;
         const q = t.t / t.life, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : 1;
-        const size = Math.min(t.size, view.w / Math.max(4, t.s.length * 0.72)) * pop;
-        const half = Math.min(view.w / 2, size * t.s.length * 0.36), sx = clamp(view.sx(t.x), half + 8, view.w - half - 8), sy = clamp(view.sy(t.y) - q * 46, view.top + size, view.h - 120);
+        if (!t.wide) { c.font = '100px Chango, "Arial Black", sans-serif'; t.wide = c.measureText(t.s).width / 100 + 0.34; }     // largura real, para sempre caber na tela
+        const base = Math.min(t.fixed && !view.tall ? t.size * 0.8 : t.size, view.w * 0.8 / t.wide), size = base * pop, half = base * t.wide / 2;
+        const sx = t.fixed ? view.w / 2 : clamp(view.sx(t.x), half + 8, view.w - half - 8);
+        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : 40) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot); c.globalAlpha = q > 0.72 ? (1 - q) / 0.28 : 1;
-        c.font = `${Math.round(size)}px Chango, "Arial Black", sans-serif`;
-        c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.05); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();
+        c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
+        c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();
       }
       c.globalAlpha = 1;
     }

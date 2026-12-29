@@ -1,0 +1,337 @@
+/* main.js — junta tudo: máquina de estados, laço de quadros, câmera e desenho.
+
+   Estados: MENU, GARAGE, SHOP (telas) e LAUNCH, FLYING, DRONE_ASCENT, SPACE_PINBALL (corrida).
+   Quem decide a fase da corrida é o run.js; aqui ela só vira o estado do jogo. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, doc = root.document;
+  const { clamp, lerp, damp, ease, TAU } = CCR.math;
+  const { props } = CCR, C = CCR.CFG;
+
+  /* Para onde cada estado pode ir. Qualquer outra troca é recusada. */
+  const NEXT = {
+    BOOT: ['MENU'],
+    MENU: ['GARAGE', 'SHOP', 'LAUNCH'],
+    GARAGE: ['MENU', 'SHOP', 'LAUNCH'],
+    SHOP: ['MENU', 'GARAGE', 'LAUNCH'],
+    LAUNCH: ['FLYING', 'SHOP', 'MENU', 'LAUNCH'],
+    FLYING: ['DRONE_ASCENT', 'SPACE_PINBALL', 'SHOP', 'MENU', 'LAUNCH'],
+    DRONE_ASCENT: ['SPACE_PINBALL', 'SHOP', 'MENU', 'LAUNCH'],
+    SPACE_PINBALL: ['FLYING', 'DRONE_ASCENT', 'SHOP', 'MENU', 'LAUNCH']
+  };
+  const RUNNING = { LAUNCH: 1, FLYING: 1, DRONE_ASCENT: 1, SPACE_PINBALL: 1 };
+  const QUALITY = [1, 0.84, 0.7, 0.58];                 // degraus de resolução para aparelhos lentos
+  const TRAIL = 46;
+  /* Mínimo entre dois valores, sem quina na passagem de um para o outro. */
+  const softMin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
+
+  class Game {
+    constructor(canvas) {
+      this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
+      this.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.store = new CCR.Store(); this.sound = new CCR.Sound();
+      this.parts = new CCR.Particles(); this.scene = new CCR.Scenery();
+      this.rider = new CCR.sprites.Rider('palhaco', 'skate');
+      this.state = 'BOOT'; this.stateT = 0; this.t = 0; this.clock = 0; this.paused = false;
+      this.counting = false; this.banked = 0; this.last = null; this.endT = 0; this.wins = null;
+      this.frozen = 0; this.slow = 0; this.flash = 0; this.flashCol = '#fff'; this.iris = 0; this.queue = [];
+      this.trail = { x: new Float32Array(TRAIL), y: new Float32Array(TRAIL), n: 0, i: 0 };
+      this.cam = { x: 0, y: 0, z: 1, ox: 0, oy: 0, gy: 0, k: 0, shake: 0, punch: 0, snap: true };
+      this.view = { w: 1, h: 1, x: 0, y: 0, z: 1, z0: 1, left: 0, right: 0, top: 0, bottom: 0, head: 60, tall: true };
+      this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
+      this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
+      this.step = 0; this.perf = { n: 0, sum: 0, before: 0, tried: false, good: 0 };
+      this.seed = this.newSeed();
+      this.juice = CCR.juice(this);
+      this.run = new CCR.Run((e, a, b, c, d) => { if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.frame = this.frame.bind(this);
+    }
+
+    newSeed() { return root.__seed !== undefined ? root.__seed : (Math.random() * 4294967296) >>> 0; }
+    get inRun() { return !!RUNNING[this.state]; }
+
+    boot(kept) {
+      this.store.load();
+      if (kept && kept.save) this.store.adopt(kept.save);
+      this.sound.setMuted(this.store.data.mute);
+      this.resize();
+      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); this.scene.prepare();
+      this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
+      this.idle(); this.go('MENU');
+      root.addEventListener('pagehide', () => this.bank());
+      doc.addEventListener('visibilitychange', () => {
+        if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
+        else { this.lastTs = 0; this.sound.wake(); }
+      });
+      if (!root.__pauseLoop) root.requestAnimationFrame(this.frame);
+    }
+
+    /* ================= máquina de estados ================= */
+    go(next) {
+      const from = NEXT[this.state];
+      if (!from || from.indexOf(next) < 0) return false;
+      const old = this.state;
+      this.state = next; this.stateT = 0; this.paused = false;
+      if (!RUNNING[next]) { this.sound.hush(); this.frozen = this.slow = 0; }
+      this.ui.show(next, old);
+      return true;
+    }
+
+    /* Deixa o piloto parado no alto da ladeira, atrás das telas. */
+    idle() {
+      const d = this.store.data;
+      this.rider.set(d.char, d.vehicle); this.rider.reset();
+      this.counting = false; this.wins = null; this.last = null; this.clearStage();
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, first: d.runs === 0 });
+      this.cam.snap = true;
+    }
+    clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
+
+    /* Começa (ou recomeça) uma corrida. É instantâneo: nada é recarregado. */
+    play() {
+      this.bank();
+      const d = this.store.data, again = this.inRun || !!this.last;      // já houve corrida: o piloto está longe da largada
+      if (this.inRun) this.seed = this.newSeed();
+      if (!this.go('LAUNCH')) return false;
+      this.last = null; this.wins = null; this.banked = 0; this.counting = true;
+      this.clearStage();
+      this.rider.set(d.char, d.vehicle); this.rider.reset();
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, first: d.runs === 0 });
+      if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
+      return true;
+    }
+    /* Guarda no cofre as estrelas já coletadas, sem contar duas vezes. */
+    bank() {
+      if (!this.counting) return;
+      const extra = this.run.stars - this.banked;
+      this.store.data.calls = this.run.calls;
+      if (extra > 0) { this.store.earn(extra); this.banked = this.run.stars; }
+      this.store.save();
+    }
+    finish() {
+      const s = this.run.summary(); this.bank();
+      const rec = this.wins || this.records(s); this.store.finishRun(s);
+      this.counting = false; this.last = { s, rec }; this.seed = this.newSeed();
+      this.go('SHOP');
+    }
+    records(s) { const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
+    quit() { this.bank(); this.counting = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+
+    pause(on) {
+      if (!this.inRun || this.paused === on) return;
+      this.paused = on; this.lastTs = 0; if (on) this.sound.hush(); this.ui.pause(on);
+    }
+    toggleMute() { const d = this.store.data; d.mute = !d.mute; this.store.save(); this.sound.setMuted(d.mute); if (!d.mute) { this.sound.unlock(); this.sound.tap(); } this.ui.refresh(); }
+
+    /* Toque no palhaço nas telas: ele responde com a buzina. */
+    poke(x, y) {
+      const v = this.view, b = this.run.body, dx = (x - v.sx(b.x)) / v.z, dy = (y - v.sy(b.y - 25)) / v.z;
+      if (Math.abs(dx) > 70 || Math.abs(dy) > 90) return;
+      this.rider.honk(0.8, -0.6); this.rider.impact(300, true); this.sound.honk(1, Math.random() - 0.5, true);
+      this.parts.confetti(b.x + 30, b.y - 40, 14, -0.8, 0.6, 420);
+    }
+
+    /* ---------- efeitos de tempo e de tela ---------- */
+    freeze(ms) { this.frozen = Math.max(this.frozen, ms / 1000); }
+    slowmo(s) { this.slow = Math.max(this.slow, s); }
+    shake(v) { this.cam.shake = Math.min(1, Math.max(this.cam.shake, v * (this.calm ? 0.2 : 1))); }
+    punch(v) { if (!this.calm) this.cam.punch = clamp(this.cam.punch + v, -0.2, 0.32); }
+    blink(col, a) { this.flash = this.calm ? a * 0.4 : a; this.flashCol = col; }
+    later(s, fn) { this.queue.push({ t: s, fn }); }
+    buzz(ms) { try { if (root.navigator.vibrate && !this.store.data.mute) root.navigator.vibrate(ms); } catch (e) { /* sem vibração */ } }
+
+    /* ================= laço ================= */
+    frame(ts) {
+      if (!root.__pauseLoop) root.requestAnimationFrame(this.frame);
+      const real = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.25) : 1 / 60;
+      this.lastTs = ts;
+      if (doc.hidden) return;
+      this.tick(Math.min(real, 1 / 20));
+      this.draw();
+      this.watch(real);
+    }
+
+    tick(dt) {
+      if (this.canvas.clientWidth !== this.view.w || this.canvas.clientHeight !== this.view.h) this.resize();
+      if (this.paused || !(dt > 0)) return;
+      let k = 1;                                          // hit-stop e câmera lenta mexem no relógio do mundo
+      if (this.frozen > 0) { this.frozen -= dt; k = 0; } else if (this.slow > 0) { this.slow -= dt; k = 0.25; }
+      const sim = dt * k, r = this.run, b = r.body;
+      this.t += sim; this.stateT += dt; this.clock += dt;
+      if (this.inRun && sim > 0) {
+        r.step(sim); this.trace();
+        if (r.over) { this.endT += sim; if (this.endT > 1.15) this.finish(); }
+      }
+      for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
+
+      const lift = r.drone.mode === 'lift', waiting = !this.inRun || (r.phase === 'LAUNCH' && !r.started);
+      const hot = this.inRun && r.phase === 'FLYING' ? ease(760, 1350, b.vy) * ease(1500, 3200, -b.y) : 0;
+      this.hot = hot;
+      this.rider.update(sim, {
+        vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
+        mode: lift ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
+      });
+      if (sim > 0) this.juice.flow(sim, hot);
+      this.parts.update(sim);
+      this.flash = Math.max(0, this.flash - dt * 2.6); this.iris = Math.max(0, this.iris - dt * 3);
+      this.camera(dt, sim);
+      this.hum(dt);
+      this.ui.tick(dt);
+    }
+
+    /* Sons contínuos conforme o que está acontecendo. */
+    hum(dt) {
+      const r = this.run, b = r.body, d = r.drone, on = this.inRun;
+      const far = Math.hypot(d.x - b.x, d.y - b.y), near = d.mode === 'off' || d.mode === 'boom' ? 0 : clamp(1.15 - far / 2100, 0, 1);
+      this.sound.tune(dt, {
+        veh: r.veh.id, speed: on ? b.speed : 0, ground: on && b.touchT < 0.05 && !r.over, air: CCR.physics.airAt(-b.y), fire: this.hot * 0.6,
+        drone: on ? near * (d.mode === 'lift' ? 1 : 0.6) : 0, droneV: d.power * (d.mode === 'lift' ? clamp(0.35 - d.vy / 5200, 0, 1) : 0.45), pan: (d.x - b.x) / 1400, hold: r.holding && r.holdT > 0.12, meter: r.meter
+      });
+    }
+
+    /* Rastro: guarda por onde o piloto passou. */
+    trace() {
+      const tr = this.trail, b = this.run.body, j = (tr.i + TRAIL - 1) % TRAIL;
+      if (tr.n && Math.hypot(b.x - tr.x[j], b.y - tr.y[j]) < 11) return;
+      tr.x[tr.i] = b.x; tr.y[tr.i] = b.y; tr.i = (tr.i + 1) % TRAIL; tr.n = Math.min(TRAIL, tr.n + 1);
+    }
+
+    /* ================= câmera =================
+       Nas telas, enquadra o piloto no espaço livre (o "palco"). Na corrida, afasta com
+       velocidade e altitude, olha para onde ele vai e nunca deixa o chão tomar a tela. */
+    camera(dt, sim) {
+      const v = this.view, m = this.cam, r = this.run, b = r.body, T = r.terrain, d = r.drone, z0 = v.z0;
+      let z, ox, oy, rate = 2.6;
+      if (!this.inRun) {
+        const s = this.ui.stage(), feet = r.over || this.last ? 14 : 8;
+        z = clamp(Math.min(s.h * 0.70 / 118, s.w * 0.62 / 96), 0.45, 2.7);
+        ox = -(s.x + s.w / 2 - v.w / 2) / z; oy = -22 - feet / z - (s.y + s.h * 0.54 - v.h / 2) / z; rate = 7;
+        m.k = damp(m.k, 0, 9, dt);
+      } else {
+        const sp = b.speed, alt = -b.y - 30; let f, ax;
+        switch (this.state) {
+          case 'LAUNCH': f = 1 - 0.40 * ease(60, 1250, sp); break;
+          case 'DRONE_ASCENT': { const near = v.tall ? 1.5 : 1.02; f = d.t < 0.62 ? near : lerp(near, 0.60, ease(0.62, 1.9, d.t)); rate = d.t < 0.62 ? 7 : 3; break; }
+          case 'SPACE_PINBALL': f = v.tall ? 0.56 : 0.50; break;
+          default: f = 1 - (v.tall ? 0.54 : 0.58) * clamp(0.55 * ease(350, 1700, sp) + 0.68 * ease(120, 1400, alt), 0, 1);
+        }
+        z = z0 * f * (this.slow > 0 ? 1.12 : 1);
+        ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
+        ox = (0.5 - ax) * v.w / z;
+        oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
+        if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
+        m.k = damp(m.k, 1, 6, dt);
+      }
+      const W = v.w / z, ahead = T.base(b.x + W * 0.34), gref = this.state === 'LAUNCH' ? lerp(T.base(b.x), ahead, 0.55) : lerp(T.base(b.x), ahead, 0.4);
+      if (m.snap) { m.z = z; m.ox = ox; m.oy = oy; m.gy = gref; m.k = this.inRun ? 1 : 0; m.snap = false; }
+      m.z = damp(m.z, z, rate, dt); m.ox = damp(m.ox, ox, rate + 0.8, dt); m.oy = damp(m.oy, oy, rate + 0.8, dt); m.gy = damp(m.gy, gref, 9, Math.max(sim, dt * 0.2));
+      m.punch = damp(m.punch, 0, 5.5, dt); m.shake = Math.max(0, m.shake - dt * 1.7);
+      if (this.state === 'DRONE_ASCENT') m.shake = Math.max(m.shake, this.calm ? 0.06 : 0.34);
+
+      v.z = m.z * (1 + m.punch);
+      const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
+      m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
+      const q = m.shake * m.shake * 26 / v.z, n = this.stateT * 47 + this.t * 31;
+      v.x = m.x + q * (Math.sin(n) + Math.sin(n * 1.73 + 1)) * 0.5; v.y = m.y + q * (Math.cos(n * 1.19) + Math.sin(n * 2.31 + 2)) * 0.5;
+      this.bounds();
+    }
+    bounds() { const v = this.view; v.left = v.x - v.w / 2 / v.z; v.right = v.x + v.w / 2 / v.z; v.top = v.y - v.h / 2 / v.z; v.bottom = v.y + v.h / 2 / v.z; }
+
+    /* ================= tela ================= */
+    resize() {
+      const v = this.view, w = Math.max(1, this.canvas.clientWidth || root.innerWidth), h = Math.max(1, this.canvas.clientHeight || root.innerHeight);
+      this.dpr = Math.min(2, root.devicePixelRatio || 1) * QUALITY[this.step];
+      v.w = w; v.h = h; v.tall = h > w; v.z0 = clamp(Math.min(Math.sqrt(w * h) / 640, w / 520), 0.42, 1.5);
+      this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr);
+      this.cam.snap = true;
+      if (this.ui) { this.ui.measure(); this.camera(1e-6, 1e-6); if (root.__pauseLoop) return; this.draw(); }
+    }
+    /* Aparelho lento: baixa a resolução em degraus. Se não adiantar (limite de 30 quadros
+       do modo de economia, por exemplo), volta e não tenta de novo. */
+    watch(real) {
+      const p = this.perf; if (this.paused || real > 0.2) return;
+      p.n++; p.sum += real; if (p.n < 50) return;
+      const avg = p.sum / p.n; p.n = 0; p.sum = 0;
+      if (p.before) { const gained = avg < p.before * 0.94; p.before = 0; if (!gained) { this.setStep(this.step - 1); p.tried = true; } return; }
+      if (avg > 1 / 50 && !p.tried && this.step < QUALITY.length - 1) { p.before = avg; this.setStep(this.step + 1); }
+    }
+    setStep(s) { this.step = clamp(s, 0, QUALITY.length - 1); this.parts.density = [1, 0.8, 0.65, 0.5][this.step]; const snap = this.cam.snap; this.resize(); this.cam.snap = snap; }
+
+    /* ================= desenho ================= */
+    draw() {
+      const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone;
+      const D = this.dpr;
+      c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1;
+      this.scene.sky(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
+
+      const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
+      this.scene.near(c, v, T, t);
+      for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
+      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
+      for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
+        if (!it.on && !it.free) continue;
+        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.free; if (floats !== (pass === 1)) continue;
+        const m = it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110; if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
+        props.item(c, it, t);
+      }
+      this.shadow(c, T, b); this.ribbon(c);
+      this.parts.draw(c, false);
+      const holding = d.mode === 'lift';
+      if (d.mode === 'cross' || d.mode === 'call' || holding) props.drone(c, d, t, holding);
+      this.pilot(c, b, holding);
+      this.parts.draw(c, true);
+
+      c.setTransform(D, 0, 0, D, 0, 0);
+      this.scene.clouds(c, v, t, true); this.parts.zoom = v.z;
+      this.overlay.draw(c, v, t);
+    }
+    /* O piloto cresce um pouco quando a câmera se afasta, apoiado nas rodinhas. */
+    pilot(c, b, holding) {
+      const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', k = this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
+      c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
+      if (this.hot > 0.05) { const a = Math.atan2(b.vy, b.vx) - b.a, q = this.hot * (0.9 + 0.1 * Math.sin(this.t * 50)); c.save(); c.rotate(a); c.globalAlpha = 0.6 * q; c.fillStyle = '#ff7a1f'; c.beginPath(); c.moveTo(66, 0); c.bezierCurveTo(60, -62, -30, -66, -150 * q, 0); c.bezierCurveTo(-30, 66, 60, 62, 66, 0); c.fill(); c.globalAlpha = 0.65 * q; c.fillStyle = '#ffd94a'; c.beginPath(); c.moveTo(58, 0); c.bezierCurveTo(52, -48, -14, -50, -80 * q, 0); c.bezierCurveTo(-14, 50, 52, 48, 58, 0); c.fill(); c.restore(); }
+      this.rider.draw(c); c.restore();
+    }
+    shadow(c, T, b) {
+      const g = T.height(b.x), up = g - b.y - 30; if (up > 620 || this.state === 'SPACE_PINBALL') return;
+      const q = clamp(1 - up / 620, 0, 1); c.save(); c.translate(b.x, g + 3); c.rotate(T.angle(b.x)); c.globalAlpha = 0.26 * q; c.fillStyle = CCR.sprites.INK; c.beginPath(); c.ellipse(0, 0, 22 + 18 * q, 4, 0, 0, TAU); c.fill(); c.restore();
+    }
+    /* Rastro contínuo: três listras de circo que afinam e somem. */
+    ribbon(c) {
+      const tr = this.trail, b = this.run.body; if (tr.n < 4 || !this.inRun) return;
+      const a = ease(200, 620, b.speed); if (a <= 0.02) return;
+      const w = 6.5 * clamp(this.view.z0 / this.view.z, 1, 1.7), at = k => (tr.i - 1 - k + TRAIL * 2) % TRAIL, P = 5;
+      c.lineCap = 'butt'; c.lineJoin = 'round';
+      for (let s = -1; s <= 1; s++) {
+        c.strokeStyle = s < 0 ? '#ff2338' : s ? '#17c3b2' : '#ffc629';
+        for (let p = 0; p < P; p++) {
+          const from = Math.floor((tr.n - 1) * p / P), to = Math.floor((tr.n - 1) * (p + 1) / P); if (to <= from) continue;
+          c.beginPath();
+          for (let k = from; k <= to; k++) {
+            const i = at(k), j = at(Math.min(tr.n - 1, k + 1)), h = at(Math.max(0, k - 1)), dx = tr.x[h] - tr.x[j], dy = tr.y[h] - tr.y[j], l = Math.hypot(dx, dy) || 1, o = s * w * (1 - k / tr.n * 0.55);
+            c.lineTo(tr.x[i] - dy / l * o, tr.y[i] + dx / l * o);
+          }
+          c.globalAlpha = a * (1 - (p + 0.5) / P) * 0.78; c.lineWidth = w * (1.06 - (p + 0.5) / P * 0.55); c.stroke();
+        }
+      }
+      c.globalAlpha = 1;
+    }
+  }
+  Game.NEXT = NEXT; Game.RUNNING = RUNNING;
+  CCR.Game = Game;
+
+  /* ================= partida ================= */
+  if (doc && doc.getElementById && doc.getElementById('tela')) {
+    const game = new Game(doc.getElementById('tela'));
+    root.__ccr = game;
+    let on = false;
+    const start = kept => { if (on) return; on = true; game.boot(kept); doc.documentElement.classList.add('pronto'); };
+    // espera as fontes embutidas, mas nunca por muito tempo
+    const fonts = doc.fonts && doc.fonts.load ? Promise.all([doc.fonts.load('30px Chango', 'Clown'), doc.fonts.load('800 20px Grandstander', 'Ação')]) : Promise.resolve();
+    const wait = new Promise(ok => root.setTimeout(ok, 1500));
+    const hot = root.claude && root.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); return { save: game.store.data }; });
+    const open = data => Promise.race([fonts, wait]).then(() => start(data), () => start(data));
+    if (hot && hot.ready) hot.ready(open); else open((hot && hot.data) || {});
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);

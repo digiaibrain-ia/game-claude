@@ -11,6 +11,7 @@
 
   const HANG = 158;            // distância do centro do drone até o piloto pendurado
   const GRAB = 96;             // raio para se agarrar ao trapézio
+  const LURE = 1700;           // até onde o drone percebe um risco na direção dele
 
   class Run {
     constructor(emit) {
@@ -29,7 +30,9 @@
       this.veh = CCR.vehicle(opts.vehicle);
       this.vmax = up('wheels') * this.veh.accel;
       this.hillDrag = C.HILL_DRAG * (1 - 0.11 * lv.wheels) * this.veh.roll;
-      this.pushK = this.veh.push * (1 + 0.13 * lv.wheels);
+      this.pushK = this.veh.push * (1 + 0.2 * lv.wheels);
+      this.roll = this.veh.roll * (1 - 0.1 * lv.wheels);      // rolamentos bons também rodam mais longe na pista
+      this.spring = (C.SPRING + C.SPRING_LV * lv.bounce) * this.veh.bounce;   // amortecedor devolve parte da pancada para a frente
       this.maxCharges = up('horns');
       this.charges = this.maxCharges;
       this.rest = up('bounce') * this.veh.bounce;
@@ -55,9 +58,9 @@
       this.stars = 0; this.streak = 0; this.streakT = 0;
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
-      this.launchV = 0; this.lifts = 0;
+      this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
       this.mudT = 0; this.jetT = 0;
-      this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.55), steer: 0, tilt: 0, power: 0, sure: this.first };
+      this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
     }
 
@@ -68,7 +71,7 @@
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
     droneWait(k) {
-      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * 1.6);
+      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
       return base * (0.75 + this.world.airRnd() * 0.5);
     }
 
@@ -149,7 +152,17 @@
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
       this.emit('boost', dx, dy);
+      this.lure(dx, dy);
       return true;
+    }
+    /* Riscar na direção do drone chama a atenção dele: ele vem buscar. Mirar compensa. */
+    lure(dx, dy) {
+      const d = this.drone, b = this.body;
+      if (d.mode !== 'cross' || d.sure) return;
+      const tx = d.x - b.x, ty = d.y + HANG - b.y, dist = Math.hypot(tx, ty);
+      if (dist > LURE || tx * dx + ty * dy < 0.72 * dist) return;
+      d.sure = true; d.t = 0; d.lag = 0.5;
+      this.emit('drone-wink', d.x, d.y);
     }
 
     callDrone() {
@@ -184,12 +197,13 @@
       const alt = -b.y, launch = this.phase === 'LAUNCH';
       const spaceF = ease(C.G_FADE_LO, C.G_FADE_HI, alt);
       this.gf = gravityAt(alt);
+      if (this.phase === 'SPACE_PINBALL') { this.spaceT += h; this.gf = lerp(this.gf, C.PULL, ease(C.PULL_LO, C.PULL_HI, this.spaceT)); }
       let g = C.G * this.gf;
 
       // resistência do ar: cresce com o quadrado da velocidade e some com a altitude
       const sp = b.speed, k = this.drag * airAt(alt) * sp * h;
       b.vx -= b.vx * k; b.vy -= b.vy * k;
-      if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * Math.min(1, Math.abs(b.vx) / 620);
+      if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
 
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
@@ -250,7 +264,7 @@
         if (this.queued > 0 && this.pushCd <= 0) { this.queued--; this.push(C.PUSH); this.pushCd = 0.08; return; }
       } else {
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
-        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.veh.roll * h);
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * h);
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
@@ -296,6 +310,7 @@
         this.gain(turns * 3, b.x, b.y - 60);
         this.emit('flip', turns);
       }
+      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * Math.min(hit, 1100); this.spring *= C.TIRE; }
       if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
     }
 
@@ -401,7 +416,7 @@
         }
         // o empurrão enfraquece ao repetir o mesmo planeta e ao longo do combo: a queda de
         // volta à Terra sempre chega
-        const tired = Math.max(0.5, Math.pow(0.84, p.hits)) * Math.max(0.6, 1 - 0.015 * this.combo);
+        const tired = Math.max(0.5, Math.pow(0.84, p.hits)) * Math.max(C.TIRED_MIN, 1 - C.TIRED * this.combo);
         const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
         const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
         if (!hit) continue;
@@ -410,7 +425,7 @@
         if (v > top) { b.vx *= top / v; b.vy *= top / v; }
         const nx = (b.x - p.x) / (p.r + FOOT), ny = (b.y - p.y) / (p.r + FOOT);
         p.hits++; p.squash = -0.2; p.sv = 0; p.nx = nx; p.ny = ny; p.mood = 0.9; p.glow = 1;
-        this.combo++; this.comboBest = Math.max(this.comboBest, this.combo);
+        this.combo++; this.visit++; this.comboBest = Math.max(this.comboBest, this.combo);
         const m = CCR.comboMult(this.combo), up = m > this.mult;
         this.mult = m;
         this.world.burst(p.x + nx * (p.r + 24), p.y + ny * (p.r + 24), nx, ny, 2);
@@ -419,14 +434,18 @@
       }
     }
     enterSpace() {
-      this.setPhase('SPACE_PINBALL');
+      this.setPhase('SPACE_PINBALL'); this.spaceT = 0;
       if (!this.world.field) this.world.lightField(this.body.x, this.body.y);
     }
     leaveSpace() {
       this.setPhase('FLYING');
+      // o combo vira embalo: quem quicou bastante volta como um cometa, e com buzinas
+      const b = this.body, n = Math.min(30, this.visit), horns = Math.min(this.maxCharges - this.charges, 1 + Math.floor(n / 6));
+      b.vx = Math.max(b.vx, this.keepV * C.BACK_KEEP, C.BACK_MIN) + n * C.BACK_HIT; b.vy = Math.max(b.vy, 500);
+      this.charges += horns; this.visit = 0; this.keepV = 0;
       this.combo = 0; this.mult = 1;
       if (this.drone.mode === 'off') this.drone.wait = Math.max(this.drone.wait, 5);
-      this.emit('reentry');
+      this.emit('reentry', horns, n);
     }
 
     /* ---------- Super Drone ---------- */
@@ -443,8 +462,8 @@
         case 'cross': {
           // cruza mais devagar que o piloto, balançando; perto dele, chega um pouco para o lado certo
           const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty);
-          if (d.sure) {                                  // na primeira corrida ele vem buscar
-            const u = Math.min(1, d.t / 1.6);
+          if (d.sure) {                                  // na primeira corrida, ou se o risco apontou para ele
+            const u = Math.min(1, d.t / d.lag);
             d.vx = damp(d.vx, b.vx + tx * 2.6, 4 * u, dt); d.vy = damp(d.vy, b.vy + ty * 2.6, 4 * u, dt);
           } else {
             const pull = dist < 430 ? 1 - dist / 430 : 0;
@@ -487,6 +506,7 @@
       d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
       d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
       d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
+      this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
       this.lifts++; this.stopT = 0; this.spun = 0;
       this.setPhase('DRONE_ASCENT');
       this.emit('grab');
@@ -524,7 +544,7 @@
         b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
       }
       this.maxX = Math.max(this.maxX, b.x);
-      this.maxAlt = Math.max(this.maxAlt, this.altitude);
+      if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
       if (this.over) return;
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
