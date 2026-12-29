@@ -153,8 +153,8 @@
           this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -430, 7, 0.12);
           return 1240;
         }
-        case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.4)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.35)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
+        case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
+        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.6)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
         case 'cones': {
           const n = r.int(2, 3);
@@ -183,7 +183,7 @@
       y += off;
       const floor = this.terrain.base(x) - 330;
       if (y > floor) return false;
-      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.6 : 0.16) * fresh), big = r.chance(0.28);
+      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh), big = r.chance(0.28);
       const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
       switch (r.int(0, fresh > 0.6 ? 3 : 2)) {
         case 0:                            // roda com prêmio no meio
@@ -250,6 +250,7 @@
             const P = CCR.PLANETS[type], rad = r.range(P.r[0], P.r[1]);
             const px = mx + r.range(-1, 1) * (CELL_W / 2 - rad - 66), py = my + r.range(-1, 1) * Math.max(0, CELL_H / 2 - rad - 70);
             if (intro && Math.hypot(px - x, py - y) < rad + 190) continue;   // não nasce em cima do jogador
+            if (px - rad < CCR.CFG.WALL_X + 160) continue;   // entre um planeta e a parede o jogador ficaria entalado
             const pl = {
               type, x: px, y: py, r: rad, key, hits: 0, born: intro ? -Math.hypot(px - x, py - y) / 2600 : 0,
               squash: 0, sv: 0, nx: 0, ny: -1, mood: 0, glow: 0, ph: r() * TAU, tilt: r.range(-0.5, 0.5)
@@ -262,7 +263,7 @@
                 s.v = 1; s.orb = { x: px, y: py, r: orb, a: q / n * TAU, w: 0.55, key }; s.air = true;
               }
             }
-          } else if (r() < 0.75) this.refill(mx, my, r() < 0.5).air = true;
+          } else this.refill(mx, my, r() < 0.5).air = true;
         }
       }
     }

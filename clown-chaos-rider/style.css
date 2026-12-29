@@ -187,9 +187,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .est { display: flex; align-items: center; gap: 5px; margin-top: 3px; font: 22px/1 var(--title); }
 .est em { font-style: normal; margin-left: 4px; padding: 4px 8px 3px; border: 3px solid var(--ink); border-radius: 9px; background: var(--red); color: #fff; text-shadow: none; font-size: 19px; }
 .cantos { position: absolute; right: 0; top: 0; display: flex; gap: 9px; color: var(--ink); text-shadow: none; }
-#h-buz { position: absolute; left: 0; bottom: 2px; display: flex; flex-wrap: wrap-reverse; max-width: calc(100% - 96px); }
-#h-buz span { margin-right: 1px; transition: opacity .15s; }
-#h-buz .off { opacity: .34; filter: grayscale(1) brightness(.55); }
+/* medidor de buzinas: no topo, logo abaixo do placar; os ícones encolhem juntos se a tela for estreita */
+#h-buz { position: absolute; left: 0; right: 0; top: 96px; display: flex; pointer-events: none; }
+#h-buz span { position: relative; flex: 0 1 46px; min-width: 0; aspect-ratio: 1; }
+#h-buz canvas { position: absolute; left: 0; top: 0; width: 100% !important; height: 100% !important; }
+#h-buz .cheia { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); transition: clip-path .28s ease-in, -webkit-clip-path .28s ease-in; }
+#h-buz .off .cheia { -webkit-clip-path: inset(100% 0 0 0); clip-path: inset(100% 0 0 0); }
+#h-buz .usa { animation: usa .28s; }
+#h-buz .ganha { animation: ganha .6s cubic-bezier(.2, 1.6, .4, 1); z-index: 1; }
+@keyframes usa { 30% { transform: scale(1.25) rotate(-14deg); } 65% { transform: scale(.86) rotate(9deg); } }
+@keyframes ganha { 0% { transform: scale(.5); filter: brightness(2.4) drop-shadow(0 0 2px #fff); } 45% { transform: scale(1.55); filter: brightness(1.7) drop-shadow(0 0 12px #fff6a0); } 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 0 transparent); } }
 .pulo { animation: pulo .3s; }
 @keyframes pulo { 35% { transform: scale(1.2) rotate(-3deg); } 70% { transform: scale(.95); } }
 #b-drone { position: absolute; right: 0; bottom: 0; width: 82px; height: 82px; border: 4px solid var(--ink); border-radius: 50%; background: #29e6ff; box-shadow: 0 5px 0 var(--ink); color: var(--ink); text-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
@@ -251,6 +258,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #oficina header { grid-area: 1 / 1; } #oficina .palco { grid-area: 2 / 1; } #resumo { grid-area: 3 / 1; } .acoes { grid-area: 4 / 1; margin: 0; padding: 0; background: none; }
   #oficina .painel .balcao { padding: 24px var(--pr) var(--pb) 12px; }
   .dist { font-size: 34px; }
+  /* deitado há espaço entre o placar e os botões */
+  #h-buz { top: 2px; left: 178px; right: 106px; justify-content: center; }
   #aviso { margin-bottom: 26px; }
 }
 @media (orientation: landscape) and (max-height: 480px) {

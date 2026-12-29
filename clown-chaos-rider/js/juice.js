@@ -36,7 +36,7 @@
         parts.confetti(b.x - dx * 18, b.y - dy * 18, 24, back, 0.55, 820, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, 11, back, 0.38, 520, SMOKE, 34); parts.ring(b.x, b.y, 14, 118, 0.3, 14, CREAM);
       },
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
-      refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} buzinas` : '+1 buzina', x, y - 40, 24, TEAL, 0.9); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
+      refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
 
@@ -91,7 +91,7 @@
       mult(m) { sound.mult(m); g.blink(m > 3 ? '#ffd94a' : '#c9b5ff', 0.25); g.later(0.12, () => parts.shout(`ESTRELAS ${m}x!`, 34, CREAM, 1.2)); g.ui.nudge('mult'); },
       reentry(horns) {
         const b = body(); sound.reentry(); g.shake(0.4); g.punch(-0.05); parts.shout('DE VOLTA À TERRA!', 36, '#ffb36b', 1.6); parts.ring(b.x, b.y, 20, 200, 0.45, 16, '#ff9d58');
-        if (horns > 0) { parts.text(horns > 1 ? `+${horns} buzinas` : '+1 buzina', b.x, b.y - 70, 24, TEAL, 1.1); g.ui.nudge('horns'); }
+        if (horns > 0) { parts.text(horns > 1 ? `+${horns} BUZINAS!` : '+1 BUZINA!', b.x, b.y - 70, 26, TEAL, 1.2); g.ui.nudge('horns'); }
       },
 
       /* ---------- mudanças de fase e fim ---------- */

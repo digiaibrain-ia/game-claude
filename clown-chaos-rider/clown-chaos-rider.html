@@ -200,9 +200,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .est { display: flex; align-items: center; gap: 5px; margin-top: 3px; font: 22px/1 var(--title); }
 .est em { font-style: normal; margin-left: 4px; padding: 4px 8px 3px; border: 3px solid var(--ink); border-radius: 9px; background: var(--red); color: #fff; text-shadow: none; font-size: 19px; }
 .cantos { position: absolute; right: 0; top: 0; display: flex; gap: 9px; color: var(--ink); text-shadow: none; }
-#h-buz { position: absolute; left: 0; bottom: 2px; display: flex; flex-wrap: wrap-reverse; max-width: calc(100% - 96px); }
-#h-buz span { margin-right: 1px; transition: opacity .15s; }
-#h-buz .off { opacity: .34; filter: grayscale(1) brightness(.55); }
+/* medidor de buzinas: no topo, logo abaixo do placar; os ícones encolhem juntos se a tela for estreita */
+#h-buz { position: absolute; left: 0; right: 0; top: 96px; display: flex; pointer-events: none; }
+#h-buz span { position: relative; flex: 0 1 46px; min-width: 0; aspect-ratio: 1; }
+#h-buz canvas { position: absolute; left: 0; top: 0; width: 100% !important; height: 100% !important; }
+#h-buz .cheia { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); transition: clip-path .28s ease-in, -webkit-clip-path .28s ease-in; }
+#h-buz .off .cheia { -webkit-clip-path: inset(100% 0 0 0); clip-path: inset(100% 0 0 0); }
+#h-buz .usa { animation: usa .28s; }
+#h-buz .ganha { animation: ganha .6s cubic-bezier(.2, 1.6, .4, 1); z-index: 1; }
+@keyframes usa { 30% { transform: scale(1.25) rotate(-14deg); } 65% { transform: scale(.86) rotate(9deg); } }
+@keyframes ganha { 0% { transform: scale(.5); filter: brightness(2.4) drop-shadow(0 0 2px #fff); } 45% { transform: scale(1.55); filter: brightness(1.7) drop-shadow(0 0 12px #fff6a0); } 100% { transform: scale(1); filter: brightness(1) drop-shadow(0 0 0 transparent); } }
 .pulo { animation: pulo .3s; }
 @keyframes pulo { 35% { transform: scale(1.2) rotate(-3deg); } 70% { transform: scale(.95); } }
 #b-drone { position: absolute; right: 0; bottom: 0; width: 82px; height: 82px; border: 4px solid var(--ink); border-radius: 50%; background: #29e6ff; box-shadow: 0 5px 0 var(--ink); color: var(--ink); text-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
@@ -264,6 +271,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #oficina header { grid-area: 1 / 1; } #oficina .palco { grid-area: 2 / 1; } #resumo { grid-area: 3 / 1; } .acoes { grid-area: 4 / 1; margin: 0; padding: 0; background: none; }
   #oficina .painel .balcao { padding: 24px var(--pr) var(--pb) 12px; }
   .dist { font-size: 34px; }
+  /* deitado há espaço entre o placar e os botões */
+  #h-buz { top: 2px; left: 178px; right: 106px; justify-content: center; }
   #aviso { margin-bottom: 26px; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
@@ -578,6 +587,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
   CCR.MAX_LEVEL = 5;
+  CCR.MAX_CHARGES = 10;        // teto da Turbo Buzina: 5 de início + 5 níveis
   CCR.UPGRADES = [
     {
       id: 'wheels', name: 'Rodinhas & Rolamentos', cost: [30, 80, 200, 480, 1000],
@@ -586,8 +596,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     },
     {
       id: 'horns', name: 'Reserva de Buzinas', cost: [40, 110, 260, 600, 1200],
-      value: l => 3 + l,
-      what: 'Cargas', show: l => String(3 + l)
+      value: l => 5 + l,
+      what: 'Cargas', show: l => String(5 + l)
     },
     {
       id: 'bounce', name: 'Amortecedores & Shape', cost: [30, 80, 200, 480, 1000],
@@ -994,8 +1004,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -430, 7, 0.12);
           return 1240;
         }
-        case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.4)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.35)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
+        case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
+        case 'hidrante': this.hydrant(x + 60); this.starColumn(x + 60, 150, 5, 78); if (r.chance(0.6)) this.refill(x + 60, T.base(x + 60) - 610, false); return 640;
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
         case 'cones': {
           const n = r.int(2, 3);
@@ -1024,7 +1034,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       y += off;
       const floor = this.terrain.base(x) - 330;
       if (y > floor) return false;
-      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.6 : 0.16) * fresh), big = r.chance(0.28);
+      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh), big = r.chance(0.28);
       const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
       switch (r.int(0, fresh > 0.6 ? 3 : 2)) {
         case 0:                            // roda com prêmio no meio
@@ -1091,6 +1101,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             const P = CCR.PLANETS[type], rad = r.range(P.r[0], P.r[1]);
             const px = mx + r.range(-1, 1) * (CELL_W / 2 - rad - 66), py = my + r.range(-1, 1) * Math.max(0, CELL_H / 2 - rad - 70);
             if (intro && Math.hypot(px - x, py - y) < rad + 190) continue;   // não nasce em cima do jogador
+            if (px - rad < CCR.CFG.WALL_X + 160) continue;   // entre um planeta e a parede o jogador ficaria entalado
             const pl = {
               type, x: px, y: py, r: rad, key, hits: 0, born: intro ? -Math.hypot(px - x, py - y) / 2600 : 0,
               squash: 0, sv: 0, nx: 0, ny: -1, mood: 0, glow: 0, ph: r() * TAU, tilt: r.range(-0.5, 0.5)
@@ -1103,7 +1114,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
                 s.v = 1; s.orb = { x: px, y: py, r: orb, a: q / n * TAU, w: 0.55, key }; s.air = true;
               }
             }
-          } else if (r() < 0.75) this.refill(mx, my, r() < 0.5).air = true;
+          } else this.refill(mx, my, r() < 0.5).air = true;
         }
       }
     }
@@ -1566,7 +1577,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.emit('star', n, it.x, it.y, it.gold);
     }
     refill(it) {
-      const room = this.maxCharges - this.charges, n = Math.min(room, it.v);
+      // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
+      const room = this.maxCharges - this.charges, n = this.wear < 0.7 ? Math.min(room, it.v) : 0;
       this.charges += n;
       if (n) this.emit('refill', n, it.x, it.y, it.k);
       else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela
@@ -2719,9 +2731,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       top(); outline(c, 3.6);
       for (const t of [0.5, 0.72]) { c.save(); c.translate(x(t), y(t) - 1); c.rotate(-Math.atan(80 * 1.9 / 190 * Math.pow(t, 0.9))); c.beginPath(); c.moveTo(-9, 2.5); c.lineTo(2, 2.5); c.lineTo(-3, -5); c.lineTo(5, -5); c.lineTo(14, 2.5); c.lineTo(5, 9.6); c.lineTo(-3, 9.6); c.lineTo(2, 2.5); c.fillStyle = '#e8263a'; c.fill(); c.restore(); }
     });
-    for (const [name, halo] of [['horn', true], ['hornIcon', false]]) bake(name, 84, 84, c => {
+    // 'horn' flutua no céu; 'hornIcon' vai nos botões; 'hud0'..'hud4' são as cores do medidor de cargas
+    for (const [name, halo, bulb] of [['horn', true, '#ff2338'], ['hornIcon', false, '#ff2338'], ...['#ff2338', '#ff4f9a', '#1fd6ff', '#63d62f', '#a860ff'].map((col, i) => ['hud' + i, false, col])]) bake(name, 84, 84, c => {
       if (halo) glow(c, 42, 42, 41, 'rgba(255,79,154,.5)'); c.save(); c.translate(42, 44); c.rotate(-0.6);
-      dot(c, -19, 0, 14, INK); dot(c, -19, 0, 11, '#ff2338'); oval(c, -23, -4, 3.6, 2.6, -0.6, '#ffc2c8');
+      dot(c, -19, 0, 14, INK); dot(c, -19, 0, 11, bulb); oval(c, -23, -4, 3.6, 2.6, -0.6, 'rgba(255,255,255,.75)');
       c.beginPath(); c.moveTo(-8, -4); c.lineTo(10, -5); c.quadraticCurveTo(19, -7, 23, -17); c.lineTo(23, 17); c.quadraticCurveTo(19, 7, 10, 5); c.lineTo(-8, 4); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
       line(c, -4, -1.6, 9, -2.2, 2, '#fff3b8'); oval(c, 23, 0, 6, 17, 0, INK); oval(c, 23, 0, 3.2, 13.4, 0, '#a86a00'); c.restore();
     });
@@ -3037,7 +3050,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const band = t.fixed && !view.tall, L = band ? view.safeL + 184 : 0, R = band ? view.w - view.safeR - 108 : view.w, room = band ? R - L - 16 : view.w * (t.fixed ? 0.73 : 0.8);
         const base = Math.min(band ? t.size * 0.8 : t.size, room / t.wide), size = base * pop, half = base * t.wide / 2;
         const sx = clamp(t.fixed ? view.w / 2 : view.sx(t.x), L + half + 8, R - half - 8);
-        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : 40) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
+        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
         c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();
@@ -3437,7 +3450,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         parts.confetti(b.x - dx * 18, b.y - dy * 18, 24, back, 0.55, 820, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, 11, back, 0.38, 520, SMOKE, 34); parts.ring(b.x, b.y, 14, 118, 0.3, 14, CREAM);
       },
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
-      refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} buzinas` : '+1 buzina', x, y - 40, 24, TEAL, 0.9); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
+      refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
 
@@ -3492,7 +3505,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       mult(m) { sound.mult(m); g.blink(m > 3 ? '#ffd94a' : '#c9b5ff', 0.25); g.later(0.12, () => parts.shout(`ESTRELAS ${m}x!`, 34, CREAM, 1.2)); g.ui.nudge('mult'); },
       reentry(horns) {
         const b = body(); sound.reentry(); g.shake(0.4); g.punch(-0.05); parts.shout('DE VOLTA À TERRA!', 36, '#ffb36b', 1.6); parts.ring(b.x, b.y, 20, 200, 0.45, 16, '#ff9d58');
-        if (horns > 0) { parts.text(horns > 1 ? `+${horns} buzinas` : '+1 buzina', b.x, b.y - 70, 24, TEAL, 1.1); g.ui.nudge('horns'); }
+        if (horns > 0) { parts.text(horns > 1 ? `+${horns} BUZINAS!` : '+1 BUZINA!', b.x, b.y - 70, 26, TEAL, 1.2); g.ui.nudge('horns'); }
       },
 
       /* ---------- mudanças de fase e fim ---------- */
@@ -3784,6 +3797,23 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const c = cv.getContext('2d'); c.scale(px * k / 64, px * k / 64); (draw || PAINT[name])(c); return cv;
   }
 
+  /* Buzina do medidor: contorno escuro e brilho próprios, para aparecer sobre dia, pôr do sol e espaço.
+     Desenho em 64 x 64; a silhueta vazia usa o mesmo formato em cinza. */
+  function hudHorn(c, col, empty) {
+    const k = c.canvas.width / 64, tmp = doc.createElement('canvas'); tmp.width = tmp.height = c.canvas.width;
+    const t = tmp.getContext('2d'); t.scale(k, k); t.translate(32, 32); CCR.props.stamp(t, 'hud' + col, 0.5, 0.5, 0.94);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    // contorno: a silhueta escura carimbada em volta
+    const dark = doc.createElement('canvas'); dark.width = dark.height = tmp.width;
+    const d = dark.getContext('2d'); d.drawImage(tmp, 0, 0); d.globalCompositeOperation = 'source-in'; d.fillStyle = '#2b1036'; d.fillRect(0, 0, tmp.width, tmp.height);
+    const halo = (r, img) => { for (let a = 0; a < 12; a++) c.drawImage(img, Math.cos(a / 12 * Math.PI * 2) * r * k, Math.sin(a / 12 * Math.PI * 2) * r * k); };
+    if (!empty) { c.shadowColor = '#fff6c9'; c.shadowBlur = 7 * k; }
+    halo(3.2, dark); c.shadowBlur = 0;
+    if (empty) { c.globalAlpha = 0.62; c.drawImage(dark, 0, 0); c.globalAlpha = 1; halo(1.2, dark); d.fillStyle = '#8d7a9c'; d.fillRect(0, 0, tmp.width, tmp.height); c.drawImage(dark, 0, 0); }
+    else c.drawImage(tmp, 0, 0);
+    c.restore();
+  }
+
   class UI {
     constructor(game) {
       this.g = game; this.box = { x: 0, y: 0, w: 1, h: 1 }; this.count = null; this.last = {}; this.toastT = 0; this.pickV = game.store.data.vehicle;
@@ -3802,7 +3832,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         box.appendChild(b);
       }
       this.el['h-buz'].innerHTML = ''; this.horns = [];
-      for (let i = 0; i < 8; i++) { const s = make('span'); s.appendChild(icon('horn', 38)); this.el['h-buz'].appendChild(s); this.horns.push(s); }
+      for (let i = 0; i < CCR.MAX_CHARGES; i++) {
+        // cada carga: a silhueta vazia por baixo e a buzina colorida por cima, que esvazia e volta a encher
+        const s = make('span'), col = i % 5;
+        for (const kind of ['vazia', 'cheia']) { const cv = icon('', 52, c => hudHorn(c, col, kind === 'vazia')); cv.className = kind; s.appendChild(cv); }
+        s.addEventListener('animationend', () => s.classList.remove('usa', 'ganha'));
+        this.el['h-buz'].appendChild(s); this.horns.push(s);
+      }
       // garagem
       this.rides = CCR.VEHICLES.map(v => {
         const b = make('button', 'moto'); b.dataset.id = v.id; b.setAttribute('aria-label', v.name);
@@ -3863,7 +3899,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -3960,7 +3996,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.clock > 0.07 || r.over) { this.clock = 0; put('d', 'h-dist', fmt(r.distance)); const hill = r.phase === 'LAUNCH'; put('w', 'h-que', hill ? 'velocidade' : 'altitude'); put('u', 'h-uni', hill ? 'km/h' : 'm'); put('a', 'h-alt', fmt(hill ? r.body.speed * 0.09 : r.altitude)); }
       put('s', 'h-est', fmt(r.stars));
       if (L.m !== r.mult) { L.m = r.mult; e['h-mult'].hidden = r.mult < 2; e['h-mult'].textContent = r.mult + 'x'; }
-      const key = r.charges * 10 + r.maxCharges; if (L.c !== key) { L.c = key; this.horns.forEach((h, i) => { h.hidden = i >= r.maxCharges; h.className = i < r.charges ? '' : 'off'; }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
+      const key = r.charges * 100 + r.maxCharges; if (L.c !== key) { const first = L.c === undefined; L.c = key; this.horns.forEach((h, i) => {
+        const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
+        if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
+      }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
       const can = r.calls > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

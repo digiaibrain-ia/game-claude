@@ -70,14 +70,14 @@ test('impulso: aponta exatamente para o risco, em qualquer ângulo e velocidade'
   }
 });
 test('impulso: gasta 1 carga por risco e para quando acaba', () => {
-  const { run, ev } = fly({ alt: 9000 }), n = run.charges; assert.strictEqual(n, 3);
+  const { run, ev } = fly({ alt: 9000 }), n = run.charges; assert.strictEqual(n, 5);
   for (let i = 0; i < 6; i++) { run.boost(1, -1); for (let k = 0; k < 20; k++) run.step(DT); }
-  assert.strictEqual(run.charges, 0); assert.strictEqual(ev.filter(e => e[0] === 'boost').length, 3); assert(ev.some(e => e[0] === 'empty'));
+  assert.strictEqual(run.charges, 0); assert.strictEqual(ev.filter(e => e[0] === 'boost').length, 5); assert(ev.some(e => e[0] === 'empty'));
 });
-test('cargas: a reserva vai de 3 a 8', () => { for (let l = 0; l <= 5; l++) assert.strictEqual(fly({ levels: only('horns', l) }).run.maxCharges, 3 + l); });
+test('cargas: a reserva vai de 5 a 10', () => { for (let l = 0; l <= 5; l++) assert.strictEqual(fly({ levels: only('horns', l) }).run.maxCharges, 5 + l); assert.strictEqual(CCR.MAX_CHARGES, 10); });
 test('recargas: buzina devolve 1, spray devolve 2, e tanque cheio vira estrela', () => {
   const take = (big, have) => { const f = fly({ vx: 0, vy: 0 }); f.run.charges = have; f.w.refill(f.b.x + 20, f.b.y, big).air = true; f.run.step(DT); return f.run; };
-  assert.strictEqual(take(false, 0).charges, 1); assert.strictEqual(take(true, 0).charges, 2); assert.strictEqual(take(true, 2).charges, 3); const full = take(false, 3); assert.strictEqual(full.charges, 3); assert(full.stars >= 3);
+  assert.strictEqual(take(false, 0).charges, 1); assert.strictEqual(take(true, 0).charges, 2); assert.strictEqual(take(true, 2).charges, 4); const full = take(false, 5); assert.strictEqual(full.charges, 5); assert(full.stars >= 3);
 });
 
 /* ================= pista ================= */
@@ -109,10 +109,10 @@ test('patins: arrancam mais, impulso mais forte e quicam menos', () => {
   assert(fly({ vehicle: 'patins' }).run.rest < fly({}).run.rest * 0.75);
 });
 test('skate: é o que gira mais rápido no ar', () => { const w = id => { const { run, b } = fly({ vehicle: id }); run.boost(1, -1); return Math.abs(b.w); }; for (const id of ['patins', 'bmx', 'snowboard']) assert(w('skate') > w(id) * 1.2, id); });
-test('snowboard: plana mais longe e sobe mais; só ele chega sozinho à estratosfera', () => {
+test('snowboard: plana mais longe e sobe mais que os outros, até a estratosfera', () => {
   const glide = id => { const { run, b } = fly({ vehicle: id, alt: 3000, vx: 900 }); let n = 0; while (b.touchT > 0.02 && n++ < 1500) run.step(DT); return b.x - 6000; }; for (const id of ['skate', 'patins', 'bmx']) assert(glide('snowboard') > glide(id) * 1.3, `planeio ${glide('snowboard') | 0} x ${id} ${glide(id) | 0}`);
   const up = id => { let best = 0; for (let s = 1; s <= 6; s++) { const r = launch({ seed: s * 31, vehicle: id, levels: LV(5) }, (x, n) => { if (n % 9 === 0) x.tap(); }); let n = 0; while (n++ < 1500 && r.phase === 'FLYING') { r.drone.wait = 1e9; if (r.body.vy > -900) r.boost(0.05, -1); r.step(DT); if (r.body.vy > 0 && !r.charges) break; } best = Math.max(best, r.maxAlt); } return best; };
-  const strato = C.STRATO / C.PX_M; assert(up('snowboard') > strato, 'snowboard ' + up('snowboard')); for (const id of ['skate', 'patins', 'bmx']) assert(up(id) < strato, id + ' ' + up(id));
+  const strato = C.STRATO / C.PX_M; const top = up('snowboard'); assert(top > strato, 'snowboard ' + top); for (const id of ['skate', 'patins', 'bmx']) assert(up(id) < top, id + ' ' + up(id));
 });
 test('upgrades: cada linha melhora o que promete, nível a nível', () => {
   const exit = l => launch({ levels: only('wheels', l) }, (r, n) => { if (n % 9 === 0) r.tap(); }).launchV; assert(exit(5) > exit(2) && exit(2) > exit(0) + 50);

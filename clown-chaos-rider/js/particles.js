@@ -146,7 +146,7 @@
         const band = t.fixed && !view.tall, L = band ? view.safeL + 184 : 0, R = band ? view.w - view.safeR - 108 : view.w, room = band ? R - L - 16 : view.w * (t.fixed ? 0.73 : 0.8);
         const base = Math.min(band ? t.size * 0.8 : t.size, room / t.wide), size = base * pop, half = base * t.wide / 2;
         const sx = clamp(t.fixed ? view.w / 2 : view.sx(t.x), L + half + 8, R - half - 8);
-        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : 40) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
+        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
         c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();

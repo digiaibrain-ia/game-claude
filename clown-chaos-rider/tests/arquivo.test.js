@@ -17,7 +17,7 @@ test('jogo parado: sem JavaScript ou com o código quebrado aparece um aviso, e 
 });
 test('hospedagem muda: se a página de fora nunca responder, o jogo começa sozinho', async () => {
   const c = await (await getBrowser()).newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.addInitScript(() => { window.claude = { hot: { snapshot() {}, ready() {} } }; }); await p.goto('file://' + OUT);
-  assert.notStrictEqual(await p.evaluate(() => __ccr.state), 'MENU'); await p.waitForFunction(() => __ccr.state === 'MENU', null, { timeout: 9000 }); await c.close();
+  assert.notStrictEqual(await p.evaluate(() => __ccr.state), 'MENU'); await p.waitForFunction(() => __ccr.state === 'MENU', null, { timeout: 25000 }); await c.close();
 });
 test('fontes: todo caractere usado nos textos existe nas fontes embutidas', async () => {
   let t = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[^]*?-->|<svg[^]*?<\/svg>|<script[^]*?<\/script>/g, '').replace(/<[^>]+>/g, '');

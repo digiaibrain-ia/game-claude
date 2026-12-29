@@ -27,6 +27,23 @@
     const c = cv.getContext('2d'); c.scale(px * k / 64, px * k / 64); (draw || PAINT[name])(c); return cv;
   }
 
+  /* Buzina do medidor: contorno escuro e brilho próprios, para aparecer sobre dia, pôr do sol e espaço.
+     Desenho em 64 x 64; a silhueta vazia usa o mesmo formato em cinza. */
+  function hudHorn(c, col, empty) {
+    const k = c.canvas.width / 64, tmp = doc.createElement('canvas'); tmp.width = tmp.height = c.canvas.width;
+    const t = tmp.getContext('2d'); t.scale(k, k); t.translate(32, 32); CCR.props.stamp(t, 'hud' + col, 0.5, 0.5, 0.94);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    // contorno: a silhueta escura carimbada em volta
+    const dark = doc.createElement('canvas'); dark.width = dark.height = tmp.width;
+    const d = dark.getContext('2d'); d.drawImage(tmp, 0, 0); d.globalCompositeOperation = 'source-in'; d.fillStyle = '#2b1036'; d.fillRect(0, 0, tmp.width, tmp.height);
+    const halo = (r, img) => { for (let a = 0; a < 12; a++) c.drawImage(img, Math.cos(a / 12 * Math.PI * 2) * r * k, Math.sin(a / 12 * Math.PI * 2) * r * k); };
+    if (!empty) { c.shadowColor = '#fff6c9'; c.shadowBlur = 7 * k; }
+    halo(3.2, dark); c.shadowBlur = 0;
+    if (empty) { c.globalAlpha = 0.62; c.drawImage(dark, 0, 0); c.globalAlpha = 1; halo(1.2, dark); d.fillStyle = '#8d7a9c'; d.fillRect(0, 0, tmp.width, tmp.height); c.drawImage(dark, 0, 0); }
+    else c.drawImage(tmp, 0, 0);
+    c.restore();
+  }
+
   class UI {
     constructor(game) {
       this.g = game; this.box = { x: 0, y: 0, w: 1, h: 1 }; this.count = null; this.last = {}; this.toastT = 0; this.pickV = game.store.data.vehicle;
@@ -45,7 +62,13 @@
         box.appendChild(b);
       }
       this.el['h-buz'].innerHTML = ''; this.horns = [];
-      for (let i = 0; i < 8; i++) { const s = make('span'); s.appendChild(icon('horn', 38)); this.el['h-buz'].appendChild(s); this.horns.push(s); }
+      for (let i = 0; i < CCR.MAX_CHARGES; i++) {
+        // cada carga: a silhueta vazia por baixo e a buzina colorida por cima, que esvazia e volta a encher
+        const s = make('span'), col = i % 5;
+        for (const kind of ['vazia', 'cheia']) { const cv = icon('', 52, c => hudHorn(c, col, kind === 'vazia')); cv.className = kind; s.appendChild(cv); }
+        s.addEventListener('animationend', () => s.classList.remove('usa', 'ganha'));
+        this.el['h-buz'].appendChild(s); this.horns.push(s);
+      }
       // garagem
       this.rides = CCR.VEHICLES.map(v => {
         const b = make('button', 'moto'); b.dataset.id = v.id; b.setAttribute('aria-label', v.name);
@@ -106,7 +129,7 @@
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -203,7 +226,10 @@
       if (this.clock > 0.07 || r.over) { this.clock = 0; put('d', 'h-dist', fmt(r.distance)); const hill = r.phase === 'LAUNCH'; put('w', 'h-que', hill ? 'velocidade' : 'altitude'); put('u', 'h-uni', hill ? 'km/h' : 'm'); put('a', 'h-alt', fmt(hill ? r.body.speed * 0.09 : r.altitude)); }
       put('s', 'h-est', fmt(r.stars));
       if (L.m !== r.mult) { L.m = r.mult; e['h-mult'].hidden = r.mult < 2; e['h-mult'].textContent = r.mult + 'x'; }
-      const key = r.charges * 10 + r.maxCharges; if (L.c !== key) { L.c = key; this.horns.forEach((h, i) => { h.hidden = i >= r.maxCharges; h.className = i < r.charges ? '' : 'off'; }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
+      const key = r.charges * 100 + r.maxCharges; if (L.c !== key) { const first = L.c === undefined; L.c = key; this.horns.forEach((h, i) => {
+        const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
+        if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
+      }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
       const can = r.calls > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

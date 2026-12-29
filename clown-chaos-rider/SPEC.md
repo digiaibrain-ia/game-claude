@@ -44,3 +44,15 @@ verdade e ouvir os sons.
 
 Música de fundo, ranking online, anúncios, compras com dinheiro, versão de loja
 (Android/iOS) e qualquer nome, arte ou personagem de outro jogo.
+
+## Marco: buzinas mais visíveis
+
+**Objetivo:** o jogador ver de relance quantas buzinas tem e conseguir mais delas no ar.
+
+**Critérios de aceite**
+- 5 cargas no começo, até 10 com a oficina.
+- Medidor de buzinas coloridas, com contorno escuro e brilho, no topo da tela, legível de 320x568 a 1366x768.
+- Usar uma carga anima o ícone esvaziando; pegar uma no ar faz o ícone pulsar e mostra "+1 BUZINA!".
+- Mais recargas no céu, na pista e no espaço; toda corrida continua terminando sozinha.
+
+**Fora:** mudar preços da oficina ou a força do impulso.

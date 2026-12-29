@@ -55,10 +55,10 @@ test('toque: no ar, o impulso sai no ângulo do dedo e gasta 1 carga por risco',
   const n = await g.page.evaluate(() => __ccr.run.charges); await g.tap(200, 400); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), n, 'um toque parado não gasta carga');
 });
 test('toque: dois polegares, um risco cada; dedo que vinha da ladeira não dispara a buzina', async () => {
-  const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g); await g.page.evaluate(() => { __ccr.run.body.place(6000, -3000); });
-  await g.touch('touchStart', [[90, 600, 1]]); await g.touch('touchStart', [[90, 600, 1], [300, 600, 2]]); await g.touch('touchMove', [[90, 540, 1], [300, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 2); await g.page.evaluate(() => { __ccr.run.boostCd = 0; });
-  await g.touch('touchMove', [[90, 500, 1], [360, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 1); await g.touch('touchEnd', []);
-  await g.page.evaluate(() => { __ccr.play(); __until((x, r) => r.body.x > -500); }); await g.touch('touchStart', [[100, 500]]); await g.page.evaluate(() => { __until(x => x.state === 'FLYING'); __ccr.run.drone.wait = 1e9; }); await g.touch('touchMove', [[130, 500]]); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 3);
+  const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g); await g.page.evaluate(() => { __ccr.run.body.place(6000, -3000); __ccr.run.refill = () => {}; });
+  await g.touch('touchStart', [[90, 600, 1]]); await g.touch('touchStart', [[90, 600, 1], [300, 600, 2]]); await g.touch('touchMove', [[90, 540, 1], [300, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 4); await g.page.evaluate(() => { __ccr.run.boostCd = 0; });
+  await g.touch('touchMove', [[90, 500, 1], [360, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 3); await g.touch('touchEnd', []);
+  await g.page.evaluate(() => { __ccr.play(); __until((x, r) => r.body.x > -500); }); await g.touch('touchStart', [[100, 500]]); await g.page.evaluate(() => { __until(x => x.state === 'FLYING'); __ccr.run.drone.wait = 1e9; }); await g.touch('touchMove', [[130, 500]]); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 5);
 });
 test('toque: no drone, arrastar pilota e soltar volta ao centro', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, calls: 1 }) }); await flying(g); const b = await g.page.locator('#b-drone').boundingBox(); await g.tap(b.x + 40, b.y + 40); assert.strictEqual(await g.page.evaluate(() => __ccr.run.drone.mode), 'call');
@@ -70,6 +70,18 @@ test('toque: nada rola, dá zoom ou seleciona texto; só as listas rolam', async
   const s = await g.page.evaluate(() => ({ y: scrollY, x: scrollX, k: visualViewport.scale, sem: window.__sem, sel: String(getSelection()), w: document.documentElement.scrollWidth <= innerWidth, h: document.documentElement.scrollHeight <= innerHeight, vp: document.querySelector('meta[name=viewport]').content })); assert.deepStrictEqual([s.x, s.y, s.k, s.sem, s.sel, s.w, s.h], [0, 0, 1, 0, '', true, true]); assert(/user-scalable=no/.test(s.vp));
   await g.page.evaluate(() => { __ccr.quit(); __ccr.go('SHOP'); }); const l = await g.page.locator('#o-lista').boundingBox(), can = await g.page.evaluate(() => { const e = document.getElementById('o-lista'); return e.scrollHeight - e.clientHeight; });
   if (can > 20) { await g.swipe(180, l.y + l.height - 20, 180, l.y + 20, 12); await g.page.waitForTimeout(150); assert(await g.page.evaluate(() => document.getElementById('o-lista').scrollTop) > 5, 'a lista da oficina não rolou'); assert.strictEqual(await g.page.evaluate(() => scrollY), 0); }
+});
+
+test('medidor de buzinas: 5 no começo, até 10, grandes, no topo; esvazia ao usar e pulsa ao pegar', async () => {
+  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [568, 320]]) for (const lv of [0, 5]) {
+    const g = await open({ w, h, save: JSON.stringify({ runs: 3, levels: { horns: lv } }) }); await flying(g); await settle(g);
+    const see = () => g.page.evaluate(() => { const all = Array.from(document.querySelectorAll('#h-buz span')).filter(s => !s.hidden), r = all.map(s => s.getBoundingClientRect()), other = ['.placar', '.cantos'].map(q => document.querySelector(q).getBoundingClientRect());
+      return { n: all.length, full: all.filter(s => !s.classList.contains('off')).length, min: Math.min(...r.map(q => q.width)), bottom: Math.max(...r.map(q => q.bottom)), dentro: r.every(q => q.left >= 0 && q.right <= innerWidth), livre: r.every(q => other.every(o => q.right <= o.left + 2 || q.left >= o.right - 2 || q.top >= o.bottom - 2 || q.bottom <= o.top + 2)), cls: all.map(s => s.className) }; });
+    let s = await see(); const tag = `${w}x${h} nível ${lv}: ${JSON.stringify(s)}`; assert.strictEqual(s.n, 5 + lv, tag); assert.strictEqual(s.full, 5 + lv, tag); assert(s.min >= 25 && s.dentro && s.livre && s.bottom < h * 0.45, tag);
+    await g.page.evaluate(() => { const r = __ccr.run; r.body.place(6000, -3000); r.boostCd = 0; r.boost(1, -1); __ticks(1); }); s = await see(); assert.strictEqual(s.full, 4 + lv); assert.strictEqual(s.cls[4 + lv], 'off usa', tag);
+    await g.page.evaluate(() => { const r = __ccr.run; r.world.refill(r.body.x, r.body.y, false).air = true; __ticks(2); }); s = await see(); assert.strictEqual(s.full, 5 + lv); assert.strictEqual(s.cls[4 + lv], 'ganha', tag);
+    assert.deepStrictEqual(g.errors, []); await g.ctx.close();
+  }
 });
 
 /* ================= câmera e tela ================= */
@@ -151,7 +163,7 @@ test('pausa: congela o mundo; esconder a aba também pausa', async () => {
 });
 test('teclado: dá para jogar inteiro sem tocar na tela', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3 }) }), k = g.page.keyboard; await k.press('Tab'); await g.page.locator('#b-jogar').focus(); await k.press('Enter'); assert.strictEqual(await state(g.page), 'LAUNCH'); await k.press('ArrowRight'); assert(await g.page.evaluate(() => __ccr.run.body.vx) > 50);
-  await g.page.evaluate(() => { __until(x => x.state === 'FLYING'); __ccr.run.drone.wait = 1e9; }); await k.press('ArrowUp'); await g.page.waitForTimeout(80); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 2); await k.press('Escape'); assert(await g.page.evaluate(() => __ccr.paused)); await k.press('p'); assert(!await g.page.evaluate(() => __ccr.paused)); await k.press('m'); assert(await g.page.evaluate(() => __ccr.sound.muted));
+  await g.page.evaluate(() => { __until(x => x.state === 'FLYING'); __ccr.run.drone.wait = 1e9; __ccr.run.refill = () => {}; }); await k.press('ArrowUp'); await g.page.waitForTimeout(80); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 4); await k.press('Escape'); assert(await g.page.evaluate(() => __ccr.paused)); await k.press('p'); assert(!await g.page.evaluate(() => __ccr.paused)); await k.press('m'); assert(await g.page.evaluate(() => __ccr.sound.muted));
 });
 test('reinício: 100 corridas seguidas não acumulam memória, nós nem ouvintes', async () => {
   const g = await open({ save: RICH }); await g.cdp.send('Performance.enable'); const read = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); const m = {}; for (const x of (await g.cdp.send('Performance.getMetrics')).metrics) m[x.name] = x.value; return m; };

@@ -134,6 +134,7 @@
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
   CCR.MAX_LEVEL = 5;
+  CCR.MAX_CHARGES = 10;        // teto da Turbo Buzina: 5 de início + 5 níveis
   CCR.UPGRADES = [
     {
       id: 'wheels', name: 'Rodinhas & Rolamentos', cost: [30, 80, 200, 480, 1000],
@@ -142,8 +143,8 @@
     },
     {
       id: 'horns', name: 'Reserva de Buzinas', cost: [40, 110, 260, 600, 1200],
-      value: l => 3 + l,
-      what: 'Cargas', show: l => String(3 + l)
+      value: l => 5 + l,
+      what: 'Cargas', show: l => String(5 + l)
     },
     {
       id: 'bounce', name: 'Amortecedores & Shape', cost: [30, 80, 200, 480, 1000],

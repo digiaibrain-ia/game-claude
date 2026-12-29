@@ -404,7 +404,8 @@
       this.emit('star', n, it.x, it.y, it.gold);
     }
     refill(it) {
-      const room = this.maxCharges - this.charges, n = Math.min(room, it.v);
+      // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
+      const room = this.maxCharges - this.charges, n = this.wear < 0.7 ? Math.min(room, it.v) : 0;
       this.charges += n;
       if (n) this.emit('refill', n, it.x, it.y, it.k);
       else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela

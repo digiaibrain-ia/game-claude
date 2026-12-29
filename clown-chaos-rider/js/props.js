@@ -124,9 +124,10 @@
       top(); outline(c, 3.6);
       for (const t of [0.5, 0.72]) { c.save(); c.translate(x(t), y(t) - 1); c.rotate(-Math.atan(80 * 1.9 / 190 * Math.pow(t, 0.9))); c.beginPath(); c.moveTo(-9, 2.5); c.lineTo(2, 2.5); c.lineTo(-3, -5); c.lineTo(5, -5); c.lineTo(14, 2.5); c.lineTo(5, 9.6); c.lineTo(-3, 9.6); c.lineTo(2, 2.5); c.fillStyle = '#e8263a'; c.fill(); c.restore(); }
     });
-    for (const [name, halo] of [['horn', true], ['hornIcon', false]]) bake(name, 84, 84, c => {
+    // 'horn' flutua no céu; 'hornIcon' vai nos botões; 'hud0'..'hud4' são as cores do medidor de cargas
+    for (const [name, halo, bulb] of [['horn', true, '#ff2338'], ['hornIcon', false, '#ff2338'], ...['#ff2338', '#ff4f9a', '#1fd6ff', '#63d62f', '#a860ff'].map((col, i) => ['hud' + i, false, col])]) bake(name, 84, 84, c => {
       if (halo) glow(c, 42, 42, 41, 'rgba(255,79,154,.5)'); c.save(); c.translate(42, 44); c.rotate(-0.6);
-      dot(c, -19, 0, 14, INK); dot(c, -19, 0, 11, '#ff2338'); oval(c, -23, -4, 3.6, 2.6, -0.6, '#ffc2c8');
+      dot(c, -19, 0, 14, INK); dot(c, -19, 0, 11, bulb); oval(c, -23, -4, 3.6, 2.6, -0.6, 'rgba(255,255,255,.75)');
       c.beginPath(); c.moveTo(-8, -4); c.lineTo(10, -5); c.quadraticCurveTo(19, -7, 23, -17); c.lineTo(23, 17); c.quadraticCurveTo(19, 7, 10, 5); c.lineTo(-8, 4); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
       line(c, -4, -1.6, 9, -2.2, 2, '#fff3b8'); oval(c, 23, 0, 6, 17, 0, INK); oval(c, 23, 0, 3.2, 13.4, 0, '#a86a00'); c.restore();
     });
