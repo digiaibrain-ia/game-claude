@@ -143,9 +143,14 @@ Antes de publicar na loja, troque `CCR.DEV` para `false` em `config.js`: o botã
 
 ### Log de um jogador de verdade
 
-1. Toque em **DEV**, depois em **Gravar jogador**, e feche o painel (o botão passa a mostrar **REC**).
-2. Entregue o celular para a pessoa jogar o quanto quiser. Ela não precisa saber de nada.
-3. Toque em **REC**, depois em **Copiar log do jogador**, e cole numa mensagem.
+A gravação já vem **ligada**: toda partida jogada à mão (sem o robô) entra no caderno, e o botão mostra **REC**.
+Não precisa ligar nada antes de jogar. Para parar de gravar, toque em **DEV** e depois em **Gravando**.
+
+1. Entregue o celular para a pessoa jogar o quanto quiser. Ela não precisa saber de nada.
+2. Toque em **REC**. **Copiar Log para WhatsApp** traz o resumo (tempo, estrelas, buzinas, zonas de queda, tudo o que aconteceu
+   e as 6 últimas partidas); **Copiar log do jogador** traz as 30 partidas, uma por linha, com a fase em que acabou, as buzinas
+   que sobraram, o calor das rodinhas e a velocidade máxima.
+3. Cole numa mensagem.
 
 Ficam guardadas as últimas 30 partidas, só no aparelho, sem nome nem outro dado pessoal. **Voltar ao padrão** apaga o caderno junto com as medições.
 

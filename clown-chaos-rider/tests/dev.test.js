@@ -73,9 +73,9 @@ test('testador: pergunta o nome na primeira visita, guarda e assina os logs', as
 });
 test('DEV: sem o robô a velocidade fica presa em 1x; gravando, o selo REC pisca', async () => {
   const g = await open({ save: SAVE }); await click(g, '#b-dev');
-  assert.deepStrictEqual(await g.page.$$eval('#dev [data-v]', l => l.map(b => b.disabled)), [true, true, true]); assert(await g.page.locator('#rec').isHidden());
+  assert.deepStrictEqual(await g.page.$$eval('#dev [data-v]', l => l.map(b => b.disabled)), [true, true, true]);
   await click(g, '[data-d=auto]'); await click(g, '#d-mini [data-m=vel]'); await click(g, '#b-parar'); assert.strictEqual(await g.page.evaluate(() => __ccr.dev.speed), 1);
-  await click(g, '[data-d=grava]'); assert(await g.page.locator('#rec').isVisible()); assert.notStrictEqual(await g.page.$eval('#rec', e => getComputedStyle(e).animationName), 'none');
+  assert.strictEqual(await g.page.evaluate(() => __ccr.dev.log.on), true, 'a gravação deve vir ligada'); await click(g, '[data-d=grava]'); assert(await g.page.evaluate(() => !__ccr.dev.log.on)); assert(await g.page.locator('#rec').isHidden(), 'desligado, o selo some'); await click(g, '[data-d=grava]'); assert(await g.page.locator('#rec').isVisible()); assert.notStrictEqual(await g.page.$eval('#rec', e => getComputedStyle(e).animationName), 'none');
   await click(g, '[data-d=fecha]'); await g.page.evaluate(() => __ccr.play()); assert(await g.page.locator('#rec').isVisible(), 'some na corrida'); assert.deepStrictEqual(g.errors, []);
 });
 test('log do WhatsApp: veículos, buzinas e zonas de queda das partidas gravadas', () => {

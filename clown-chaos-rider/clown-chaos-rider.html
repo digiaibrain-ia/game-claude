@@ -6413,14 +6413,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);
   function clean(r) {
     if (!r || typeof r !== 'object') return null;
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
-    for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta']) q[k] = num(r[k]);
+    for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax']) q[k] = num(r[k]);
+    q.fase = String(r.fase || '').slice(0, 14);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
   }
@@ -6430,7 +6431,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     load() {
       let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
       raw = raw && typeof raw === 'object' ? raw : {};
-      this.on = raw.on === true; this.runs = (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(clean).filter(Boolean);
+      /* jogador de verdade é gravado sozinho; só deixa de gravar se alguém desligar */ this.on = raw.on !== false; this.runs = (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(clean).filter(Boolean);
     }
     save() { try { root.localStorage.setItem(KEY, JSON.stringify({ on: this.on, runs: this.runs })); } catch (e) { /* sem espaço: segue sem guardar */ } }
     set(on) { this.on = on; if (!on) this.cur = null; this.save(); }
@@ -6440,16 +6441,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!this.on) return;
       if (this.cur) this.end('recomeçou', now);
       if (this.last) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
-      this.run = run; this.frames = 0; this.time = 0;
+      this.run = run; this.frames = 0; this.time = 0; this.vmax = 0;
       this.cur = { veiculo: run.veh.id, nivel: Object.values(run.levels).reduce((a, b) => a + b, 0), c: {}, pausas: 0, lentos: 0, volta: 0 };
     }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
-    frame(dt) { if (!this.cur || !(dt > 0)) return; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++; }
+    frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++; }
     pause() { if (this.cur) this.cur.pausas++; }
     end(how, now) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
-      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, fps: this.time ? num(this.frames / this.time) : 0 });
+      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: run.wear * 100, vmax: this.vmax / 10, fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', fps: this.time ? num(this.frames / this.time) : 0 });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
       this.last = r; this.endedAt = now; this.save();
     }
@@ -6461,7 +6462,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...this.runs.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
-      this.runs.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') +
+      this.runs.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }
@@ -6475,9 +6476,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
       `Partidas: ${d.runs} no total, ${R.length} gravadas`,
       `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
-    if (!R.length) return L.concat('Buzinas e zonas de queda: ligue "Gravar jogador" antes de jogar.').join('\n');
+    if (!R.length) return L.concat('Buzinas e zonas de queda: a gravação é automática: jogue (sem o robô) e copie de novo.').join('\n');
+    const add = f => R.reduce((a, r) => a + (f(r) || 0), 0);
+    L.push(`Tempo jogado: ${add(r => r.s)} s (média ${Math.round(add(r => r.s) / R.length)} s)`, `Estrelas: ${add(r => r.estrelas)} (média ${Math.round(add(r => r.estrelas) / R.length)})`);
     L.push(`Uso de buzinas: ${horns} (média ${(horns / R.length).toFixed(1).replace('.', ',')} por partida; sem carga: ${sum('riscos sem buzina')})`,
       'Zonas de queda: ' + Object.keys(zones).map(Number).sort((a, b) => a - b).map(z => `${z}-${z + 500} m: ${zones[z]}`).join(', '));
+    const tot = {}; for (const r of R) for (const k in r.c) tot[k] = (tot[k] || 0) + r.c[k];
+    L.push('O que aconteceu (total): ' + (Object.keys(tot).sort((a, b) => tot[b] - tot[a]).map(k => `${k} ${tot[k]}`).join(', ') || 'nada'));
+    L.push('', 'Últimas partidas:');
+    R.slice(-6).forEach((r, i, a) => L.push(`${R.length - a.length + i + 1}) ${name(r.veiculo)}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim ${r.fase || '?'} (${r.fim})` + (r.volta ? `, voltou em ${r.volta} s` : '') + ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
     return L.join('\n');
   };
   PlayLog.KEY = KEY; PlayLog.KEEP = KEEP;

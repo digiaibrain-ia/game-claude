@@ -42,7 +42,7 @@ test('caderno: conta a partida, mede quanto demorou para jogar de novo e não cr
 });
 test('jogo: botão de socorro na tela, um toque salva; gravação do jogador de ponta a ponta', async () => {
   const g = await open({ save: JSON.stringify({ runs: 5, stars: 10 }) }), p = g.page, q = s => p.evaluate(s => document.querySelector(s).click(), s);
-  await q('#b-dev'); await q('[data-d=grava]'); await q('[data-d=fecha]'); assert.strictEqual(await p.evaluate(() => document.querySelector('#b-dev span').textContent), 'REC');
+  await q('#b-dev'); await q('[data-d=fecha]'); assert.strictEqual(await p.evaluate(() => document.querySelector('#b-dev span').textContent), 'REC');
   await p.evaluate(() => { __ccr.play(); __until((x, r) => r.phase === 'FLYING'); const r = __ccr.run; r.goldDone = true; r.t = 30; r.charges = 0; r.drone.wait = 1e9; r.world.airWait = r.world.skyWait = 1e9; __until((x, r) => { if (!(r.sos > 0)) { r.body.vx = 0; if (r.body.y < r.terrain.base(r.body.x) - 40) r.body.place(r.body.x, r.terrain.base(r.body.x) - 30); } return r.sos > 0; }); __ticks(2); });
   const b = await p.locator('#b-sos').boundingBox(); assert(b && b.height >= 60 && Math.abs(b.x + b.width / 2 - 195) < 12, 'botão ausente ou fora do centro: ' + JSON.stringify(b)); await g.tap(b.x + b.width / 2, b.y + b.height / 2);
   assert.deepStrictEqual(await p.evaluate(() => { __ticks(5); return [__ccr.run.sos, __ccr.run.drone.rescue, document.getElementById('b-sos').hidden, __ccr.run.over]; }), [0, true, true, false]);
