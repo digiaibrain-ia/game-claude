@@ -385,7 +385,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #testador p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: none; font: 800 14px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; animation: pisca 1s steps(2, start) infinite; }
+#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
+#rec::after { content: " · parar"; font-weight: 700; opacity: .85; }
 #rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 #rec[hidden] { display: none; }
 @keyframes pisca { to { opacity: .2; } }

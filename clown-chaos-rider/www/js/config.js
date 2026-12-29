@@ -233,9 +233,9 @@
        lá em cima, e nos últimos `cough` s o jato engasga (desce `dip` px) antes do arremesso */
     hydrant: { time: 1.5, plug: 0.38, cough: 0.24, h: 190, up: 960, bob: 16, dip: 74, keep: 0.8, min: 420 },
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
-    ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
+    ferris: { r: 230, lift: 36, om: 1.5, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
-    globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
+    globe: { r: 128, om: 6.5, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 

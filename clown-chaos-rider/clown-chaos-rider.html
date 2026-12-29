@@ -399,7 +399,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #testador p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: none; font: 800 14px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; animation: pisca 1s steps(2, start) infinite; }
+#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
+#rec::after { content: " · parar"; font-weight: 700; opacity: .85; }
 #rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 #rec[hidden] { display: none; }
 @keyframes pisca { to { opacity: .2; } }
@@ -871,9 +872,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        lá em cima, e nos últimos `cough` s o jato engasga (desce `dip` px) antes do arremesso */
     hydrant: { time: 1.5, plug: 0.38, cough: 0.24, h: 190, up: 960, bob: 16, dip: 74, keep: 0.8, min: 420 },
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
-    ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
+    ferris: { r: 230, lift: 36, om: 1.5, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
-    globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
+    globe: { r: 128, om: 6.5, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
 
@@ -6549,7 +6550,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.speedBtn.onclick = () => { this.g.sound.tap(); this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); };
       m.querySelector('[data-m=abre]').onclick = () => { this.g.sound.tap(); this.toggle(true); };
       this.drag(p.querySelector('.d-topo'), p, 'win'); this.drag(m.querySelector('.d-pega'), m, 'mini');
-      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.textContent = 'REC'; ui.appendChild(rec);
+      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.textContent = 'REC'; rec.title = 'Toque para parar a gravação'; rec.onclick = () => { this.g.sound.tap(); this.record(false); }; ui.appendChild(rec);
       root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
       this.refresh();
