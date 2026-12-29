@@ -6482,7 +6482,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.cur) this.end('recomeçou', now);
       if (this.last) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
       this.run = run; this.frames = 0; this.time = 0; this.vmax = 0;
-      this.cur = { veiculo: run.veh.id, nivel: Object.values(run.levels).reduce((a, b) => a + b, 0), c: {}, pausas: 0, lentos: 0, volta: 0 };
+      this.cur = { veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0 };
     }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++; }
@@ -6490,7 +6490,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     end(how, now) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
-      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: run.wear * 100, vmax: this.vmax / 10, fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', fps: this.time ? num(this.frames / this.time) : 0 });
+      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', fps: this.time ? num(this.frames / this.time) : 0 });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
       this.last = r; this.endedAt = now; this.save();
     }
