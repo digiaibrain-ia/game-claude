@@ -91,6 +91,14 @@
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
 
+    /* mira no ar: o tempo anda a SLOW por no máximo SLOW_MAX s de cada mira */
+    SLOW: 0.35, SLOW_MAX: 2,
+    /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
+       e o fôlego é limitado para a corrida sempre terminar. */
+    GAS: 700, GAS_V: 900, FUEL: 6, FUEL_BACK: 1.5,
+    /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
+    CRASH_V: 420,
+
     SUB: 1 / 240
   };
 

@@ -175,7 +175,15 @@
       if (this.paused || !(dt > 0)) return;
       let k = 1;                                          // hit-stop e câmera lenta mexem no relógio do mundo
       if (this.frozen > 0) { this.frozen -= dt; k = 0; } else if (this.slow > 0) { this.slow -= dt; k = 0.25; }
-      const sim = dt * k, r = this.run, b = r.body;
+      const r = this.run, b = r.body;
+      // mira no ar: câmera lenta enquanto o dedo arrasta (entra suave e sai na hora)
+      this.input.update(dt);
+      const aim = this.inRun && !this.robot && !r.over && !r.held && b.touchT > 0.07 && (r.charges > 0 || !!r.galaxy) ? this.input.aimTime() : -1;
+      this.aiming = aim >= 0 && aim < CCR.CFG.SLOW_MAX;
+      this.slowAim = this.aiming ? damp(this.slowAim || 1, CCR.CFG.SLOW, 20, dt) : 1;
+      k *= this.slowAim;
+      if (this.inRun) r.gas = !this.robot && this.input.pressing();
+      const sim = dt * k;
       this.t += sim; this.stateT += dt; this.clock += dt;
       if (this.inRun && sim > 0) {
         if (this.dev) this.dev.before(sim);
@@ -206,7 +214,7 @@
       const r = this.run, b = r.body, d = r.drone, on = this.inRun;
       const far = Math.hypot(d.x - b.x, d.y - b.y), near = d.mode === 'off' || d.mode === 'boom' ? 0 : clamp(1.15 - far / 2100, 0, 1);
       this.sound.tune(dt, {
-        veh: r.veh.id, speed: on ? b.speed : 0, ground: on && b.touchT < 0.05 && !r.over, air: CCR.physics.airAt(-b.y), fire: this.hot * 0.6,
+        veh: r.veh.id, speed: on ? b.speed * (r.gassing ? 1.4 : 1) : 0, ground: on && b.touchT < 0.05 && !r.over, air: CCR.physics.airAt(-b.y), fire: this.hot * 0.6,
         drone: on ? near * (d.mode === 'lift' ? 1 : 0.6) : 0, droneV: d.power * (d.mode === 'lift' ? clamp(0.35 - d.vy / 5200, 0, 1) : 0.45), pan: (d.x - b.x) / 1400, hold: r.holding && r.holdT > 0.12, meter: r.meter
       });
     }

@@ -184,3 +184,12 @@ test('hidrante: boia 0,6 s no topo do jato, sobe-desce-sobe, e sai com metade da
   const held = ys.length * DT; assert(held > 0.5 && held < 0.66, 'segurou ' + held); let turns = 0; for (let i = 11; i < ys.length - 1; i++) if ((ys[i] - ys[i - 1]) * (ys[i + 1] - ys[i]) < 0) turns++;
   assert(turns >= 2, 'não balançou: ' + turns); assert(Math.abs(-b.vy - 0.5 * CCR.CIRCUS.cannon.speed) < 60, 'força ' + -b.vy); assert(b.vx >= 400);
 });
+
+test('atropelar: só em velocidade; a peça voa, dá pontos em sequência e devolve fôlego', () => {
+  for (const k of ['cow', 'popcorn', 'fence', 'crates']) {
+    const slow = meet((w, x) => w[k](x), { speed: 250 }); assert(!slow.has(k) && slow.piece.on, k + ' caiu devagar');
+    const f = meet((w, x) => w[k](x), { speed: 800 }); assert(f.has(k), k); assert(!f.piece.on && f.piece.free); assert(f.run.stars >= 3 && f.run.wrecks === 1 && f.run.fast !== 0);
+  }
+  const { run } = fly({ alt: 0 }); run.fuel = 1; for (let i = 0; i < 3; i++) run.crash(run.world.cow(run.body.x)); assert.strictEqual(run.stars, 3 + 6 + 9); assert.strictEqual(run.fuel, Math.min(C.FUEL, 1 + 3 * C.FUEL_BACK));
+});
+test('pista: o mundo gera bichos e barracas para atropelar', () => { const w = new CCR.World(); const seen = new Set(); w.reset(7, false); for (let x = 0; x < 60000; x += 2000) { w.extendRoad(x); for (const i of w.items) seen.add(i.k); } for (const k of ['cow', 'popcorn', 'fence', 'crates']) assert(seen.has(k), 'faltou ' + k); });

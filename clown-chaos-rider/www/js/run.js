@@ -56,6 +56,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0;
+      this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -79,6 +80,8 @@
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
     get points() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
+    /* Acelerando com o dedo parado no chão (sem gastar buzina). */
+    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && this.grounded; }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
@@ -208,7 +211,8 @@
     step(dt) {
       if (!(dt > 0)) return;
       this.t += dt;
-      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
+      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt;
+      if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
@@ -307,6 +311,7 @@
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
+        if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += C.GAS * (1 - this.wear) * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
@@ -403,6 +408,9 @@
           case 'barricade':
             if (Math.abs(dx) < it.w + 18 && feet > -52) this.smash(it, veh.smash ? 1 : 0.66, 5.5);
             break;
+          case 'cow': case 'popcorn': case 'fence': case 'crates':
+            if (Math.abs(dx) < it.w + 18 && feet > -it.h && b.vx > C.CRASH_V) this.crash(it);
+            break;
           case 'mud':
             if (Math.abs(dx) < it.w && b.touchT < 0.05) { if (this.mudT <= 0) this.emit('mud', b.x, it.y); this.mudT = 0.06; }
             break;
@@ -437,6 +445,17 @@
       if (!heavy) b.w += kickSpin;
       this.emit(heavy ? 'smash' : it.k, it.x, it.y - 24);
       if (heavy) this.gain(1, it.x, it.y - 50);
+    }
+    /* Atropelamento: a peça sai voando; um atrás do outro vale cada vez mais. */
+    crash(it) {
+      const b = this.body;
+      it.on = false; it.free = true; it.air = true; it.life = 2; it.t = 0;
+      it.vx = b.vx * 0.9 + 220; it.vy = -560 - b.vx * 0.2; it.va = it.k === 'cow' ? 8 : 11;
+      b.vx *= this.veh.smash ? 1 : 0.95;
+      this.wreck = this.wreckT > 0 ? this.wreck + 1 : 1; this.wreckT = 3; this.wrecks++;
+      this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_BACK);
+      this.gain(3 * Math.min(5, this.wreck) * this.points, it.x, it.y - 70);
+      this.emit(it.k, it.x, it.y - 34, this.wreck);
     }
     gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
@@ -633,7 +652,7 @@
       if (this.drone.rescue) { this.stopT = 0; return; }
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V;
+        const still = b.touchT < 0.12 && b.speed < C.STOP_V && !this.gassing;
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.t > C.MAX_TIME) this.finish();

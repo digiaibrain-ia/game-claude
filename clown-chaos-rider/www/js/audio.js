@@ -186,6 +186,9 @@
 
     boing() { if (!this.ok('boing', 0.1)) return; const t = this.now(); this.spring(150, 520, t, 0.34, 0.34, 24, 0); this.tone('sine', 120, 60, t, 0.09, 0.3); }
 
+    /* Vaca: um "muuu" grave que abre e fecha a boca. */
+    moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
+
     /* ---------- circo ---------- */
     /* Entrar no canhão: tampa abafada e o chiado do pavio, que sobe até a hora do tiro. */
     fuse() { if (!this.ok('fuse', 0.2)) return; const t = this.now(); this.tone('sine', 210, 90, t, 0.1, 0.4); this.puff('highpass', 2600, 7200, t + 0.03, 0.36, 0.3, { a: 0.05 }); for (let i = 0; i < 7; i++) this.puff('bandpass', 3200 + Math.random() * 2600, 2000, t + 0.05 + i * 0.05, 0.025, 0.24, { q: 3 }); this.tone('triangle', 320, 940, t + 0.06, 0.32, 0.10, { a: 0.05 }); }

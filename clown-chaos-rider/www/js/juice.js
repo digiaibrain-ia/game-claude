@@ -55,6 +55,10 @@
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      cow(x, y, n) { sound.moo(); sound.crash(); g.freeze(45); g.shake(0.4); g.buzz([20, 30, 20]); parts.shout(n > 1 ? `MUUU! x${n}` : 'MUUU!', 40, CREAM, 1); parts.sparks(x, y, 10, -PI / 2, 2, 560); parts.dust(x, y + 30, 8, 'rgba(255,241,208,.9)'); },
+      popcorn(x, y, n) { sound.crash(); sound.refill(); g.freeze(35); g.shake(0.35); g.buzz(18); parts.confetti(x, y - 20, 34, -PI / 2, 1.4, 700); parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 32, YELLOW, 0.9); },
+      fence(x, y, n) { sound.crash(); g.freeze(25); g.shake(0.3); g.buzz(14); parts.sparks(x, y, 12, -PI / 2, 1.8, 620); parts.dust(x, y + 30, 10, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
+      crates(x, y, n) { sound.crash(); g.freeze(30); g.shake(0.35); g.buzz(16); parts.confetti(x, y, 14, -PI / 2, 1.6, 520); parts.dust(x, y + 30, 12, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
       'hydrant-in'() { g.shake(0.2); g.buzz(15); },
       'hydrant-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.05); parts.shout('CHUÁÁ!', 36, TEAL, 1); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
       boing(x, y) { sound.boing(); g.rider.boing(); parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); parts.ring(x, y - 6, 8, 60, 0.22, 7, CREAM); g.shake(0.12); },
@@ -158,6 +162,10 @@
         const d = r.drone;
         if (d.mode === 'lift' && d.t > 0.6) { for (const s of [-150, 150]) if (Math.random() < dt * 45) parts.fire(d.x + s, d.y + 20, 0, d.vy * 0.35 + 500, 22); if (Math.random() < dt * 14) parts.add('spark', d.x + (Math.random() - 0.5) * 900, d.y - 900, 0, d.vy * -0.1, 0.4, 3, 0, 'rgba(255,255,255,.8)', 0, 0); }
         if (g.state === 'SPACE_PINBALL' && Math.random() < dt * 22) parts.twinkle(b.x, b.y, 1, 60);
+        if (g.run.gassing) {                                // dedo no chão: poeira e faíscas
+          seen('gas', 2);
+          if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
+        }
         const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
         if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }

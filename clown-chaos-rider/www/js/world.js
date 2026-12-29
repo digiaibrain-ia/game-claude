@@ -86,6 +86,11 @@
     hydrant(x) { return this.onRoad('hydrant', x, 30, CCR.CIRCUS.hydrant.h); }
     tramp(x) { return this.onRoad('tramp', x, 62, 30); }
     barrel(x) { return this.onRoad('barrel', x, 24, 56); }
+    /* bichos e barracas que dá para atropelar: meia largura e altura de cada um */
+    cow(x) { return this.onRoad('cow', x, 40, 62); }
+    popcorn(x) { return this.onRoad('popcorn', x, 30, 86); }
+    fence(x) { return this.onRoad('fence', x, 44, 50); }
+    crates(x) { return this.onRoad('crates', x, 36, 66); }
     ramp(x, len, h) {
       const r = this.terrain.addRamp(x, len, h), it = this.onRoad('ramp', x, len, h);
       it.ramp = r;
@@ -153,7 +158,7 @@
         ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
         ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
-        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7]
+        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1]
       ];
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
@@ -171,6 +176,11 @@
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
         case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
+        case 'feira': {                    // um trecho cheio de coisas para atropelar
+          const what = r.int(0, 3);
+          if (what === 0) { this.cow(x + 120); this.cow(x + 300); } else if (what === 1) { this.popcorn(x + 140); this.crates(x + 330); } else if (what === 2) { this.fence(x + 100); this.fence(x + 196); this.cow(x + 380); } else { this.crates(x + 120); this.crates(x + 200); this.popcorn(x + 370); }
+          this.starLine(x + 80, 6, 62, 130); return 700;
+        }
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
         case 'cones': {
           const n = r.int(2, 3);

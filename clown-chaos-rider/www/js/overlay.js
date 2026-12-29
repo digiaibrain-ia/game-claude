@@ -12,7 +12,8 @@
     boost: { text: ['Risque em qualquer direção:', 'risco longo, impulso forte'], path: [-0.15, 0.05, 0.16, -0.11] },
     drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
-    space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] }
+    space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] },
+    gas: { text: ['Segure o dedo na tela', 'para acelerar no chão'], path: [0, 0, 0, 0] }
   };
 
   const g3 = k => 1 - (1 - k) * (1 - k);        // abre devagar e acelera
@@ -24,11 +25,13 @@
       const g = this.g, r = g.run; this.dt = clamp(g.clock - this.clock, 0, 0.5); this.clock = g.clock;
       if (g.flash > 0.01) { c.globalAlpha = g.flash; c.fillStyle = g.flashCol; c.fillRect(0, 0, v.w, v.h); c.globalAlpha = 1; }
       if (g.inRun) {
+        if (g.aiming) { c.fillStyle = 'rgba(64,28,110,.2)'; c.fillRect(0, 0, v.w, v.h); }
         this.wind(c, v, r, t);
         this.altimeter(c, v, r);
         if (r.holding && r.holdT > 0.1) this.meter(c, v, r);
         this.arrow(c, v, r, t);
         this.sling(c, r);
+        if (r.gassing) this.breath(c, v, r);
         this.tip(c, v, r);
       }
       if (r.galaxy) this.countdown(c, v, r.galaxy.t);
@@ -50,6 +53,13 @@
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
       c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.restore();
+    }
+    /* Fôlego que resta para acelerar no chão. */
+    breath(c, v, r) {
+      const w = Math.min(190, v.w * 0.5), x = v.w / 2 - w / 2, y = v.h * (v.tall ? 0.9 : 0.86);
+      c.save(); rrect(c, x, y, w, 22, 11); c.fillStyle = INK; c.fill();
+      rrect(c, x + 3.5, y + 3.5, Math.max(15, (w - 7) * clamp(r.fuel / C.FUEL, 0, 1)), 15, 7.5); c.fillStyle = r.fuel > 2 ? '#3fe0cf' : '#ff8a1f'; c.fill();
+      c.font = '800 13px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('Fôlego', v.w / 2, y + 11.5); c.fillStyle = '#fff1d0'; c.fillText('Fôlego', v.w / 2, y + 11.5); c.restore();
     }
     /* Tempo que resta na Galáxia. */
     countdown(c, v, left) {
@@ -107,11 +117,12 @@
 
     /* ---------- dicas da primeira vez ---------- */
     pick(r) {
-      const s = this.g.store.data.seen; if (this.g.robot || r.galaxy || r.sos > 0) return '';
+      const s = this.g.store.data.seen; if (this.g.robot || r.galaxy || r.sos > 0 || this.g.aiming) return '';
       switch (this.g.state) {
         case 'LAUNCH': return s.launch < 3 && r.body.x < -1500 ? 'launch' : '';
         case 'FLYING':
           if (r.drone.mode === 'cross' && !r.drone.sure && s.drone < 2 && r.charges > 0 && !r.over) { this.aim(r); return 'drone'; }
+          if (s.gas < 2 && r.grounded && r.body.speed < 380 && r.body.speed > 40 && r.fuel > 1 && !r.over) return 'gas';
           return s.boost < 2 && r.airT > 0.35 && r.charges > 0 && !r.over && r.drone.mode !== 'cross' ? 'boost' : '';
         case 'DRONE_ASCENT': if (r.drone.t > 3) s.steer = Math.max(s.steer, 1); return s.steer < 1 && r.drone.t > 0.7 ? 'steer' : '';
         case 'SPACE_PINBALL': return s.space < 1 && r.drone.mode === 'off' ? 'space' : '';

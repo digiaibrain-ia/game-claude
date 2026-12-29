@@ -108,6 +108,30 @@
       c.beginPath(); c.moveTo(32, 32); c.quadraticCurveTo(44, 43, 40, 51); c.quadraticCurveTo(37, 58, 31, 58); c.quadraticCurveTo(22, 57, 22, 48); c.quadraticCurveTo(24, 44, 27, 45); c.quadraticCurveTo(26, 38, 32, 32); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 2.4);
       limb(c, 32, 15, 33, 6, 42, 5, 2.6, '#fff1d0', 1.8); oval(c, 18, 38, 2.4, 8, 0.12, 'rgba(255,255,255,.5)');
     });
+    bake('cow', 104, 78, c => {
+      for (const x of [30, 42, 66, 78]) { line(c, x, 52, x, 73, 10, INK); line(c, x, 52, x, 70, 4.6, '#fff4e6'); }
+      c.beginPath(); c.moveTo(22, 34); c.quadraticCurveTo(6, 40, 10, 58); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); dot(c, 10, 59, 4.6, INK);
+      oval(c, 52, 42, 34, 21, 0, INK); oval(c, 52, 42, 30.6, 17.8, 0, '#fff4e6'); oval(c, 40, 36, 10, 8, 0.4, '#4a2a55'); oval(c, 63, 49, 9, 7, -0.3, '#4a2a55');
+      oval(c, 56, 60, 10, 6, 0, INK); oval(c, 56, 59, 7.4, 4, 0, '#ff9ec4');
+      // cabeça baixa, pastando
+      for (const s of [-1, 1]) { line(c, 84 + s * 9, 38, 84 + s * 15, 28, 6, INK); line(c, 84 + s * 9, 38, 84 + s * 14, 30, 2.6, '#ffd94a'); }
+      oval(c, 84, 49, 16, 17, -0.25, INK); oval(c, 84, 49, 12.8, 13.8, -0.25, '#fff4e6'); oval(c, 88, 59, 12, 8.6, -0.2, INK); oval(c, 88, 59, 9, 6, -0.2, '#ff9ec4'); dot(c, 84, 58, 1.7, INK); dot(c, 92, 57, 1.7, INK); dot(c, 80, 44, 3, INK); dot(c, 81, 43, 1, '#fff'); dot(c, 91, 42, 3, INK); dot(c, 92, 41, 1, '#fff');
+      for (const x of [8, 16, 96]) line(c, x, 73, x + 3, 66, 3, '#3fae4a');
+    });
+    bake('popcorn', 80, 104, c => {
+      for (const x of [14, 66]) line(c, x, 40, x, 90, 6, INK);
+      rrect(c, 8, 52, 64, 38, 5); c.fillStyle = '#e8263a'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff4e6'; for (let i = 0; i < 4; i++) c.fillRect(16 + i * 17, 50, 8, 44); c.restore(); rrect(c, 8, 52, 64, 38, 5); outline(c, 3.2);
+      for (const [x, y, r] of [[24, 48, 8], [36, 43, 9], [50, 46, 9], [60, 50, 7], [42, 50, 8]]) { dot(c, x, y, r, INK); dot(c, x, y, r - 2.4, '#ffe9a0'); }
+      c.beginPath(); c.moveTo(4, 30); c.lineTo(40, 6); c.lineTo(76, 30); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.2); for (let i = 0; i < 6; i++) oval(c, 10 + i * 12, 31, 7, 5, 0, i & 1 ? '#fff4e6' : '#e8263a');
+      for (const x of [22, 58]) { dot(c, x, 93, 9, INK); dot(c, x, 93, 5.6, '#ffc629'); dot(c, x, 93, 2, INK); }
+    });
+    bake('fence', 100, 62, c => {
+      for (const y of [24, 40]) { rrect(c, 2, y, 96, 10, 3); c.fillStyle = '#d98a45'; c.fill(); outline(c, 3); }
+      for (let i = 0; i < 4; i++) { const x = 8 + i * 24; c.beginPath(); c.moveTo(x, 60); c.lineTo(x, 14); c.lineTo(x + 7, 5); c.lineTo(x + 14, 14); c.lineTo(x + 14, 60); c.closePath(); c.fillStyle = '#f0a357'; c.fill(); outline(c, 3.2); line(c, x + 7, 20, x + 7, 52, 1.6, '#c97b3d'); }
+    });
+    bake('crates', 80, 82, c => {
+      for (const [x, y, s] of [[3, 45, 35], [41, 43, 37], [21, 6, 36]]) { rrect(c, x, y, s, s, 4); c.fillStyle = '#f0a357'; c.fill(); outline(c, 3.2); line(c, x + 6, y + 6, x + s - 6, y + s - 6, 4.6, '#c97b3d'); line(c, x + s - 6, y + 6, x + 6, y + s - 6, 4.6, '#c97b3d'); rrect(c, x + 4, y + 4, s - 8, s - 8, 3); outline(c, 1.8); }
+    });
     bake('hydrant', 60, 62, c => {
       rrect(c, 8, 22, 44, 14, 6); c.fillStyle = '#c91f34'; c.fill(); outline(c, 3.2);
       rrect(c, 16, 14, 28, 42, 7); c.fillStyle = '#ff3b4e'; c.fill(); c.save(); c.clip(); c.fillStyle = '#c91f34'; c.fillRect(33, 0, 20, 60); c.restore(); rrect(c, 16, 14, 28, 42, 7); outline(c, 3.4);
@@ -189,6 +213,7 @@
         for (let i = 0; i < 3; i++) { const q = (t * 0.7 + i * 0.37 + it.ph) % 1; if (q < 0.8) { ring(c, (i - 1) * w * 0.5, -5 - q * 3, 2 + q * 5, 2, '#5a3018'); } }
         break;
       }
+      case 'cow': case 'popcorn': case 'fence': case 'crates': c.rotate(it.free ? it.a : it.a * 0.6); if (it.free) stamp(c, it.k, 0.5, 0.55); else { if (it.k === 'cow') c.scale(1, 1 + Math.sin(t * 2 + it.ph) * 0.015); stamp(c, it.k, 0.5, 0.94); } break;
       case 'hydrant': jet(c, it, t); c.rotate(it.a * 0.6); stamp(c, 'hydrant', 0.5, 0.97); break;
       case 'tramp': {
         c.rotate(it.a); const q = it.va ? Math.sin(Math.min(1, it.t * 3.2) * Math.PI * 3) * (1 - Math.min(1, it.t * 3.2)) * 20 : 0;

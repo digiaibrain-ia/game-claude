@@ -2,11 +2,12 @@
 
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
              frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
-   No ar:    riscar em qualquer direção gasta 1 carga e impulsiona naquele ângulo exato;
-             quanto mais longo o risco, mais forte.
+   No ar:    encostar e arrastar mostra a mira, com o tempo em câmera lenta; ao soltar, gasta
+             1 carga e impulsiona naquele ângulo exato; quanto mais longo o risco, mais forte.
+   No chão:  dedo parado acelera sem gastar buzina.
    No drone: arrastar para os lados pilota.
 
-   O impulso sai quando o dedo levanta, ou na hora em que o risco chega à força máxima. Cada dedo é seguido pelo seu número, então dá para usar os dois
+   O impulso do ar sai quando o dedo levanta; na ladeira, também quando chega à força máxima. Cada dedo é seguido pelo seu número, então dá para usar os dois
    polegares. */
 (function (root) {
   'use strict';
@@ -43,6 +44,14 @@
        mudar de fase, para o empurrão da ladeira não virar impulso sem querer. */
     mode() { const s = this.g.state; return s === 'SPACE_PINBALL' ? 'FLYING' : s; }
     /* Comprimento de um risco de força máxima: acompanha o tamanho da tela. */
+    /* Uma vez por quadro, com o tempo real: conta há quanto tempo cada dedo está mirando. */
+    update(dt) {
+      for (const f of this.fingers.values()) { f.age += dt; if (!f.fired && f.mode === 'FLYING' && Math.hypot(f.x - f.x0, f.y - f.y0) >= FLICK_MIN) f.aimT += dt; }
+    }
+    /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
+    aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
+    /* Há um dedo parado, segurando? */
+    pressing() { for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= TAP && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
     /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
@@ -59,7 +68,7 @@
       if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
       else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))));
     }
-    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.path = [[t, x, y]]; }
+    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.path = [[t, x, y]]; }
 
     down(id, x, y, t) {
       const g = this.g, f = { id }; this.fresh(f, x, y, t); this.fingers.set(id, f);
@@ -77,7 +86,7 @@
       if (f.mode === 'LAUNCH') {
         if (d > DRAG && !f.swipe) { f.swipe = true; g.run.holdCancel(); }
         if (f.swipe && d >= this.full) this.fire(f, x, y, t);
-      } else if (f.mode === 'FLYING' && d >= this.full) this.fire(f, x, y, t);
+      }
     }
     up(id, x, y, t) {
       const g = this.g, f = this.fingers.get(id); if (!f) return;
