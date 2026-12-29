@@ -108,6 +108,9 @@
       c.beginPath(); c.moveTo(32, 32); c.quadraticCurveTo(44, 43, 40, 51); c.quadraticCurveTo(37, 58, 31, 58); c.quadraticCurveTo(22, 57, 22, 48); c.quadraticCurveTo(24, 44, 27, 45); c.quadraticCurveTo(26, 38, 32, 32); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 2.4);
       limb(c, 32, 15, 33, 6, 42, 5, 2.6, '#fff1d0', 1.8); oval(c, 18, 38, 2.4, 8, 0.12, 'rgba(255,255,255,.5)');
     });
+    ['#ff7a1f', '#ff2338', '#17c3b2', '#2f8fe8', '#7a3df0'].forEach((col, i) => bake('card' + i, 62, 74, c => {
+      glow(c, 31, 37, 30, 'rgba(255,255,255,.65)'); c.translate(31, 37); c.rotate(-0.16); rrect(c, -17, -23, 34, 46, 6); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 3.4); rrect(c, -12, -18, 24, 36, 3); c.fillStyle = col; c.fill(); starShape(c, 0, 1, 10, false);
+    }));
     bake('cow', 104, 78, c => {
       for (const x of [30, 42, 66, 78]) { line(c, x, 52, x, 73, 10, INK); line(c, x, 52, x, 70, 4.6, '#fff4e6'); }
       c.beginPath(); c.moveTo(22, 34); c.quadraticCurveTo(6, 40, 10, 58); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); dot(c, 10, 59, 4.6, INK);
@@ -214,6 +217,7 @@
         break;
       }
       case 'cow': case 'popcorn': case 'fence': case 'crates': c.rotate(it.free ? it.a : it.a * 0.6); if (it.free) stamp(c, it.k, 0.5, 0.55); else { if (it.k === 'cow') c.scale(1, 1 + Math.sin(t * 2 + it.ph) * 0.015); stamp(c, it.k, 0.5, 0.94); } break;
+      case 'card': c.translate(0, Math.sin(t * 3 + it.ph) * 6); stamp(c, 'card' + it.tint, 0.5, 0.5); break;
       case 'hydrant': jet(c, it, t); c.rotate(it.a * 0.6); stamp(c, 'hydrant', 0.5, 0.97); break;
       case 'tramp': {
         c.rotate(it.a); const q = it.va ? Math.sin(Math.min(1, it.t * 3.2) * Math.PI * 3) * (1 - Math.min(1, it.t * 3.2)) * 20 : 0;

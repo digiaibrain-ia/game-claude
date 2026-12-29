@@ -11,6 +11,8 @@
   /* ---------- ícones desenhados com as mesmas peças do jogo (caixa de 64 x 64) ---------- */
   const PAINT = {
     star(c) { CCR.props.starShape(c, 32, 34, 27, false); },
+    gem(c) { c.beginPath(); [[32, 57], [7, 25], [18, 9], [46, 9], [57, 25]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#35d6ff'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); line(c, 9, 25, 55, 25, 3, INK); line(c, 24, 11, 20, 25, 2.6, INK); line(c, 40, 11, 44, 25, 2.6, INK); line(c, 20, 26, 32, 52, 2.6, '#e8fbff'); line(c, 20, 16, 16, 22, 3, '#fff'); },
+    card(c) { c.translate(32, 32); c.rotate(-0.14); rrect(c, -19, -26, 38, 52, 6); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4); rrect(c, -13, -20, 26, 40, 3); c.fillStyle = '#7a3df0'; c.fill(); CCR.props.starShape(c, 0, 1, 11, false); },
     horn(c) { c.translate(32, 32); CCR.props.stamp(c, 'hornIcon', 0.5, 0.5, 0.98); },
     vip(c) { c.beginPath(); [[8, 48], [6, 16], [21, 30], [32, 8], [43, 30], [58, 16], [56, 48]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke(); for (const [x, y] of [[6, 16], [32, 8], [58, 16]]) { dot(c, x, y, 5.6, INK); dot(c, x, y, 3, '#ff4f9a'); } line(c, 11, 55, 53, 55, 8, INK); line(c, 12, 55, 52, 55, 3, '#ffc629'); },
     drone(c) { c.translate(32, 34); for (const [x, y, col] of [[-19, -9, '#ff4fb0'], [19, -9, '#29e6ff']]) { line(c, x, y, x, y + 8, 4, INK); line(c, x - 11, y, x + 11, y, 6.5, INK); line(c, x - 10, y, x + 10, y, 3, col); } CCR.props.stamp(c, 'drone', 0.5, 0.55, 0.27); for (const s of [-1, 1]) dot(c, s * 5 + 1, 2, 2.6, '#29e6ff'); line(c, -5, 12, -8, 24, 2.6, INK); line(c, 5, 12, 8, 24, 2.6, INK); line(c, -9, 24, 9, 24, 5, INK); line(c, -8, 24, 8, 24, 2, '#ffc629'); },
@@ -84,13 +86,16 @@
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
       this.buildGifts();
+      this.gain = make('p', 'ganho'); this.gain.hidden = true; this.el['o-lista'].insertBefore(this.gain, this.el['o-lista'].firstChild);
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' || id === 'monociclo' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, monociclo: 1.02, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
       const b = make('button', 'tk item'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${name}</b><small></small>`), s = make('span', 'tk-b');
       a.appendChild(icon(ic === 'horns' ? 'horn' : ic, 40)); a.appendChild(t); const p = make('span', 'furos'); t.appendChild(p); b.appendChild(a); b.appendChild(s); b.onclick = fn;
-      for (let i = 0; i < (id === 'call' ? CCR.DRONE_CALL.max : CCR.MAX_LEVEL); i++) p.appendChild(make('i'));
-      this.el['o-lista'].appendChild(b); return { id, name, b, info: t.querySelector('small'), dots: Array.from(p.children), stub: s };
+      for (let i = 0; i < (id === 'call' ? CCR.DRONE_CALL.max : CCR.EVO.cycle); i++) p.appendChild(make('i'));
+      if (id === 'call') b.classList.add('chamado');
+      const bar = id === 'call' ? null : make('span', 'cartas', '<i></i><em></em>'); if (bar) t.appendChild(bar);
+      this.el['o-lista'].appendChild(b); return { id, name, b, info: t.querySelector('small'), dots: Array.from(p.children), stub: s, bar };
     }
 
     bind() {
@@ -135,7 +140,7 @@
       const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
       e.bau.hidden = !c; if (!c) { this.offerTester(); return; }
       e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
-      e['u-quanto'].textContent = `${c.stars} estrelas`;
+      e['u-quanto'].textContent = `${c.stars} estrelas, ${c.gems} ${c.gems > 1 ? 'diamantes' : 'diamante'}, ${c.cards} cartas`;
       e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
       if (this.keys) e['b-bau'].focus({ preventScroll: true });
     }
@@ -154,7 +159,7 @@
 
     /* ================= Loja VIP ================= */
     buildStore() {
-      const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas e Drone Turbo</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
+      const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas, cartas, drone</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
       e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
       this.packs = CCR.IAP.PRODUCTS.map(p => {
         const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
@@ -183,7 +188,7 @@
       return g.iap.buy(id).then(r => {
         if (r.status === 'busy') return r;
         this.refreshStore(); this.refresh();
-        if (r.status === 'ok') { g.sound.unlockRide(); g.buzz([20, 30, 40]); this.toast(r.product.stars ? `+${fmt(r.product.stars)} estrelas! Obrigado` : 'Ativado! Obrigado'); }
+        if (r.status === 'ok') { g.sound.unlockRide(); g.buzz([20, 30, 40]); this.toast(r.product.stars ? `+${fmt(r.product.stars)} estrelas! Obrigado` : r.product.gems ? `+${r.product.gems} diamantes! Obrigado` : r.product.cards ? 'Cartas entregues! Obrigado' : 'Ativado! Obrigado'); }
         else if (r.status === 'owned') this.toast('Você já tem este item');
         else if (r.status === 'pending') this.toast('Pagamento em análise: o item chega quando for aprovado');
         else if (r.status === 'off') this.toast('Loja indisponível agora. Tente mais tarde');
@@ -244,18 +249,32 @@
       btn.firstChild.firstChild.textContent = using ? 'Jogar' : own ? 'Usar este' : d.stars >= v.price ? 'Comprar' : `Faltam ${fmt(v.price - d.stars)}`;
       this.price(btn.lastChild, own ? null : v.price); btn.classList.toggle('falta', !own && d.stars < v.price);
     }
-    price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
+    price(stub, n, text, coin) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon(coin || 'star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
       this.fillQuests(d);
       for (const t of this.tickets) {
         let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }
-        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}`; if (level < max) next = u.show(level + 1); }
+        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `Nv ${level}: ${u.what.toLowerCase()} ${u.show(CCR.power(level))}`; if (level < max && u.show(CCR.power(level + 1)) !== u.show(CCR.power(level))) next = u.show(CCR.power(level + 1)); if (level < max && CCR.need(t.id, level).big) info = `Nv ${level}: + ${cost} estrelas`, next = ''; }
+        const n = t.bar && this.g.store.upgradeNeed(t.id), lit = t.bar ? (level >= max ? CCR.EVO.cycle : level % CCR.EVO.cycle) : level;
         t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
-        t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
-        t.b.classList.toggle('falta', cost !== null && d.stars < cost); t.b.classList.toggle('cheio', cost === null);
-        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
+        t.dots.forEach((q, i) => q.classList.toggle('on', i < lit));
+        if (n && n.big) this.price(t.stub, n.gems, '', 'gem'); else this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
+        let need = cost === null ? '' : `Custa ${cost} estrelas`;
+        if (t.bar) {
+          t.bar.hidden = !n; t.b.classList.toggle('patamar', !!(n && n.big));
+          if (n) {
+            const have = n.big ? d.gems : d.cards[t.id], want = n.big ? n.gems : n.cards, text = n.big ? `Patamar! ${have}/${want} diamantes` : `${have}/${want} cartas`;
+            t.bar.firstChild.style.width = Math.round(Math.min(1, have / want) * 100) + '%'; t.bar.lastChild.textContent = text;
+            need = n.big ? `Evolução de Patamar: ${n.gems} diamantes e ${n.stars} estrelas` : `Custa ${n.stars} estrelas e ${n.cards} cartas`;
+          }
+        }
+        const lack = t.bar ? this.g.store.missing(t.id) : cost !== null && d.stars < cost;
+        t.b.classList.toggle('falta', !!lack); t.b.classList.toggle('cheio', cost === null);
+        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${need || 'Completo'}`);
       }
+      for (const e of doc.querySelectorAll('.gemas')) e.textContent = fmt(d.gems);
+      const won = this.g.last && this.g.last.cards; this.gain.hidden = !won; if (won) this.gain.textContent = `Você ganhou ${won} cartas nesta corrida`;
     }
 
     /* ---------- compras ---------- */
@@ -263,10 +282,12 @@
       const g = this.g, t = this.tickets.find(x => x.id === id), cost = id === 'call' ? (g.store.data.calls < CCR.DRONE_CALL.max ? CCR.DRONE_CALL.price : null) : g.store.upgradeCost(id);
       this.endCount();
       if (cost === null) { g.sound.deny(); this.toast(id === 'call' ? 'Você já tem 3 chamados guardados' : 'Esta melhoria já está completa'); return false; }
+      const lack = id === 'call' ? null : g.store.missing(id);
+      if (lack === 'cards' || lack === 'gems') { g.sound.deny(); t.b.classList.remove('nega'); void t.b.offsetWidth; t.b.classList.add('nega'); this.toast(lack === 'cards' ? 'Faltam cartas: jogue, abra o baú ou pegue na Loja VIP' : 'Faltam diamantes: Galáxia, constelações, baú ou Loja VIP'); return false; }
       const old = t.stub.cloneNode(true); this.copyIcons(t.stub, old);
       if (!(id === 'call' ? g.store.buyCall() : g.store.buyUpgrade(id))) { this.poor(t.b, cost); return false; }
       const lv = id === 'call' ? g.store.data.calls : g.store.data.levels[id]; g.sound.punch(lv); g.buzz(15); this.tear(t.b, old); this.refresh();
-      const n = t.dots[lv - 1]; if (n) { n.classList.remove('novo'); void n.offsetWidth; n.classList.add('novo'); }
+      const n = t.dots[id === 'call' ? lv - 1 : (lv - 1) % CCR.EVO.cycle]; if (n) { n.classList.remove('novo'); void n.offsetWidth; n.classList.add('novo'); }
       if (id === 'wheels') g.rider.kick(); else if (id === 'horns') g.rider.honk(0.8, -0.5); else g.rider.impact(400, true);
       return true;
     }

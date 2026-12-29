@@ -42,7 +42,7 @@
     const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
     if (it.k === 'gem') {                                  // diamante da Galáxia: vale muitas estrelas
       it.on = false; it.life = 0;
-      const n = CCR.galaxy.G.gem * run.points; run.stars += n; if (run.galaxy) run.galaxy.gems++;
+      const n = CCR.galaxy.G.gem * run.points; run.stars += n; run.loot.gems++; if (run.galaxy) run.galaxy.gems++;
       run.emit('gem', it.x, it.y, n);
       return true;
     }

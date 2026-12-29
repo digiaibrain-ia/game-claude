@@ -155,7 +155,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .item .tk-b[data-n="4"] { --n: 15px; --s: 18px; gap: 1px; }
 .item .fim { font: 800 16px/1 Grandstander, sans-serif; }
 .furos { display: flex; gap: 3px; }
-.furos i { width: 11px; height: 11px; border-radius: 50%; background: #e2c9b4; }
+.item:not(.chamado) .furos { display: none; }      /* o nível vai escrito; o ciclo aparece na barra de cartas */
+#oficina .cofre { display: grid; grid-template-columns: auto auto; align-content: center; align-items: center; justify-items: start; row-gap: 0; line-height: 19px; }
+#oficina .cofre canvas { width: 19px !important; height: 19px !important; }
+#oficina .cofre b { font-size: 15px; line-height: 19px; }
+@media (max-height: 440px) { #bau .balcao { gap: 5px; padding: 18px 14px 10px; } #bau canvas { display: none; } }
+.ganho { flex: none; text-align: center; font: 800 14px/1.2 Grandstander, sans-serif; color: var(--yellow); }
+.cartas { grid-column: 1 / -1; position: relative; height: 17px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #e2c9b4; }
+.cartas[hidden] { display: none; }
+.cartas i { position: absolute; left: 0; top: 0; bottom: 0; background: #3fe0cf; }
+.cartas em { position: absolute; left: 0; right: 0; top: 0; font: 800 12px/13px Grandstander, sans-serif; text-align: center; color: var(--ink); white-space: nowrap; }
+.item.patamar { filter: drop-shadow(0 0 7px #ffc629) drop-shadow(0 4px 0 var(--ink)); }
+.item.patamar .cartas { background: #fff3b8; }
+.item.patamar .cartas i { background: #ffc629; }
+.furos i { width: 8px; height: 8px; border-radius: 50%; background: #e2c9b4; }
 .furos i.on { background: var(--ink); -webkit-clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%); clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%); transform: scale(1.28); }
 .furos i.novo { animation: fura .3s; }
 @keyframes fura { 0% { transform: scale(3); } 100% { transform: scale(1.28); } }
@@ -338,7 +351,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 }
 @media (orientation: landscape) and (max-width: 600px) {
   .vip.larga small { display: none; }
-  .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; }
+  .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; } .item .txt { margin-top: -10px; margin-bottom: -10px; row-gap: 3px; }
   .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 5px 9px 3px; } #resumo div { gap: 5px; } #resumo span { font-size: 14px; } #resumo b { font-size: 15.5px; } #resumo .maior span { font-size: 15px; } #resumo .maior b { font-size: 21px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
 }
 @media (orientation: landscape) and (min-height: 640px) {

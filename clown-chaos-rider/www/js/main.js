@@ -84,7 +84,7 @@
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -100,7 +100,7 @@
       this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
       if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
@@ -111,16 +111,18 @@
       const extra = this.run.stars - this.banked;
       this.store.data.calls = this.run.calls;
       if (extra > 0) { this.store.earn(extra); this.banked = this.run.stars; }
+      this.store.loot(this.run.loot); this.run.loot = { gems: 0, cards: {} };
       this.store.save();
     }
     finish() {
       this.missions();
       const s = this.run.summary(); this.bank();
-      const rec = this.wins || this.records(s); this.store.finishRun(s);
+      const rec = this.wins || this.records(s), won = CCR.gifts.runCards(s.distance, this.seed);
+      this.store.loot(won); this.store.finishRun(s);
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift }; this.seed = this.newSeed();
+      this.counting = false; this.last = { s, rec, gift, cards: won.n }; this.seed = this.newSeed();
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
@@ -302,7 +304,7 @@
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'card' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
         if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);

@@ -74,6 +74,15 @@ abertas direto do aparelho (`file://`). Cada um se registra num objeto único, `
 
 6º veículo da Garagem (600 estrelas). Depois de um voo, cada toque no asfalto vira um salto, enquanto houver embalo.
 
+## Oficina: cartas e diamantes
+
+Cada melhoria vai até o nível 30. Níveis comuns custam **cartas daquela melhoria + estrelas**; os níveis 10, 20 e 30
+são **Evolução de Patamar** (diamantes + estrelas, bônus triplo). O nível 30 tem a mesma força do antigo nível 5, e
+quem já tinha comprado níveis mantém a força (migração automática), com 4 cartas de cada e 3 diamantes de boas-vindas.
+
+- **Cartas:** no fim de cada corrida (2, mais 1 a cada 800 m), soltas no ar, no baú diário e na Loja VIP.
+- **Diamantes:** na Galáxia, ao completar constelações (2), no baú diário e na Loja VIP (compra simulada).
+
 ## Parque na pista
 
 Roda-gigante (encoste numa cabine e seja arremessado do topo), globo da morte (entre embalado: duas voltas e saída na

@@ -13,12 +13,13 @@
     const last = data.daily;
     if (last.day && num(today) <= num(last.day)) return null;
     const streak = last.day && num(today) - num(last.day) === 1 ? Math.min(last.streak + 1, G.daily.length) : 1;
-    return { day: today, streak, stars: G.daily[streak - 1] };
+    const card = CCR.UPGRADES[(num(today) + streak) % CCR.UPGRADES.length];
+    return { day: today, streak, stars: G.daily[streak - 1], gems: streak === G.daily.length ? 3 : 1, cards: 2 + streak, card: card.id, cardName: card.name };
   }
   function openChest(store, today) {
     const c = chest(store.data, today);
     if (!c) return null;
-    store.data.daily = { day: c.day, streak: c.streak }; store.earn(c.stars); store.save();
+    store.data.daily = { day: c.day, streak: c.streak }; store.earn(c.stars); store.loot({ gems: c.gems, cards: { [c.card]: c.cards } }); store.save();
     return c;
   }
 
@@ -37,5 +38,11 @@
     return won;
   }
 
-  CCR.gifts = { dayOf, chest, openChest, missions, check };
+  /* Cartas do fim da corrida: 2, mais uma a cada 800 m, sorteadas entre as cinco melhorias. */
+  function runCards(distance, seed) {
+    const r = CCR.math.rng(seed ^ 0xCA2D5), out = {}, n = Math.min(10, 2 + Math.floor(distance / 800));
+    for (let i = 0; i < n; i++) { const id = CCR.UPGRADES[r.int(0, CCR.UPGRADES.length - 1)].id; out[id] = (out[id] || 0) + 1; }
+    return { n, cards: out };
+  }
+  CCR.gifts = { dayOf, chest, openChest, missions, check, runCards };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

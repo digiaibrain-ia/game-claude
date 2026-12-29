@@ -160,7 +160,22 @@
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
-  CCR.MAX_LEVEL = 5;
+  /* Oficina em ciclos de 10 níveis. Níveis comuns custam cartas da melhoria + estrelas; cada 10º nível
+     é uma Evolução de Patamar (estrelas + diamantes) e rende o triplo. O motor continua recebendo
+     uma força de 0 a 5: o nível 30 dá exatamente a força do antigo nível 5. */
+  CCR.MAX_LEVEL = 30;
+  CCR.EVO = { cycle: 10, big: 3, gems: 3, cards: 4, startGems: 3 };
+  CCR.units = l => l + (CCR.EVO.big - 1) * Math.floor(l / CCR.EVO.cycle);
+  CCR.power = l => CCR.units(l) * 5 / CCR.units(CCR.MAX_LEVEL);
+  CCR.powers = levels => { const o = {}; for (const k in levels) o[k] = CCR.power(levels[k]); return o; };
+  /* quem já tinha nível no sistema antigo (0 a 5) recebe o primeiro nível novo com força igual ou maior */
+  CCR.migrateLevel = old => { let l = 0; while (CCR.power(l) < old - 1e-9) l++; return l; };
+  /* O que falta pagar para o próximo nível, ou null se a melhoria está completa. */
+  CCR.need = (id, level) => {
+    const u = CCR.UPGRADES.find(x => x.id === id), t = level + 1; if (!u || t > CCR.MAX_LEVEL) return null;
+    const big = t % CCR.EVO.cycle === 0, step = CCR.units(t) - CCR.units(level), band = Math.min(4, Math.floor(CCR.power(level)));
+    return { level: t, big, stars: Math.max(5, Math.round(u.cost[band] * step / (CCR.units(CCR.MAX_LEVEL) / 5) / 5) * 5), cards: big ? 0 : 2 + Math.floor(t / 4), gems: big ? CCR.EVO.gems * t / CCR.EVO.cycle : 0 };
+  };
   CCR.MAX_CHARGES = 10;        // teto da Turbo Buzina: 5 de início + 5 níveis
   CCR.UPGRADES = [
     {
@@ -170,8 +185,8 @@
     },
     {
       id: 'horns', name: 'Reserva de Buzinas', cost: [40, 110, 260, 600, 1200],
-      value: l => 5 + l,
-      what: 'Cargas', show: l => String(5 + l)
+      value: l => 5 + Math.floor(l + 1e-9),
+      what: 'Cargas', show: l => String(5 + Math.floor(l + 1e-9))
     },
     {
       id: 'bounce', name: 'Amortecedores & Shape', cost: [30, 80, 200, 480, 1000],

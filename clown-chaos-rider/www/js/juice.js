@@ -55,6 +55,7 @@
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      card(x, y, name) { sound.refill(); parts.ring(x, y, 10, 90, 0.3, 10, YELLOW); parts.shout('CARTA!', 30, YELLOW, 0.8); parts.confetti(x, y, 10, -PI / 2, 2, 420); },
       'ferris-in'() { sound.link(0.4); g.buzz(20); parts.shout('RODA-GIGANTE!', 30, YELLOW, 1); },
       'ferris-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.06); parts.shout('LÁ VAI!', 38, PINK, 1); parts.confetti(x, y, 30, -PI / 2, 1.2, 700); },
       'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },

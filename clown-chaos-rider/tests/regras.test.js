@@ -193,3 +193,9 @@ test('atropelar: só em velocidade; a peça voa, dá pontos em sequência e devo
   const { run } = fly({ alt: 0 }); run.fuel = 1; for (let i = 0; i < 3; i++) run.crash(run.world.cow(run.body.x)); assert.strictEqual(run.stars, 3 + 6 + 9); assert.strictEqual(run.fuel, Math.min(C.FUEL, 1 + 3 * C.FUEL_BACK));
 });
 test('pista: o mundo gera bichos e barracas para atropelar', () => { const w = new CCR.World(); const seen = new Set(); w.reset(7, false); for (let x = 0; x < 60000; x += 2000) { w.extendRoad(x); for (const i of w.items) seen.add(i.k); } for (const k of ['cow', 'popcorn', 'fence', 'crates']) assert(seen.has(k), 'faltou ' + k); });
+
+test('evolução: a força vai de 0 a 5 sem cair, o patamar rende o triplo e o caminho inteiro tem custo', () => {
+  let last = -1, stars = 0; for (let l = 0; l <= 30; l++) { const p = CCR.power(l); assert(p > last); last = p; const n = CCR.need('wheels', l); if (n) stars += n.stars; else assert.strictEqual(l, 30); }
+  assert.strictEqual(CCR.power(30), 5); assert(Math.abs((CCR.power(10) - CCR.power(9)) - 3 * (CCR.power(9) - CCR.power(8))) < 1e-9); assert(stars > 1000 && stars < 2600, 'estrelas ' + stars);
+  for (let old = 0; old <= 5; old++) assert(CCR.power(CCR.migrateLevel(old)) >= old - 1e-9);
+});

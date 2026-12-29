@@ -149,7 +149,7 @@ for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe
   await g.page.evaluate(() => { document.getElementById('b-dev').click(); }); all.push(...(await devFits(g)).map(t => 'painel DEV no menu: ' + t)); await g.page.evaluate(() => { document.getElementById('b-dev').click(); });
   await g.page.evaluate(() => __ccr.ui.openStore()); all.push(...await check('loja')); await g.page.evaluate(() => { document.querySelector('.pacote').click(); }); all.push(...await check('loja, confirmação')); await g.page.evaluate(() => { __ccr.ui.reply(false); __ccr.ui.closeStore(); });
   await g.page.evaluate(() => __ccr.go('GARAGE')); all.push(...await check('garagem')); await g.page.evaluate(() => { __ccr.go('SHOP'); }); all.push(...await check('oficina'));
-  for (const l of [2, 3, 4, 5]) { await g.page.evaluate(l => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = l; d.calls = l - 2; __ccr.ui.refresh(); }, l); all.push(...await check('oficina nível ' + l)); }      // preços de 3 e 4 dígitos, e tudo no máximo
+  for (const l of [9, 19, 29, 30]) { await g.page.evaluate(l => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = l; d.calls = Math.min(3, Math.floor(l / 9)); __ccr.ui.refresh(); }, l); all.push(...await check('oficina nível ' + l)); }      // preços de 3 e 4 dígitos, e tudo no máximo
   await g.page.evaluate(() => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = u === 'horns' ? 5 : 0; d.calls = 2; __ccr.ui.refresh(); });      // 8 buzinas e o botão do drone na tela
   await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'FLYING'); }); all.push(...await check('corrida')); await g.page.evaluate(() => { document.getElementById('b-dev').click(); }); all.push(...(await devFits(g)).map(t => 'painel DEV na corrida: ' + t)); await g.page.evaluate(() => { document.getElementById('b-dev').click(); });
   const big = () => { const r = __ccr.run; r.maxX = 123450; r.stars = 12345; r.maxAlt = 2383; r.comboBest = 33; r.mult = 5; r.body.y = -23830; __ticks(8); }; await g.page.evaluate(big); all.push(...await check('corrida com números grandes')); await g.page.evaluate(() => __ccr.pause(true)); all.push(...await check('pausa'));
@@ -161,11 +161,25 @@ test('garagem: sem estrelas não compra; com estrelas compra, equipa e desconta'
   const g = await open({ save: JSON.stringify({ stars: 149, runs: 1 }) }); await press(g, '#b-garagem'); await press(g, '.moto[data-id=patins]'); await press(g, '#b-veiculo'); let d = await g.page.evaluate(() => __ccr.store.data); assert.deepStrictEqual([d.stars, d.vehicle, d.owned.length], [149, 'skate', 1]); assert(/Faltam 1 /.test(await g.page.locator('#aviso').textContent()));
   await g.page.evaluate(() => { __ccr.store.data.stars = 150; __ccr.ui.refresh(); }); await press(g, '#b-veiculo'); d = await g.page.evaluate(() => __ccr.store.data); assert.deepStrictEqual([d.stars, d.vehicle, d.owned], [0, 'patins', ['skate', 'patins']]); await press(g, '#b-veiculo'); assert.strictEqual(await state(g.page), 'LAUNCH'); assert.strictEqual(await g.page.evaluate(() => __ccr.run.veh.id), 'patins');
 });
-test('oficina: as 5 linhas sobem até o máximo, descontam o preço certo e ficam salvas', async () => {
-  const g = await open({ save: JSON.stringify({ stars: 20000, runs: 1 }) }), r = await g.page.evaluate(() => {
-    const G = __ccr, out = []; G.go('SHOP'); for (const u of CCR.UPGRADES) for (let l = 0; l < 6; l++) { const s = G.store.data.stars, ok = G.ui.buy(u.id); out.push([u.id, l, ok, s - G.store.data.stars, l < 5 ? u.cost[l] : 0]); } for (let i = 0; i < 4; i++) out.push(['call', i, G.ui.buy('call'), 0, 0]); return out;
-  }); for (const [id, l, ok, paid, cost] of r) if (id === 'call') assert.strictEqual(ok, l < 3); else { assert.strictEqual(ok, l < 5, id + l); assert.strictEqual(paid, cost, id + l); }
-  await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); const d = await g.page.evaluate(() => __ccr.store.data); assert.deepStrictEqual(Object.values(d.levels), [5, 5, 5, 5, 5]); assert.strictEqual(d.calls, 3); assert.strictEqual(d.stars, 20000 - 3 * 1790 - 2 * 2210 - 300);
+test('oficina: cartas e estrelas sobem os níveis, diamantes abrem os patamares, até o 30, e tudo fica salvo', async () => {
+  const cards = { wheels: 999, horns: 999, bounce: 999, aero: 999, drone: 999 };
+  const g = await open({ save: JSON.stringify({ evo: true, stars: 99999, gems: 99, cards, runs: 1 }) }), r = await g.page.evaluate(() => {
+    const G = __ccr, d = G.store.data, out = []; G.go('SHOP');
+    for (const u of CCR.UPGRADES) for (let l = 0; l < 31; l++) { const n = G.store.upgradeNeed(u.id), before = [d.stars, d.cards[u.id], d.gems], ok = G.ui.buy(u.id); out.push({ id: u.id, l, ok, n, paid: [before[0] - d.stars, before[1] - d.cards[u.id], before[2] - d.gems] }); }
+    for (let i = 0; i < 4; i++) G.ui.buy('call'); return out;
+  });
+  for (const x of r) { assert.strictEqual(x.ok, x.l < 30, x.id + x.l); assert.deepStrictEqual(x.paid, x.n ? [x.n.stars, x.n.cards, x.n.gems] : [0, 0, 0], x.id + x.l); if (x.n) { assert.strictEqual(x.n.big, [9, 19, 29].includes(x.l)); assert.strictEqual(x.n.gems > 0, x.n.big); assert.strictEqual(x.n.cards > 0, !x.n.big); } }
+  await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); const d = await g.page.evaluate(() => __ccr.store.data); assert.deepStrictEqual(Object.values(d.levels), [30, 30, 30, 30, 30]); assert.strictEqual(d.calls, 3); assert.strictEqual(d.gems, 99 - 5 * 18); assert.deepStrictEqual(g.errors, []);
+});
+test('oficina: sem carta ou sem diamante não compra nem gasta; o patamar fica dourado e o saldo aparece', async () => {
+  const g = await open({ save: JSON.stringify({ evo: true, stars: 5000, gems: 2, levels: { horns: 9 }, cards: { wheels: 1 }, runs: 1 }) });
+  await g.page.evaluate(() => __ccr.go('SHOP')); await g.page.waitForTimeout(400);
+  const r = await g.page.evaluate(() => { const G = __ccr, d = G.store.data; return { a: G.ui.buy('wheels'), b: G.ui.buy('horns'), stars: d.stars, gold: document.querySelectorAll('.item.patamar').length, text: document.querySelector('.item.patamar .cartas em').textContent, gems: document.querySelector('#oficina .gemas').textContent, bar: document.querySelector('.item .cartas em').textContent }; });
+  assert.deepStrictEqual([r.a, r.b, r.stars, r.gold, r.gems, r.bar], [false, false, 5000, 1, '2', '1/2 cartas']); assert(r.text.includes('2/3 diamantes'), r.text); assert.deepStrictEqual(g.errors, []);
+});
+test('save antigo: os níveis comprados viram níveis novos sem perder força, com cartas e diamantes de boas-vindas', async () => {
+  const g = await open({ save: JSON.stringify({ runs: 3, levels: { wheels: 5, horns: 2, bounce: 1 } }) }); const d = await g.page.evaluate(() => [__ccr.store.data, CCR.powers(__ccr.store.data.levels)]);
+  assert.deepStrictEqual([d[0].levels.wheels, d[0].levels.aero, d[0].gems, d[0].cards.horns], [30, 0, 3, 4]); assert(d[1].wheels === 5 && d[1].horns >= 2 && d[1].horns < 3 && d[1].bounce >= 1); assert.deepStrictEqual(g.errors, []);
 });
 test('fim da corrida: o resumo mostra os números certos, grava recorde e guarda as estrelas uma vez só', async () => {
   const g = await open({ save: JSON.stringify({ stars: 10, runs: 1, best: { distance: 5 } }) }), r = await g.page.evaluate(() => { const G = __ccr; G.play(); __until(x => x.state === 'FLYING'); __until((x, r) => r.over, 60000); const s = G.run.summary(); __ticks(600); const t = id => +document.getElementById(id).textContent.replace(/\./g, ''); return { s, st: G.state, d: t('r-dist'), a: t('r-alt'), c: t('r-combo'), e: t('r-est'), title: document.getElementById('o-titulo').textContent, data: G.store.data, purse: document.querySelector('#oficina .saldo').textContent }; });
@@ -173,7 +187,7 @@ test('fim da corrida: o resumo mostra os números certos, grava recorde e guarda
 });
 test('save: corrompido ou adulterado não quebra; incompleto aproveita o que presta', async () => {
   for (const [raw, want] of [['{lixo', { stars: 0, vehicle: 'skate' }], ['null', { stars: 0 }], ['[1,2]', { stars: 0 }], ['{"stars":"abc","levels":{"horns":99,"wheels":-4},"vehicle":"foguete","owned":["ufo"],"calls":50}', { stars: 0, vehicle: 'skate', calls: 3 }], ['{"stars":77,"char":"palhaca"}', { stars: 77, char: 'palhaca', vehicle: 'skate' }]]) {
-    const g = await open({ save: raw }), d = await g.page.evaluate(() => { __ccr.play(); __ticks(30); return __ccr.store.data; }); for (const k in want) assert.strictEqual(d[k], want[k], `${raw}: ${k}`); if (/99/.test(raw)) assert.deepStrictEqual([d.levels.horns, d.levels.wheels], [5, 0]); assert.deepStrictEqual(g.errors, []); await g.ctx.close();
+    const g = await open({ save: raw }), d = await g.page.evaluate(() => { __ccr.play(); __ticks(30); return __ccr.store.data; }); for (const k in want) assert.strictEqual(d[k], want[k], `${raw}: ${k}`); if (/99/.test(raw)) assert.deepStrictEqual([d.levels.horns, d.levels.wheels], [30, 0]); assert.deepStrictEqual(g.errors, []); await g.ctx.close();
   }
 });
 test('save: sem localStorage o jogo funciona igual', async () => {

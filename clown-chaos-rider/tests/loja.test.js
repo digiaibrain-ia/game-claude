@@ -11,7 +11,7 @@ test('loja: abre pelo menu e pela oficina, fecha e volta para onde estava', asyn
   const g = await open({ save: JSON.stringify(SEEN) }), shown = () => g.page.evaluate(() => ['menu', 'oficina', 'loja'].filter(i => !document.getElementById(i).hidden));
   await g.page.click('#b-loja'); assert.deepStrictEqual(await shown(), ['loja']); await g.page.keyboard.press('Escape'); assert.deepStrictEqual(await shown(), ['menu']);
   await g.page.click('#b-oficina'); await g.page.click('#b-loja2'); assert.deepStrictEqual(await shown(), ['loja']); await g.page.click('#b-fecha-loja'); assert.deepStrictEqual(await shown(), ['oficina']);
-  assert.strictEqual(await g.page.locator('.pacote').count(), 3); assert.deepStrictEqual(g.errors, []);
+  assert.strictEqual(await g.page.locator('.pacote').count(), 5); assert.deepStrictEqual(g.errors, []);
 });
 test('loja simulada: cancelar não entrega; o baú credita 1.000 a cada compra e fica salvo', async () => {
   const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja');
@@ -69,4 +69,10 @@ test('aplicativo: aparelho novo restaura os permanentes e não recredita estrela
   const g = await open({ save: JSON.stringify(SEEN) }); await native(g);
   const r = await g.page.evaluate(async () => { pay('pack_stars_1000'); pay('pack_drone_pro'); const r = await __ccr.iap.restore(); return [r.status, __ccr.store.data.dronePro, __ccr.store.data.isPremium, __ccr.store.data.stars, window.calls.includes('restorePurchases')]; });
   assert.deepStrictEqual(r, ['ok', true, false, 0, true]);
+});
+
+test('loja simulada: diamantes e baú de cartas entram no saldo a cada compra', async () => {
+  const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja'); const before = await data(g);
+  await buy(g, 'pack_gems_20'); await buy(g, 'pack_cards'); await buy(g, 'pack_gems_20'); const d = await data(g);
+  assert.strictEqual(d.gems, before.gems + 40); for (const k in d.cards) assert.strictEqual(d.cards[k], before.cards[k] + 10, k); assert.deepStrictEqual(g.errors, []);
 });

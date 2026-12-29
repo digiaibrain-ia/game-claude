@@ -128,7 +128,7 @@
       if (runs.length < LEAST) { this.tell(`Preciso de ${LEAST} partidas para aprender. Ligue o Auto-Play em 4x e espere um pouco.`); return; }
       if (g.inRun) g.quit();
       const d = g.store.data, seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0), two = T.propose(runs, CCR.tuning).slice(0, 2);
-      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: d.levels, gifts: true }); this.bar.hidden = false;
+      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true }); this.bar.hidden = false;
       this.tell('Jogando as mesmas pistas com cada posicionamento...'); this.refresh();
     }
     /* Um pedacinho por quadro. Devolve true enquanto estiver ocupado. */

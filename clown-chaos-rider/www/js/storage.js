@@ -31,7 +31,13 @@
     const day = r.daily && typeof r.daily.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) ? r.daily.day : '';
     d.daily = { day, streak: day ? int(r.daily.streak, CCR.GIFTS.daily.length) : 0 };
     d.missions = {}; for (const m of CCR.MISSIONS) d.missions[m.id] = int(r.missions && r.missions[m.id], 999);
-    for (const u of CCR.UPGRADES) d.levels[u.id] = int(levels[u.id], CCR.MAX_LEVEL);
+    // cartas e diamantes; save do sistema antigo (níveis 0 a 5) é convertido sem perder força
+    const cards = r.cards && typeof r.cards === 'object' ? r.cards : null;
+    d.evo = true; d.gems = r.gems === undefined ? CCR.EVO.startGems : int(r.gems, 1e6); d.cards = {};
+    for (const u of CCR.UPGRADES) {
+      d.levels[u.id] = r.evo === true ? int(levels[u.id], CCR.MAX_LEVEL) : CCR.migrateLevel(int(levels[u.id], 5));
+      d.cards[u.id] = cards ? int(cards[u.id], 1e5) : CCR.EVO.cards;
+    }
     return d;
   }
 
@@ -61,11 +67,17 @@
       d.owned.push(id); d.vehicle = id; this.save(); return true;
     }
     equip(id) { if (this.data.owned.indexOf(id) < 0) return false; this.data.vehicle = id; this.save(); return true; }
-    upgradeCost(id) { const u = CCR.UPGRADES.find(x => x.id === id), l = this.data.levels[id]; return u && l < CCR.MAX_LEVEL ? u.cost[l] : null; }
+    /* Estrelas do próximo nível (null se completa); o pedido inteiro sai em upgradeNeed. */
+    upgradeNeed(id) { return CCR.need(id, this.data.levels[id]); }
+    upgradeCost(id) { const n = this.upgradeNeed(id); return n ? n.stars : null; }
+    /* O que ainda falta para comprar: 'cards', 'gems', 'stars' ou null. */
+    missing(id) { const n = this.upgradeNeed(id), d = this.data; return !n ? null : d.cards[id] < n.cards ? 'cards' : d.gems < n.gems ? 'gems' : d.stars < n.stars ? 'stars' : null; }
+    /* Guarda diamantes e cartas ganhos. */
+    loot(x) { const d = this.data; d.gems += int(x && x.gems); for (const k in (x && x.cards) || {}) if (d.cards[k] !== undefined) d.cards[k] += int(x.cards[k]); }
     buyUpgrade(id) {
-      const cost = this.upgradeCost(id);
-      if (cost === null || !this.spend(cost)) return false;
-      this.data.levels[id]++; this.save(); return true;
+      const n = this.upgradeNeed(id);
+      if (!n || this.missing(id) || !this.spend(n.stars)) return false;
+      this.data.cards[id] -= n.cards; this.data.gems -= n.gems; this.data.levels[id]++; this.save(); return true;
     }
     buyCall() {
       if (this.data.calls >= CCR.DRONE_CALL.max || !this.spend(CCR.DRONE_CALL.price)) return false;

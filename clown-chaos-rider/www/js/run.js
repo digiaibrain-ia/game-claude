@@ -56,7 +56,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0;
-      this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -381,7 +381,7 @@
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -393,7 +393,7 @@
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp' || this.held) continue;
@@ -473,7 +473,7 @@
       // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
       if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
       if (con.got < con.pts.length) return;
-      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus; this.loot.gems += 2;
       this.world.shower(this.body.x, this.body.y, 6);
       this.emit('constel', con, con.bonus);
     }
@@ -486,6 +486,10 @@
     }
 
     /* Balão-presente: buzinas (se couber), um chamado do drone (se couber) ou estrelas. */
+    takeCard(it) {
+      const u = CCR.UPGRADES[it.tint % CCR.UPGRADES.length], c = this.loot.cards;
+      c[u.id] = (c[u.id] || 0) + 1; this.emit('card', it.x, it.y, u.name);
+    }
     openGift(it) {
       const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
       let kind = 'stars', n = G.stars;

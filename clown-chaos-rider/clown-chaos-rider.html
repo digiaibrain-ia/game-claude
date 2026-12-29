@@ -169,7 +169,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .item .tk-b[data-n="4"] { --n: 15px; --s: 18px; gap: 1px; }
 .item .fim { font: 800 16px/1 Grandstander, sans-serif; }
 .furos { display: flex; gap: 3px; }
-.furos i { width: 11px; height: 11px; border-radius: 50%; background: #e2c9b4; }
+.item:not(.chamado) .furos { display: none; }      /* o nível vai escrito; o ciclo aparece na barra de cartas */
+#oficina .cofre { display: grid; grid-template-columns: auto auto; align-content: center; align-items: center; justify-items: start; row-gap: 0; line-height: 19px; }
+#oficina .cofre canvas { width: 19px !important; height: 19px !important; }
+#oficina .cofre b { font-size: 15px; line-height: 19px; }
+@media (max-height: 440px) { #bau .balcao { gap: 5px; padding: 18px 14px 10px; } #bau canvas { display: none; } }
+.ganho { flex: none; text-align: center; font: 800 14px/1.2 Grandstander, sans-serif; color: var(--yellow); }
+.cartas { grid-column: 1 / -1; position: relative; height: 17px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #e2c9b4; }
+.cartas[hidden] { display: none; }
+.cartas i { position: absolute; left: 0; top: 0; bottom: 0; background: #3fe0cf; }
+.cartas em { position: absolute; left: 0; right: 0; top: 0; font: 800 12px/13px Grandstander, sans-serif; text-align: center; color: var(--ink); white-space: nowrap; }
+.item.patamar { filter: drop-shadow(0 0 7px #ffc629) drop-shadow(0 4px 0 var(--ink)); }
+.item.patamar .cartas { background: #fff3b8; }
+.item.patamar .cartas i { background: #ffc629; }
+.furos i { width: 8px; height: 8px; border-radius: 50%; background: #e2c9b4; }
 .furos i.on { background: var(--ink); -webkit-clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%); clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%); transform: scale(1.28); }
 .furos i.novo { animation: fura .3s; }
 @keyframes fura { 0% { transform: scale(3); } 100% { transform: scale(1.28); } }
@@ -352,7 +365,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 }
 @media (orientation: landscape) and (max-width: 600px) {
   .vip.larga small { display: none; }
-  .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; }
+  .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; } .item .txt { margin-top: -10px; margin-bottom: -10px; row-gap: 3px; }
   .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 5px 9px 3px; } #resumo div { gap: 5px; } #resumo span { font-size: 14px; } #resumo b { font-size: 15.5px; } #resumo .maior span { font-size: 15px; } #resumo .maior b { font-size: 21px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
 }
 @media (orientation: landscape) and (min-height: 640px) {
@@ -522,7 +535,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     <header>
       <button class="ib voltar" aria-label="Voltar ao menu"><svg><use href="#i-voltar"/></svg></button>
       <h2 id="o-titulo">Oficina do Circo</h2>
-      <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b></div>
+      <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b><span data-ic="gem" data-px="22"></span><b class="gemas" aria-label="Diamantes">0</b></div>
       <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
     </header>
     <div class="palco"></div>
@@ -785,7 +798,22 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
-  CCR.MAX_LEVEL = 5;
+  /* Oficina em ciclos de 10 níveis. Níveis comuns custam cartas da melhoria + estrelas; cada 10º nível
+     é uma Evolução de Patamar (estrelas + diamantes) e rende o triplo. O motor continua recebendo
+     uma força de 0 a 5: o nível 30 dá exatamente a força do antigo nível 5. */
+  CCR.MAX_LEVEL = 30;
+  CCR.EVO = { cycle: 10, big: 3, gems: 3, cards: 4, startGems: 3 };
+  CCR.units = l => l + (CCR.EVO.big - 1) * Math.floor(l / CCR.EVO.cycle);
+  CCR.power = l => CCR.units(l) * 5 / CCR.units(CCR.MAX_LEVEL);
+  CCR.powers = levels => { const o = {}; for (const k in levels) o[k] = CCR.power(levels[k]); return o; };
+  /* quem já tinha nível no sistema antigo (0 a 5) recebe o primeiro nível novo com força igual ou maior */
+  CCR.migrateLevel = old => { let l = 0; while (CCR.power(l) < old - 1e-9) l++; return l; };
+  /* O que falta pagar para o próximo nível, ou null se a melhoria está completa. */
+  CCR.need = (id, level) => {
+    const u = CCR.UPGRADES.find(x => x.id === id), t = level + 1; if (!u || t > CCR.MAX_LEVEL) return null;
+    const big = t % CCR.EVO.cycle === 0, step = CCR.units(t) - CCR.units(level), band = Math.min(4, Math.floor(CCR.power(level)));
+    return { level: t, big, stars: Math.max(5, Math.round(u.cost[band] * step / (CCR.units(CCR.MAX_LEVEL) / 5) / 5) * 5), cards: big ? 0 : 2 + Math.floor(t / 4), gems: big ? CCR.EVO.gems * t / CCR.EVO.cycle : 0 };
+  };
   CCR.MAX_CHARGES = 10;        // teto da Turbo Buzina: 5 de início + 5 níveis
   CCR.UPGRADES = [
     {
@@ -795,8 +823,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     },
     {
       id: 'horns', name: 'Reserva de Buzinas', cost: [40, 110, 260, 600, 1200],
-      value: l => 5 + l,
-      what: 'Cargas', show: l => String(5 + l)
+      value: l => 5 + Math.floor(l + 1e-9),
+      what: 'Cargas', show: l => String(5 + Math.floor(l + 1e-9))
     },
     {
       id: 'bounce', name: 'Amortecedores & Shape', cost: [30, 80, 200, 480, 1000],
@@ -1228,7 +1256,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
     if (it.k === 'gem') {                                  // diamante da Galáxia: vale muitas estrelas
       it.on = false; it.life = 0;
-      const n = CCR.galaxy.G.gem * run.points; run.stars += n; if (run.galaxy) run.galaxy.gems++;
+      const n = CCR.galaxy.G.gem * run.points; run.stars += n; run.loot.gems++; if (run.galaxy) run.galaxy.gems++;
       run.emit('gem', it.x, it.y, n);
       return true;
     }
@@ -1598,6 +1626,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
       this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
       this.last = ''; this.lastSky = '';
+      this.cardRnd = rng(seed ^ 0xCA12D);        // cartas de evolução: sorteio à parte
       // brinquedos no céu: também com sorteio próprio
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.buildHill();
@@ -1708,7 +1737,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ---------- pista: sequência infinita de pequenos cenários ---------- */
     extendRoad(px) {
-      while (this.cursor < px + AHEAD) this.cursor += this.roadPiece(this.cursor);
+      while (this.cursor < px + AHEAD) {
+        const x = this.cursor; this.cursor += this.roadPiece(x);
+        const r = this.cardRnd;
+        if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
+      }
     }
     roadPiece(x) {
       const r = this.rnd, far = clamp(x / 26000, 0, 1);
@@ -2016,7 +2049,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0;
-      this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -2341,7 +2374,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -2353,7 +2386,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp' || this.held) continue;
@@ -2433,7 +2466,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
       if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
       if (con.got < con.pts.length) return;
-      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus; this.loot.gems += 2;
       this.world.shower(this.body.x, this.body.y, 6);
       this.emit('constel', con, con.bonus);
     }
@@ -2446,6 +2479,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
 
     /* Balão-presente: buzinas (se couber), um chamado do drone (se couber) ou estrelas. */
+    takeCard(it) {
+      const u = CCR.UPGRADES[it.tint % CCR.UPGRADES.length], c = this.loot.cards;
+      c[u.id] = (c[u.id] || 0) + 1; this.emit('card', it.x, it.y, u.name);
+    }
     openGift(it) {
       const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
       let kind = 'stars', n = G.stars;
@@ -2959,7 +2996,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const day = r.daily && typeof r.daily.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) ? r.daily.day : '';
     d.daily = { day, streak: day ? int(r.daily.streak, CCR.GIFTS.daily.length) : 0 };
     d.missions = {}; for (const m of CCR.MISSIONS) d.missions[m.id] = int(r.missions && r.missions[m.id], 999);
-    for (const u of CCR.UPGRADES) d.levels[u.id] = int(levels[u.id], CCR.MAX_LEVEL);
+    // cartas e diamantes; save do sistema antigo (níveis 0 a 5) é convertido sem perder força
+    const cards = r.cards && typeof r.cards === 'object' ? r.cards : null;
+    d.evo = true; d.gems = r.gems === undefined ? CCR.EVO.startGems : int(r.gems, 1e6); d.cards = {};
+    for (const u of CCR.UPGRADES) {
+      d.levels[u.id] = r.evo === true ? int(levels[u.id], CCR.MAX_LEVEL) : CCR.migrateLevel(int(levels[u.id], 5));
+      d.cards[u.id] = cards ? int(cards[u.id], 1e5) : CCR.EVO.cards;
+    }
     return d;
   }
 
@@ -2989,11 +3032,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       d.owned.push(id); d.vehicle = id; this.save(); return true;
     }
     equip(id) { if (this.data.owned.indexOf(id) < 0) return false; this.data.vehicle = id; this.save(); return true; }
-    upgradeCost(id) { const u = CCR.UPGRADES.find(x => x.id === id), l = this.data.levels[id]; return u && l < CCR.MAX_LEVEL ? u.cost[l] : null; }
+    /* Estrelas do próximo nível (null se completa); o pedido inteiro sai em upgradeNeed. */
+    upgradeNeed(id) { return CCR.need(id, this.data.levels[id]); }
+    upgradeCost(id) { const n = this.upgradeNeed(id); return n ? n.stars : null; }
+    /* O que ainda falta para comprar: 'cards', 'gems', 'stars' ou null. */
+    missing(id) { const n = this.upgradeNeed(id), d = this.data; return !n ? null : d.cards[id] < n.cards ? 'cards' : d.gems < n.gems ? 'gems' : d.stars < n.stars ? 'stars' : null; }
+    /* Guarda diamantes e cartas ganhos. */
+    loot(x) { const d = this.data; d.gems += int(x && x.gems); for (const k in (x && x.cards) || {}) if (d.cards[k] !== undefined) d.cards[k] += int(x.cards[k]); }
     buyUpgrade(id) {
-      const cost = this.upgradeCost(id);
-      if (cost === null || !this.spend(cost)) return false;
-      this.data.levels[id]++; this.save(); return true;
+      const n = this.upgradeNeed(id);
+      if (!n || this.missing(id) || !this.spend(n.stars)) return false;
+      this.data.cards[id] -= n.cards; this.data.gems -= n.gems; this.data.levels[id]++; this.save(); return true;
     }
     buyCall() {
       if (this.data.calls >= CCR.DRONE_CALL.max || !this.spend(CCR.DRONE_CALL.price)) return false;
@@ -3037,6 +3086,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const PRODUCTS = [
     { id: 'pack_stars_1000', icon: 'star', name: 'Baú de 1.000 Estrelas', desc: '1.000 estrelas na hora', price: 'R$ 4,90', stars: 1000, flag: null },
     { id: 'pack_drone_pro', icon: 'drone', name: 'Super Drone Turbo + 500 Estrelas', desc: 'Drone mais vezes e 1 chamado grátis por corrida', price: 'R$ 9,90', stars: 500, flag: 'dronePro' },
+    { id: 'pack_gems_20', icon: 'gem', name: 'Saco de 20 Diamantes', desc: 'Para as evoluções de patamar', price: 'R$ 7,90', stars: 0, gems: 20, flag: null },
+    { id: 'pack_cards', icon: 'card', name: 'Baú de Cartas', desc: '10 cartas de cada melhoria', price: 'R$ 5,90', stars: 0, cards: 10, flag: null },
     { id: 'remove_ads', icon: 'vip', name: 'Passe Livre (Sem Anúncios)', desc: 'Premium para sempre: nenhum anúncio', price: 'R$ 14,90', stars: 0, flag: 'isPremium' }
   ];
   const CANCELLED = '1', ALREADY = '6', PENDING = '20';          // códigos de erro do RevenueCat
@@ -3073,7 +3124,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Entrega um pacote. Cada transação dá estrelas uma vez só. */
     grant(p, tx) {
       const d = this.store.data;
-      if (d.purchases.indexOf(tx) < 0) { if (p.stars) this.store.earn(p.stars); d.purchases.push(tx); if (d.purchases.length > 200) d.purchases.shift(); }
+      if (d.purchases.indexOf(tx) < 0) { if (p.stars) this.store.earn(p.stars); if (p.gems || p.cards) { const cards = {}; if (p.cards) for (const u of CCR.UPGRADES) cards[u.id] = p.cards; this.store.loot({ gems: p.gems, cards }); } d.purchases.push(tx); if (d.purchases.length > 200) d.purchases.shift(); }
       if (p.flag) d[p.flag] = true;
       if (d.pending && d.pending.id === p.id) d.pending = null;
       this.store.save();
@@ -3163,12 +3214,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const last = data.daily;
     if (last.day && num(today) <= num(last.day)) return null;
     const streak = last.day && num(today) - num(last.day) === 1 ? Math.min(last.streak + 1, G.daily.length) : 1;
-    return { day: today, streak, stars: G.daily[streak - 1] };
+    const card = CCR.UPGRADES[(num(today) + streak) % CCR.UPGRADES.length];
+    return { day: today, streak, stars: G.daily[streak - 1], gems: streak === G.daily.length ? 3 : 1, cards: 2 + streak, card: card.id, cardName: card.name };
   }
   function openChest(store, today) {
     const c = chest(store.data, today);
     if (!c) return null;
-    store.data.daily = { day: c.day, streak: c.streak }; store.earn(c.stars); store.save();
+    store.data.daily = { day: c.day, streak: c.streak }; store.earn(c.stars); store.loot({ gems: c.gems, cards: { [c.card]: c.cards } }); store.save();
     return c;
   }
 
@@ -3187,7 +3239,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     return won;
   }
 
-  CCR.gifts = { dayOf, chest, openChest, missions, check };
+  /* Cartas do fim da corrida: 2, mais uma a cada 800 m, sorteadas entre as cinco melhorias. */
+  function runCards(distance, seed) {
+    const r = CCR.math.rng(seed ^ 0xCA2D5), out = {}, n = Math.min(10, 2 + Math.floor(distance / 800));
+    for (let i = 0; i < n; i++) { const id = CCR.UPGRADES[r.int(0, CCR.UPGRADES.length - 1)].id; out[id] = (out[id] || 0) + 1; }
+    return { n, cards: out };
+  }
+  CCR.gifts = { dayOf, chest, openChest, missions, check, runCards };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -4128,6 +4186,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       c.beginPath(); c.moveTo(32, 32); c.quadraticCurveTo(44, 43, 40, 51); c.quadraticCurveTo(37, 58, 31, 58); c.quadraticCurveTo(22, 57, 22, 48); c.quadraticCurveTo(24, 44, 27, 45); c.quadraticCurveTo(26, 38, 32, 32); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 2.4);
       limb(c, 32, 15, 33, 6, 42, 5, 2.6, '#fff1d0', 1.8); oval(c, 18, 38, 2.4, 8, 0.12, 'rgba(255,255,255,.5)');
     });
+    ['#ff7a1f', '#ff2338', '#17c3b2', '#2f8fe8', '#7a3df0'].forEach((col, i) => bake('card' + i, 62, 74, c => {
+      glow(c, 31, 37, 30, 'rgba(255,255,255,.65)'); c.translate(31, 37); c.rotate(-0.16); rrect(c, -17, -23, 34, 46, 6); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 3.4); rrect(c, -12, -18, 24, 36, 3); c.fillStyle = col; c.fill(); starShape(c, 0, 1, 10, false);
+    }));
     bake('cow', 104, 78, c => {
       for (const x of [30, 42, 66, 78]) { line(c, x, 52, x, 73, 10, INK); line(c, x, 52, x, 70, 4.6, '#fff4e6'); }
       c.beginPath(); c.moveTo(22, 34); c.quadraticCurveTo(6, 40, 10, 58); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); dot(c, 10, 59, 4.6, INK);
@@ -4234,6 +4295,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         break;
       }
       case 'cow': case 'popcorn': case 'fence': case 'crates': c.rotate(it.free ? it.a : it.a * 0.6); if (it.free) stamp(c, it.k, 0.5, 0.55); else { if (it.k === 'cow') c.scale(1, 1 + Math.sin(t * 2 + it.ph) * 0.015); stamp(c, it.k, 0.5, 0.94); } break;
+      case 'card': c.translate(0, Math.sin(t * 3 + it.ph) * 6); stamp(c, 'card' + it.tint, 0.5, 0.5); break;
       case 'hydrant': jet(c, it, t); c.rotate(it.a * 0.6); stamp(c, 'hydrant', 0.5, 0.97); break;
       case 'tramp': {
         c.rotate(it.a); const q = it.va ? Math.sin(Math.min(1, it.t * 3.2) * Math.PI * 3) * (1 - Math.min(1, it.t * 3.2)) * 20 : 0;
@@ -5130,6 +5192,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      card(x, y, name) { sound.refill(); parts.ring(x, y, 10, 90, 0.3, 10, YELLOW); parts.shout('CARTA!', 30, YELLOW, 0.8); parts.confetti(x, y, 10, -PI / 2, 2, 420); },
       'ferris-in'() { sound.link(0.4); g.buzz(20); parts.shout('RODA-GIGANTE!', 30, YELLOW, 1); },
       'ferris-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.06); parts.shout('LÁ VAI!', 38, PINK, 1); parts.confetti(x, y, 30, -PI / 2, 1.2, 700); },
       'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },
@@ -5571,6 +5634,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* ---------- ícones desenhados com as mesmas peças do jogo (caixa de 64 x 64) ---------- */
   const PAINT = {
     star(c) { CCR.props.starShape(c, 32, 34, 27, false); },
+    gem(c) { c.beginPath(); [[32, 57], [7, 25], [18, 9], [46, 9], [57, 25]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#35d6ff'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); line(c, 9, 25, 55, 25, 3, INK); line(c, 24, 11, 20, 25, 2.6, INK); line(c, 40, 11, 44, 25, 2.6, INK); line(c, 20, 26, 32, 52, 2.6, '#e8fbff'); line(c, 20, 16, 16, 22, 3, '#fff'); },
+    card(c) { c.translate(32, 32); c.rotate(-0.14); rrect(c, -19, -26, 38, 52, 6); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4); rrect(c, -13, -20, 26, 40, 3); c.fillStyle = '#7a3df0'; c.fill(); CCR.props.starShape(c, 0, 1, 11, false); },
     horn(c) { c.translate(32, 32); CCR.props.stamp(c, 'hornIcon', 0.5, 0.5, 0.98); },
     vip(c) { c.beginPath(); [[8, 48], [6, 16], [21, 30], [32, 8], [43, 30], [58, 16], [56, 48]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke(); for (const [x, y] of [[6, 16], [32, 8], [58, 16]]) { dot(c, x, y, 5.6, INK); dot(c, x, y, 3, '#ff4f9a'); } line(c, 11, 55, 53, 55, 8, INK); line(c, 12, 55, 52, 55, 3, '#ffc629'); },
     drone(c) { c.translate(32, 34); for (const [x, y, col] of [[-19, -9, '#ff4fb0'], [19, -9, '#29e6ff']]) { line(c, x, y, x, y + 8, 4, INK); line(c, x - 11, y, x + 11, y, 6.5, INK); line(c, x - 10, y, x + 10, y, 3, col); } CCR.props.stamp(c, 'drone', 0.5, 0.55, 0.27); for (const s of [-1, 1]) dot(c, s * 5 + 1, 2, 2.6, '#29e6ff'); line(c, -5, 12, -8, 24, 2.6, INK); line(c, 5, 12, 8, 24, 2.6, INK); line(c, -9, 24, 9, 24, 5, INK); line(c, -8, 24, 8, 24, 2, '#ffc629'); },
@@ -5644,13 +5709,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
       this.buildGifts();
+      this.gain = make('p', 'ganho'); this.gain.hidden = true; this.el['o-lista'].insertBefore(this.gain, this.el['o-lista'].firstChild);
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' || id === 'monociclo' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, monociclo: 1.02, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
       const b = make('button', 'tk item'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${name}</b><small></small>`), s = make('span', 'tk-b');
       a.appendChild(icon(ic === 'horns' ? 'horn' : ic, 40)); a.appendChild(t); const p = make('span', 'furos'); t.appendChild(p); b.appendChild(a); b.appendChild(s); b.onclick = fn;
-      for (let i = 0; i < (id === 'call' ? CCR.DRONE_CALL.max : CCR.MAX_LEVEL); i++) p.appendChild(make('i'));
-      this.el['o-lista'].appendChild(b); return { id, name, b, info: t.querySelector('small'), dots: Array.from(p.children), stub: s };
+      for (let i = 0; i < (id === 'call' ? CCR.DRONE_CALL.max : CCR.EVO.cycle); i++) p.appendChild(make('i'));
+      if (id === 'call') b.classList.add('chamado');
+      const bar = id === 'call' ? null : make('span', 'cartas', '<i></i><em></em>'); if (bar) t.appendChild(bar);
+      this.el['o-lista'].appendChild(b); return { id, name, b, info: t.querySelector('small'), dots: Array.from(p.children), stub: s, bar };
     }
 
     bind() {
@@ -5695,7 +5763,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
       e.bau.hidden = !c; if (!c) { this.offerTester(); return; }
       e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
-      e['u-quanto'].textContent = `${c.stars} estrelas`;
+      e['u-quanto'].textContent = `${c.stars} estrelas, ${c.gems} ${c.gems > 1 ? 'diamantes' : 'diamante'}, ${c.cards} cartas`;
       e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
       if (this.keys) e['b-bau'].focus({ preventScroll: true });
     }
@@ -5714,7 +5782,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ================= Loja VIP ================= */
     buildStore() {
-      const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas e Drone Turbo</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
+      const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas, cartas, drone</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
       e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
       this.packs = CCR.IAP.PRODUCTS.map(p => {
         const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
@@ -5743,7 +5811,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return g.iap.buy(id).then(r => {
         if (r.status === 'busy') return r;
         this.refreshStore(); this.refresh();
-        if (r.status === 'ok') { g.sound.unlockRide(); g.buzz([20, 30, 40]); this.toast(r.product.stars ? `+${fmt(r.product.stars)} estrelas! Obrigado` : 'Ativado! Obrigado'); }
+        if (r.status === 'ok') { g.sound.unlockRide(); g.buzz([20, 30, 40]); this.toast(r.product.stars ? `+${fmt(r.product.stars)} estrelas! Obrigado` : r.product.gems ? `+${r.product.gems} diamantes! Obrigado` : r.product.cards ? 'Cartas entregues! Obrigado' : 'Ativado! Obrigado'); }
         else if (r.status === 'owned') this.toast('Você já tem este item');
         else if (r.status === 'pending') this.toast('Pagamento em análise: o item chega quando for aprovado');
         else if (r.status === 'off') this.toast('Loja indisponível agora. Tente mais tarde');
@@ -5804,18 +5872,32 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       btn.firstChild.firstChild.textContent = using ? 'Jogar' : own ? 'Usar este' : d.stars >= v.price ? 'Comprar' : `Faltam ${fmt(v.price - d.stars)}`;
       this.price(btn.lastChild, own ? null : v.price); btn.classList.toggle('falta', !own && d.stars < v.price);
     }
-    price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
+    price(stub, n, text, coin) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon(coin || 'star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
       this.fillQuests(d);
       for (const t of this.tickets) {
         let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }
-        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}`; if (level < max) next = u.show(level + 1); }
+        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `Nv ${level}: ${u.what.toLowerCase()} ${u.show(CCR.power(level))}`; if (level < max && u.show(CCR.power(level + 1)) !== u.show(CCR.power(level))) next = u.show(CCR.power(level + 1)); if (level < max && CCR.need(t.id, level).big) info = `Nv ${level}: + ${cost} estrelas`, next = ''; }
+        const n = t.bar && this.g.store.upgradeNeed(t.id), lit = t.bar ? (level >= max ? CCR.EVO.cycle : level % CCR.EVO.cycle) : level;
         t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
-        t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
-        t.b.classList.toggle('falta', cost !== null && d.stars < cost); t.b.classList.toggle('cheio', cost === null);
-        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
+        t.dots.forEach((q, i) => q.classList.toggle('on', i < lit));
+        if (n && n.big) this.price(t.stub, n.gems, '', 'gem'); else this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
+        let need = cost === null ? '' : `Custa ${cost} estrelas`;
+        if (t.bar) {
+          t.bar.hidden = !n; t.b.classList.toggle('patamar', !!(n && n.big));
+          if (n) {
+            const have = n.big ? d.gems : d.cards[t.id], want = n.big ? n.gems : n.cards, text = n.big ? `Patamar! ${have}/${want} diamantes` : `${have}/${want} cartas`;
+            t.bar.firstChild.style.width = Math.round(Math.min(1, have / want) * 100) + '%'; t.bar.lastChild.textContent = text;
+            need = n.big ? `Evolução de Patamar: ${n.gems} diamantes e ${n.stars} estrelas` : `Custa ${n.stars} estrelas e ${n.cards} cartas`;
+          }
+        }
+        const lack = t.bar ? this.g.store.missing(t.id) : cost !== null && d.stars < cost;
+        t.b.classList.toggle('falta', !!lack); t.b.classList.toggle('cheio', cost === null);
+        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${need || 'Completo'}`);
       }
+      for (const e of doc.querySelectorAll('.gemas')) e.textContent = fmt(d.gems);
+      const won = this.g.last && this.g.last.cards; this.gain.hidden = !won; if (won) this.gain.textContent = `Você ganhou ${won} cartas nesta corrida`;
     }
 
     /* ---------- compras ---------- */
@@ -5823,10 +5905,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g, t = this.tickets.find(x => x.id === id), cost = id === 'call' ? (g.store.data.calls < CCR.DRONE_CALL.max ? CCR.DRONE_CALL.price : null) : g.store.upgradeCost(id);
       this.endCount();
       if (cost === null) { g.sound.deny(); this.toast(id === 'call' ? 'Você já tem 3 chamados guardados' : 'Esta melhoria já está completa'); return false; }
+      const lack = id === 'call' ? null : g.store.missing(id);
+      if (lack === 'cards' || lack === 'gems') { g.sound.deny(); t.b.classList.remove('nega'); void t.b.offsetWidth; t.b.classList.add('nega'); this.toast(lack === 'cards' ? 'Faltam cartas: jogue, abra o baú ou pegue na Loja VIP' : 'Faltam diamantes: Galáxia, constelações, baú ou Loja VIP'); return false; }
       const old = t.stub.cloneNode(true); this.copyIcons(t.stub, old);
       if (!(id === 'call' ? g.store.buyCall() : g.store.buyUpgrade(id))) { this.poor(t.b, cost); return false; }
       const lv = id === 'call' ? g.store.data.calls : g.store.data.levels[id]; g.sound.punch(lv); g.buzz(15); this.tear(t.b, old); this.refresh();
-      const n = t.dots[lv - 1]; if (n) { n.classList.remove('novo'); void n.offsetWidth; n.classList.add('novo'); }
+      const n = t.dots[id === 'call' ? lv - 1 : (lv - 1) % CCR.EVO.cycle]; if (n) { n.classList.remove('novo'); void n.offsetWidth; n.classList.add('novo'); }
       if (id === 'wheels') g.rider.kick(); else if (id === 'horns') g.rider.honk(0.8, -0.5); else g.rider.impact(400, true);
       return true;
     }
@@ -5901,7 +5985,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);
@@ -6103,7 +6187,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (runs.length < LEAST) { this.tell(`Preciso de ${LEAST} partidas para aprender. Ligue o Auto-Play em 4x e espere um pouco.`); return; }
       if (g.inRun) g.quit();
       const d = g.store.data, seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0), two = T.propose(runs, CCR.tuning).slice(0, 2);
-      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: d.levels, gifts: true }); this.bar.hidden = false;
+      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true }); this.bar.hidden = false;
       this.tell('Jogando as mesmas pistas com cada posicionamento...'); this.refresh();
     }
     /* Um pedacinho por quadro. Devolve true enquanto estiver ocupado. */
@@ -6269,7 +6353,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -6285,7 +6369,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
       if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
@@ -6296,16 +6380,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const extra = this.run.stars - this.banked;
       this.store.data.calls = this.run.calls;
       if (extra > 0) { this.store.earn(extra); this.banked = this.run.stars; }
+      this.store.loot(this.run.loot); this.run.loot = { gems: 0, cards: {} };
       this.store.save();
     }
     finish() {
       this.missions();
       const s = this.run.summary(); this.bank();
-      const rec = this.wins || this.records(s); this.store.finishRun(s);
+      const rec = this.wins || this.records(s), won = CCR.gifts.runCards(s.distance, this.seed);
+      this.store.loot(won); this.store.finishRun(s);
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift }; this.seed = this.newSeed();
+      this.counting = false; this.last = { s, rec, gift, cards: won.n }; this.seed = this.newSeed();
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
@@ -6487,7 +6573,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'card' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
         if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
         const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);

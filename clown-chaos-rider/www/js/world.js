@@ -40,6 +40,7 @@
       this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
       this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
       this.last = ''; this.lastSky = '';
+      this.cardRnd = rng(seed ^ 0xCA12D);        // cartas de evolução: sorteio à parte
       // brinquedos no céu: também com sorteio próprio
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.buildHill();
@@ -150,7 +151,11 @@
 
     /* ---------- pista: sequência infinita de pequenos cenários ---------- */
     extendRoad(px) {
-      while (this.cursor < px + AHEAD) this.cursor += this.roadPiece(this.cursor);
+      while (this.cursor < px + AHEAD) {
+        const x = this.cursor; this.cursor += this.roadPiece(x);
+        const r = this.cardRnd;
+        if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
+      }
     }
     roadPiece(x) {
       const r = this.rnd, far = clamp(x / 26000, 0, 1);
