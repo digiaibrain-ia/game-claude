@@ -41,11 +41,21 @@ test('DEV: com CCR.DEV = false não há botão nem painel, e o jogo roda igual',
 });
 test('DEV: com o robô ligado há sempre um "parar" à vista, que já entrega o relatório', async () => {
   const g = await open({ save: SAVE });
-  await click(g, '#b-dev'); await click(g, '[data-d=auto]'); assert.strictEqual(await g.page.evaluate(() => document.querySelector('[data-d=auto]').textContent), 'Parar e gerar relatório'); assert.strictEqual(await g.page.locator('#b-parar').isVisible(), false);
-  await click(g, '[data-d=fecha]'); assert(await g.page.locator('#b-parar').isVisible(), 'painel fechado sem botão de parar');
+  const seen = s => g.page.locator(s).isVisible();
+  await click(g, '#b-dev'); await click(g, '[data-d=auto]'); assert.deepStrictEqual([await seen('#dev'), await seen('#b-parar'), await seen('#b-pausa'), await seen('#b-dev')], [false, true, false, false], 'ao ligar, só a barrinha');
+  await click(g, '#d-mini [data-m=vel]'); assert.strictEqual(await g.page.evaluate(() => __ccr.dev.speed), 2);
+  await click(g, '#d-mini [data-m=abre]'); assert.deepStrictEqual([await seen('#dev'), await seen('#d-mini')], [true, false]); assert.strictEqual(await g.page.evaluate(() => document.querySelector('[data-d=auto]').textContent), 'Parar e gerar relatório'); await click(g, '[data-d=fecha]');
   await g.page.evaluate(() => { __until((x, r) => r.t > 8); });
   const b = await g.page.locator('#b-parar').boundingBox(); assert(b.height >= 44); await g.tap(b.x + b.width / 2, b.y + b.height / 2);
   const s = await g.page.evaluate(() => ({ st: __ccr.state, robot: __ccr.robot, open: __ccr.dev.open, text: document.querySelector('.d-texto').value, seen: !document.querySelector('.d-texto').hidden, max: __ccr.dev.data.max.d }));
   assert.deepStrictEqual([s.st, s.robot, s.open, s.seen], ['MENU', false, true, true]); assert(s.max > 10, 'marca ' + s.max); assert(/Maior distância do robô: [1-9]/.test(s.text) && /Maior altitude do robô/.test(s.text), s.text);
   assert.strictEqual(await g.page.locator('#b-parar').isVisible(), false); assert.deepStrictEqual(g.errors, []);
+});
+test('DEV: a janela e a barrinha se arrastam, não saem da tela e lembram o lugar', async () => {
+  const g = await open({ save: SAVE }), p = g.page, box = s => p.locator(s).boundingBox();
+  const drag = async (s, x, y) => { const b = await box(s); await p.mouse.move(b.x + Math.min(12, b.width / 2), b.y + b.height / 2); await p.mouse.down(); await p.mouse.move(x, y, { steps: 5 }); await p.mouse.up(); };
+  await click(g, '#b-dev'); const a = await box('#dev'); await drag('#dev .d-pega', 40, 120); const b = await box('#dev'); assert(b.y < a.y - 100, `não subiu: ${a.y} -> ${b.y}`);
+  await drag('#dev .d-pega', 2000, -500); const c = await box('#dev'), v = p.viewportSize(); assert(c.x >= 0 && c.y >= 0 && c.x + c.width <= v.width + 1, 'saiu da tela ' + JSON.stringify(c));
+  await click(g, '[data-d=auto]'); const m = await box('#d-mini'); await drag('#d-mini .d-pega', 20, 200); const n = await box('#d-mini'); assert(n.y < m.y - 100, 'barrinha não moveu'); assert.strictEqual(await p.evaluate(() => __ccr.robot), true, 'arrastar não pode parar o robô');
+  await p.reload(); await p.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); await click(g, '#b-dev'); const d = await box('#dev'); assert(Math.abs(d.y - c.y) < 40, `esqueceu o lugar: ${c.y} -> ${d.y}`); assert.deepStrictEqual(g.errors, []);
 });

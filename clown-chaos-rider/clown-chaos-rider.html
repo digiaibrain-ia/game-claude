@@ -226,17 +226,28 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
 #b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
 #b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
-#dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 40%; padding: 10px 12px 12px; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .74); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 6; pointer-events: auto; }
-#dev.no-menu { width: min(420px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(78%, 520px); }
+#dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 44%; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .78); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; z-index: 6; pointer-events: auto; }
+#dev.no-menu { width: min(400px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(72%, 520px); }
 #dev[hidden], #dev [hidden] { display: none; }
-#dev > * { flex: none; }
+#dev .d-corpo { flex: 1 1 auto; min-height: 0; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+#dev .d-corpo > * { flex: none; }
 #dev button { min-height: 44px; padding: 4px 10px; border: 2px solid rgba(255, 241, 208, .6); border-radius: 11px; background: rgba(255, 241, 208, .10); color: var(--cream); font: 800 14px/1.15 Grandstander, sans-serif; }
 #dev button[aria-pressed="true"] { background: #17c3b2; border-color: #17c3b2; color: var(--ink); }
 #dev button:disabled { opacity: .45; }
 #dev .d-ok { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
-.d-topo { position: sticky; top: -10px; z-index: 1; padding-top: 6px; background: rgb(30, 10, 44); }
-.d-topo, .d-linha { display: flex; align-items: center; gap: 8px; } .d-topo { justify-content: space-between; margin: -4px 0; } .d-topo b { font: 18px/1 var(--title); }
+.d-topo, .d-linha { display: flex; align-items: center; gap: 8px; }
+.d-topo { flex: none; padding: 4px 8px 2px 4px; background: rgba(255, 241, 208, .10); cursor: move; touch-action: none; -webkit-user-select: none; user-select: none; } .d-topo b { flex: 1; font: 18px/1 var(--title); }
+/* alça de arrastar: seis pontinhos */
+.d-pega { flex: none; width: 30px; height: 44px; background: radial-gradient(circle, var(--cream) 2.4px, transparent 3px) 0 0 / 9px 9px; background-clip: content-box; padding: 9px 6px; cursor: move; touch-action: none; }
 #dev .d-x { width: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .d-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.d-partes { margin: -4px 0 0; font-size: 12.5px; line-height: 1.3; opacity: .85; }
+/* barra do robô */
+#d-mini { position: absolute; left: 50%; bottom: calc(var(--pb) + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 3px 6px 3px 2px; border-radius: 15px; background: rgba(30, 10, 44, .66); color: var(--cream); white-space: nowrap; z-index: 6; pointer-events: auto; }
+#d-mini[hidden] { display: none; }
+#d-mini button { min-width: 46px; min-height: 44px; padding: 0 10px; border: 2px solid rgba(255, 241, 208, .6); border-radius: 11px; background: none; color: var(--cream); font: 800 14px/1 Grandstander, sans-serif; }
+#d-mini #b-parar { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+/* na corrida, o mínimo de botões; o som fica sempre */
+#ui.correndo #b-dev, #ui.robo #b-dev, #ui.robo #b-pausa { display: none; }
 .d-linha > button { flex: 1; } .d-vel { display: flex; gap: 5px; } #dev .d-vel button { width: 44px; padding: 0; }
 .d-num { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 0; } .d-num div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; } .d-num dt { font-size: 13px; } .d-num dd { margin: 0; font: 15px/1.2 var(--title); white-space: nowrap; }
 .d-num div { grid-column: 1 / 3; } .d-fun { padding-top: 4px; border-top: 1.5px dashed rgba(255, 241, 208, .4); } .d-fun dd { color: var(--yellow); font-size: 20px; }
@@ -244,8 +255,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .d-diz { margin: 0; line-height: 1.3; } .d-diz:empty { display: none; }
 .d-texto { width: 100%; height: 120px; padding: 8px; border: 0; border-radius: 9px; background: rgba(255, 241, 208, .92); color: var(--ink); font: 13px/1.35 Grandstander, sans-serif; -webkit-user-select: text; user-select: text; }
 .dev-aberto #b-drone { display: none; }
-#b-parar { position: absolute; left: 50%; bottom: calc(var(--pb) + 10px); transform: translateX(-50%); min-height: 46px; padding: 6px 16px; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); color: var(--ink); font: 800 15px/1.1 Grandstander, sans-serif; white-space: nowrap; z-index: 6; pointer-events: auto; }
-#b-parar[hidden] { display: none; }
 @media (orientation: landscape) and (max-width: 600px) { #dev:not(.no-menu) { width: 266px; } }
 #loja:not([hidden]) ~ #b-dev { display: none; }
 /* Deitado: na corrida o painel vai para a direita, longe do piloto e abaixo da pausa. */
@@ -2462,11 +2471,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
 
   /* Nota de 0 a 100 de uma corrida já medida. */
-  function fun(r) {
+  const PARTS = [['ritmo', 32], ['variedade', 20], ['distância', 16], ['altura', 14], ['coleta', 18]];
+  /* Quantos pontos cada parte somou, na ordem de PARTS. */
+  function parts(r) {
     const flow = 1 - r.dead, kinds = Math.min(1, r.kinds / 9), far = 1 - Math.exp(-r.d / 2500), high = 1 - Math.exp(-r.a / 1200);
     const pick = 1 - Math.min(1, Math.abs(r.pick - 0.65) / 0.65);          // pegar tudo é fácil demais; pegar nada frustra
-    return 100 * (0.32 * flow + 0.2 * kinds + 0.16 * far + 0.14 * high + 0.18 * pick);
+    return [flow, kinds, far, high, pick].map((v, i) => v * PARTS[i][1]);
   }
+  function fun(r) { return parts(r).reduce((a, b) => a + b, 0); }
 
   class Telemetry {
     constructor() { this.on = false; }
@@ -2531,7 +2543,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const seen = {}, got = {}, off = {};
     for (const r of runs) { for (const k in r.seen) { seen[k] = (seen[k] || 0) + r.seen[k]; got[k] = (got[k] || 0) + (r.got[k] || 0); } for (const k in r.off) (off[k] = off[k] || []).push(r.off[k]); }
     const rate = {}, shift = {}; for (const k in seen) rate[k] = got[k] / seen[k]; for (const k in off) shift[k] = mean(off[k]);
-    return { n: runs.length, d: mean(runs.map(r => r.d)), a: mean(runs.map(r => r.a)), pick: mean(runs.map(r => r.pick)), fun: mean(runs.map(r => r.fun)), dead: mean(runs.map(r => r.dead)), t: mean(runs.map(r => r.t)), con: mean(runs.map(r => r.con)), sp: median(runs.map(r => r.sp).filter(v => v > 0)), rate, shift };
+    const split = runs.map(parts);
+    return { parts: PARTS.map((p, i) => mean(split.map(q => q[i]))), n: runs.length, d: mean(runs.map(r => r.d)), a: mean(runs.map(r => r.a)), pick: mean(runs.map(r => r.pick)), fun: mean(runs.map(r => r.fun)), dead: mean(runs.map(r => r.dead)), t: mean(runs.map(r => r.t)), con: mean(runs.map(r => r.con)), sp: median(runs.map(r => r.sp).filter(v => v > 0)), rate, shift };
   }
 
   /* Compara duas listas de corridas nas mesmas pistas: ganho médio, quanto dele pode ser
@@ -2595,11 +2608,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function load() {
     let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; } raw = raw && typeof raw === 'object' ? raw : {};
     const m = raw.max || {}, top = v => (isFinite(v) && v > 0 ? Number(v) : 0);
-    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
+    const at = p => (p && isFinite(p.x) && isFinite(p.y) ? { x: Number(p.x), y: Number(p.y) } : null), q = raw.pos || {};
+    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, test: raw.test === true, pos: { win: at(q.win), mini: at(q.mini) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
   }
   function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
 
-  CCR.telemetry = { Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
+  CCR.telemetry = { PARTS, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -5358,22 +5372,28 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR, doc = root.document, T = CCR.telemetry;
-  const { TAU } = CCR.math;
+  const { TAU, clamp } = CCR.math;
   const LINES = ['#5ff3ff', '#ff7ad9', '#ffe45c', '#8dff8a', '#b69bff', '#ffa45c', '#7ab8ff', '#ffffff'];
   const TRACKS = 30, SPEEDS = [1, 2, 4], LEAST = 3;            // pistas por comparação; partidas mínimas para sugerir
   const NAME = { horn: 'Buzinas', cannon: 'Canhões', trapeze: 'Trapézios', ring: 'Aros de fogo', constel: 'Constelações' };
   const num = v => CCR.UI.fmt(Math.round(v)), dec = v => v.toFixed(1).replace('.', ','), pct = v => Math.round(v * 100) + '%';
 
   const HTML = `
-    <div class="d-topo"><b>Auto-Aprendiz</b><button class="d-x" data-d="fecha" aria-label="Fechar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
+    <div class="d-topo" title="Arraste para mover"><span class="d-pega" aria-hidden="true"></span><b>Auto-Aprendiz</b><button class="d-x" data-d="fecha" aria-label="Minimizar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
+    <div class="d-corpo rola">
     <div class="d-linha"><button data-d="auto" aria-pressed="false">Auto-Play</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span></div>
     <button data-d="linhas" aria-pressed="false">Mostrar Trajetórias & Zonas Mortas</button>
     <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
+    <p class="d-partes"></p>
     <button class="d-ok" data-d="aplica">Aplicar Melhor Posicionamento de Itens</button>
     <div class="d-barra" hidden><i></i></div>
     <p class="d-diz" role="status"></p>
     <div class="d-linha"><button data-d="exporta">Exportar relatório</button><button data-d="padrao">Voltar ao padrão</button></div>
-    <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>`;
+    <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>
+    </div>`;
+  /* Barra pequena que fica na tela enquanto o robô joga. */
+  const MINI = `<span class="d-pega" title="Arraste para mover"></span><button id="b-parar">Parar</button><button data-m="vel" aria-label="Mudar a velocidade">1x</button><button data-m="abre">Painel</button>`;
+  const split = v => T.PARTS.map((p, i) => `${p[0]} ${Math.round(v[i])}/${p[1]}`).join(', ');
 
   class Dev {
     constructor(game) {
@@ -5384,27 +5404,54 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     build() {
       const ui = doc.getElementById('ui'), b = this.btn = doc.createElement('button'), p = this.box = doc.createElement('section');
       b.id = 'b-dev'; b.innerHTML = '<span>DEV</span>'; b.setAttribute('aria-label', 'Abrir o painel DEV'); b.onclick = () => this.toggle(!this.open);
-      p.id = 'dev'; p.className = 'rola'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
+      p.id = 'dev'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
       this.at = {}; for (const n of p.querySelectorAll('[data-d]')) this.at[n.dataset.d] = n; for (const n of p.querySelectorAll('[data-n]')) this.at['n-' + n.dataset.n] = n;
-      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea');
+      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes');
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
       on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
-      const s = this.halt = doc.createElement('button'); s.id = 'b-parar'; s.textContent = 'Parar e gerar relatório'; s.hidden = true; s.onclick = () => { this.g.sound.tap(); this.stop(); }; ui.appendChild(s);
+      const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
+      this.speedBtn = m.querySelector('[data-m=vel]');
+      m.querySelector('#b-parar').onclick = () => { this.g.sound.tap(); this.stop(); };
+      this.speedBtn.onclick = () => { this.g.sound.tap(); this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); };
+      m.querySelector('[data-m=abre]').onclick = () => { this.g.sound.tap(); this.toggle(true); };
+      this.drag(p.querySelector('.d-topo'), p, 'win'); this.drag(m.querySelector('.d-pega'), m, 'mini');
+      root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
       this.refresh();
     }
-    save() { T.save({ max: this.data.max, on: this.data.on, lines: this.data.lines, runs: this.data.runs, tune: this.data.tune }); }
+    /* ---------- janelas flutuantes ---------- */
+    drag(handle, el, key) {
+      let id = null, ox = 0, oy = 0;
+      handle.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        const r = el.getBoundingClientRect(); id = e.pointerId; ox = e.clientX - r.left; oy = e.clientY - r.top;
+        try { handle.setPointerCapture(id); } catch (x) { /* sem captura: arrasta só por cima da alça */ } e.preventDefault(); e.stopPropagation();
+      });
+      handle.addEventListener('pointermove', e => { if (e.pointerId !== id) return; this.data.pos[key] = { x: e.clientX - ox, y: e.clientY - oy }; this.place(el, key); e.preventDefault(); });
+      const up = e => { if (e.pointerId !== id) return; id = null; this.save(); };
+      handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    }
+    /* Põe a janela onde a pessoa deixou, sem deixar sair da tela. */
+    place(el, key) {
+      const at = this.data.pos[key]; if (!at || el.hidden) return;
+      const box = el.offsetParent || doc.documentElement, o = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      const x = clamp(at.x, o.left, Math.max(o.left, o.right - r.width)), y = clamp(at.y, o.top, Math.max(o.top, o.bottom - r.height));
+      el.style.right = el.style.bottom = 'auto'; el.style.transform = 'none'; el.style.left = x + 'px'; el.style.top = y + 'px';
+      // confere onde caiu: a origem do CSS nem sempre é o canto da tela
+      const q = el.getBoundingClientRect(); el.style.left = 2 * x - q.left + 'px'; el.style.top = 2 * y - q.top + 'px';
+    }
+    save() { T.save({ test: this.data.test, pos: this.data.pos, max: this.data.max, on: this.data.on, lines: this.data.lines, runs: this.data.runs, tune: this.data.tune }); }
     toggle(on) {
-      this.open = on; this.box.hidden = !on; this.halt.hidden = on || !this.g.robot; doc.getElementById('ui').classList.toggle('dev-aberto', on);
+      this.open = on; this.box.hidden = !on; doc.getElementById('ui').classList.toggle('dev-aberto', on);
       if (on && !this.data.on) { this.data.on = true; this.save(); }      // a partir daqui as partidas passam a ser medidas
-      this.refresh();
+      this.refresh(); this.place(this.box, 'win');
     }
     /* Só no menu e na corrida, onde o canto está livre. */
     show(state) { const ok = state === 'MENU' || !!CCR.Game.RUNNING[state]; this.btn.hidden = !ok; if (!ok && this.open) this.toggle(false); else this.refresh(); for (const n of [this.box, this.btn]) n.classList.toggle('no-menu', state === 'MENU'); }
 
     /* ================= robô ================= */
-    auto(on) { if (this.trial) return; if (!on) { this.stop(); return; } this.text.hidden = true; this.tell(''); this.g.play(true); this.refresh(); }
+    auto(on) { if (this.trial) return; if (!on) { this.stop(); return; } this.text.hidden = true; this.tell(''); this.g.play(true); this.toggle(false); }
     /* Para o robô e já mostra o relatório, contando também a marca da corrida pela metade. */
     stop() {
       if (this.g.run.t > 3) this.mark(this.g.run.distance, this.g.run.maxAlt, false);
@@ -5422,7 +5469,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     before(dt) { if (this.bot) this.bot.step(dt); }
     after(dt) {
       this.tele.step(dt);
-      if (this.g.run.over && this.tele.on) { const r = this.tele.end(); if (r && r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
+      if (this.g.run.over && this.tele.on) { const r = this.tele.end(); if (r && r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
     }
 
     /* ================= otimizador ================= */
@@ -5444,32 +5491,35 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const v = T.versus(t.res[0], t.res[k]), n = v.n;
       this.result = { before: s[0], after: s[k], kept: k === 0 || v.gain < Math.max(0.5, v.noise * 0.8) };      // ganho que cabe na sorte não conta
       if (this.result.kept) { this.tell(`Testei ${n} pistas com 3 posicionamentos: nenhum supera o atual com folga (nota ${dec(s[0].fun)}).`); this.refresh(); return; }
-      CCR.tuning = this.data.tune = t.tunes[k]; this.data.runs = t.res[k].slice(-T.KEEP); this.zones = null; this.save();      // o relatório passa a mostrar o ajuste novo
+      CCR.tuning = this.data.tune = t.tunes[k]; this.data.runs = t.res[k].slice(-T.KEEP); this.data.test = true; this.zones = null; this.save();      // o relatório passa a mostrar o ajuste novo
       const sure = v.gain > v.noise * 2 ? '' : ' Diferença pequena: rode de novo para confirmar.';
       this.tell(`Aplicado! Diversão ${dec(s[0].fun)} para ${dec(s[k].fun)}, distância ${num(s[0].d)} para ${num(s[k].d)} m. Melhor em ${v.wins} de ${n} pistas.${sure}`); this.refresh();
     }
-    reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.data.max = { n: 0, d: 0, a: 0 }; this.zones = null; this.result = null; this.text.hidden = true; this.save(); this.tell('Posicionamento de fábrica de volta e medições apagadas. Vale a partir da próxima partida.'); this.refresh(); }
+    reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.data.test = false; this.data.max = { n: 0, d: 0, a: 0 }; this.zones = null; this.result = null; this.text.hidden = true; this.save(); this.tell('Posicionamento de fábrica de volta e medições apagadas. Vale a partir da próxima partida.'); this.refresh(); }
 
     report() {
-      const s = T.stats(this.data.runs), t = CCR.tuning, L = ['Clown Chaos Rider: relatório do Auto-Aprendiz', `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}`, `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
+      const s = T.stats(this.data.runs), t = CCR.tuning, L = ['Clown Chaos Rider: relatório do Auto-Aprendiz', `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}` + (this.data.test ? ' (do teste de comparação, não as que você viu)' : ''), `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Como a nota foi somada: ${split(s.parts)}`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
       if (!s.n) L.splice(L.findIndex(x => x.startsWith('Partidas nas médias')), Infinity, 'Nenhuma partida completa ainda: deixe o robô terminar pelo menos uma para ter as médias.');
       for (const k in NAME) if (s.rate[k] !== undefined) L.push(`  ${NAME[k]}: ${pct(s.rate[k])}`);
       L.push('Posicionamento em uso:'); for (const k in t) L.push(`  ${NAME[k]}: quantidade ${dec(t[k].freq)}x, ` + (t[k].alt ? `altitude ${num(t[k].alt / 10)} m` : `${Math.abs(Math.round(t[k].dy / 10))} m ${t[k].dy > 0 ? 'abaixo' : 'acima'} do voo`));
       L.push('Dados: ' + JSON.stringify(t)); const text = L.join('\n');
       this.text.hidden = false; this.text.value = text; this.text.focus({ preventScroll: true }); this.text.select(); this.text.setSelectionRange(0, text.length);
       let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
-      this.tell(ok ? 'Relatório copiado. É só colar numa mensagem.' : 'Segure o texto abaixo para copiar.'); this.text.scrollTop = 0; this.box.scrollTop = this.say.offsetTop - 8;
+      this.tell(ok ? 'Relatório copiado. É só colar numa mensagem.' : 'Segure o texto abaixo para copiar.'); this.text.scrollTop = 0; this.body.scrollTop = this.say.offsetTop - this.body.offsetTop - 8;
     }
 
     /* ================= painel ================= */
     tell(s) { this.say.textContent = s; }
     refresh() {
       const g = this.g, on = !!g.robot, s = T.stats(this.data.runs), busy = !!this.trial, put = (k, v) => { this.at['n-' + k].textContent = v; };
-      this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar e gerar relatório' : 'Ligar Auto-Play'; this.halt.hidden = !on || this.open; this.at.linhas.setAttribute('aria-pressed', String(this.data.lines));
+      this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar e gerar relatório' : 'Ligar Auto-Play';
+      this.mini.hidden = !on || this.open; this.speedBtn.textContent = this.speed + 'x'; this.place(this.mini, 'mini');
+      const ui = doc.getElementById('ui'); ui.classList.toggle('robo', on); ui.classList.toggle('correndo', !!g.inRun);
+      this.why.textContent = s.n ? (this.data.test ? 'Números do teste de comparação. ' : '') + 'A nota soma: ' + split(s.parts) + '.' : 'A nota vai de 0 a 100 e aparece depois da primeira partida inteira.'; this.at.linhas.setAttribute('aria-pressed', String(this.data.lines));
       for (const n of this.vel) n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed));
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
       for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
-      this.btn.classList.toggle('on', on); this.btn.firstChild.textContent = on && this.speed > 1 ? this.speed + 'x' : 'DEV';
+      this.btn.classList.toggle('on', on);
     }
 
     /* ================= desenho no cenário ================= */

@@ -75,7 +75,8 @@ e compare: a primeira corrida deve chegar ao espaço, e cada nível deve ir mais
 
 ## Modo DEV (Auto-Aprendiz)
 
-O botão `DEV` fica no canto de cima, no menu e na corrida.
+O botão `DEV` fica no canto de cima do menu. O painel se arrasta pelo título e lembra o lugar; com o Auto-Play ligado ele vira uma
+barrinha arrastável (parar, velocidade e abrir o painel).
 
 1. **Ligar Auto-Play**: o robô joga sozinho, uma partida atrás da outra, em 1x, 2x ou 4x. Não ganha estrelas nem muda recordes.
    **Parar e gerar relatório** fica sempre à vista, no painel ou embaixo da tela, e o relatório traz a maior distância e altitude.

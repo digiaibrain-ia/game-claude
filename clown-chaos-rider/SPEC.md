@@ -127,3 +127,15 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 - Os planetas continuam onde estavam, e toda corrida termina.
 
 **Fora:** mudar preços ou veículos que já existem.
+
+## Marco: DEV em janela flutuante (retorno do teste em celular)
+
+**Objetivo:** ver o jogo enquanto o robô joga.
+
+**Critérios de aceite**
+- O painel se arrasta pelo título para qualquer lugar da tela, não sai dela e lembra a posição.
+- Ao ligar o Auto-Play o painel se recolhe numa barra pequena e arrastável: mover, parar, velocidade e abrir o painel.
+- Com o robô ligado somem a pausa e o botão DEV; jogando à mão some o DEV. O botão de som continua em todas as telas.
+- O painel mostra de onde vem o Índice de Diversão e avisa quando os números são do teste de comparação.
+
+**Fora:** janela flutuante do próprio Android, por cima de outros aplicativos.

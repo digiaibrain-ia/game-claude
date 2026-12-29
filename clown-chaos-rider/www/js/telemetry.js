@@ -24,11 +24,14 @@
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
 
   /* Nota de 0 a 100 de uma corrida já medida. */
-  function fun(r) {
+  const PARTS = [['ritmo', 32], ['variedade', 20], ['distância', 16], ['altura', 14], ['coleta', 18]];
+  /* Quantos pontos cada parte somou, na ordem de PARTS. */
+  function parts(r) {
     const flow = 1 - r.dead, kinds = Math.min(1, r.kinds / 9), far = 1 - Math.exp(-r.d / 2500), high = 1 - Math.exp(-r.a / 1200);
     const pick = 1 - Math.min(1, Math.abs(r.pick - 0.65) / 0.65);          // pegar tudo é fácil demais; pegar nada frustra
-    return 100 * (0.32 * flow + 0.2 * kinds + 0.16 * far + 0.14 * high + 0.18 * pick);
+    return [flow, kinds, far, high, pick].map((v, i) => v * PARTS[i][1]);
   }
+  function fun(r) { return parts(r).reduce((a, b) => a + b, 0); }
 
   class Telemetry {
     constructor() { this.on = false; }
@@ -93,7 +96,8 @@
     const seen = {}, got = {}, off = {};
     for (const r of runs) { for (const k in r.seen) { seen[k] = (seen[k] || 0) + r.seen[k]; got[k] = (got[k] || 0) + (r.got[k] || 0); } for (const k in r.off) (off[k] = off[k] || []).push(r.off[k]); }
     const rate = {}, shift = {}; for (const k in seen) rate[k] = got[k] / seen[k]; for (const k in off) shift[k] = mean(off[k]);
-    return { n: runs.length, d: mean(runs.map(r => r.d)), a: mean(runs.map(r => r.a)), pick: mean(runs.map(r => r.pick)), fun: mean(runs.map(r => r.fun)), dead: mean(runs.map(r => r.dead)), t: mean(runs.map(r => r.t)), con: mean(runs.map(r => r.con)), sp: median(runs.map(r => r.sp).filter(v => v > 0)), rate, shift };
+    const split = runs.map(parts);
+    return { parts: PARTS.map((p, i) => mean(split.map(q => q[i]))), n: runs.length, d: mean(runs.map(r => r.d)), a: mean(runs.map(r => r.a)), pick: mean(runs.map(r => r.pick)), fun: mean(runs.map(r => r.fun)), dead: mean(runs.map(r => r.dead)), t: mean(runs.map(r => r.t)), con: mean(runs.map(r => r.con)), sp: median(runs.map(r => r.sp).filter(v => v > 0)), rate, shift };
   }
 
   /* Compara duas listas de corridas nas mesmas pistas: ganho médio, quanto dele pode ser
@@ -157,9 +161,10 @@
   function load() {
     let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; } raw = raw && typeof raw === 'object' ? raw : {};
     const m = raw.max || {}, top = v => (isFinite(v) && v > 0 ? Number(v) : 0);
-    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
+    const at = p => (p && isFinite(p.x) && isFinite(p.y) ? { x: Number(p.x), y: Number(p.y) } : null), q = raw.pos || {};
+    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, test: raw.test === true, pos: { win: at(q.win), mini: at(q.mini) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
   }
   function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
 
-  CCR.telemetry = { Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
+  CCR.telemetry = { PARTS, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

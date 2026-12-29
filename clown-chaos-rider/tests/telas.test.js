@@ -102,10 +102,10 @@ test('tela: girar o aparelho no meio da corrida redimensiona e continua', async 
 /* Painel DEV aberto: cabe na tela, botões com 44 px, textos dentro, e na corrida deixa o piloto à vista. */
 const devFits = async g => { await settle(g); return g.page.evaluate(() => {
   const out = [], p = document.getElementById('dev'), r = p.getBoundingClientRect(), G = __ccr, y = G.view.sy(G.run.body.y); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push('sai da tela'); const x = G.view.sx ? G.view.sx(G.run.body.x) : 0; if (G.inRun && y > r.top - 10 && x > r.left - 10) out.push(`cobre o piloto (${x | 0},${y | 0} x ${r.left | 0},${r.top | 0})`);
-  for (const b of [document.getElementById('b-dev'), ...p.querySelectorAll('button')]) { const q = b.getBoundingClientRect(); if (q.width < 43.5 || q.height < 43.5) out.push(`${b.textContent} pequeno ${q.width | 0}x${q.height | 0}`); if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} espremido`); }
+  for (const b of [document.getElementById('b-dev'), ...p.querySelectorAll('button')]) { if (!b.offsetParent) continue; const q = b.getBoundingClientRect(); if (q.width < 43.5 || q.height < 43.5) out.push(`${b.textContent} pequeno ${q.width | 0}x${q.height | 0}`); if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} espremido`); }
   for (const e of p.querySelectorAll('dt,dd,b,p')) { const q = e.getBoundingClientRect(); if (q.width && (q.right > r.right || q.left < r.left)) out.push('vaza: ' + e.textContent); if (parseFloat(getComputedStyle(e).fontSize) < 12) out.push('letra miúda'); } return out;
 }); };
-const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [568, 320], [667, 375], [844, 390], [932, 430], [1366, 768]];
+const SIZES = [[320, 568], [327, 633], [360, 640], [390, 844], [430, 932], [768, 1024], [568, 320], [667, 375], [844, 390], [932, 430], [1366, 768]];
 for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe, botões com 44 px`, async () => {
   const g = await open({ w, h, save: JSON.stringify({ stars: 123456, runs: 5, calls: 2, levels: { horns: 5 }, best: { distance: 12344, altitude: 5, combo: 1, stars: 5 } }) });
   const check = async name => { await settle(g); return g.page.evaluate(name => {

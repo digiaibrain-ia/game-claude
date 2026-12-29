@@ -212,17 +212,28 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
 #b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
 #b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
-#dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 40%; padding: 10px 12px 12px; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .74); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 6; pointer-events: auto; }
-#dev.no-menu { width: min(420px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(78%, 520px); }
+#dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 44%; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .78); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; z-index: 6; pointer-events: auto; }
+#dev.no-menu { width: min(400px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(72%, 520px); }
 #dev[hidden], #dev [hidden] { display: none; }
-#dev > * { flex: none; }
+#dev .d-corpo { flex: 1 1 auto; min-height: 0; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+#dev .d-corpo > * { flex: none; }
 #dev button { min-height: 44px; padding: 4px 10px; border: 2px solid rgba(255, 241, 208, .6); border-radius: 11px; background: rgba(255, 241, 208, .10); color: var(--cream); font: 800 14px/1.15 Grandstander, sans-serif; }
 #dev button[aria-pressed="true"] { background: #17c3b2; border-color: #17c3b2; color: var(--ink); }
 #dev button:disabled { opacity: .45; }
 #dev .d-ok { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
-.d-topo { position: sticky; top: -10px; z-index: 1; padding-top: 6px; background: rgb(30, 10, 44); }
-.d-topo, .d-linha { display: flex; align-items: center; gap: 8px; } .d-topo { justify-content: space-between; margin: -4px 0; } .d-topo b { font: 18px/1 var(--title); }
+.d-topo, .d-linha { display: flex; align-items: center; gap: 8px; }
+.d-topo { flex: none; padding: 4px 8px 2px 4px; background: rgba(255, 241, 208, .10); cursor: move; touch-action: none; -webkit-user-select: none; user-select: none; } .d-topo b { flex: 1; font: 18px/1 var(--title); }
+/* alça de arrastar: seis pontinhos */
+.d-pega { flex: none; width: 30px; height: 44px; background: radial-gradient(circle, var(--cream) 2.4px, transparent 3px) 0 0 / 9px 9px; background-clip: content-box; padding: 9px 6px; cursor: move; touch-action: none; }
 #dev .d-x { width: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .d-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.d-partes { margin: -4px 0 0; font-size: 12.5px; line-height: 1.3; opacity: .85; }
+/* barra do robô */
+#d-mini { position: absolute; left: 50%; bottom: calc(var(--pb) + 8px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 3px 6px 3px 2px; border-radius: 15px; background: rgba(30, 10, 44, .66); color: var(--cream); white-space: nowrap; z-index: 6; pointer-events: auto; }
+#d-mini[hidden] { display: none; }
+#d-mini button { min-width: 46px; min-height: 44px; padding: 0 10px; border: 2px solid rgba(255, 241, 208, .6); border-radius: 11px; background: none; color: var(--cream); font: 800 14px/1 Grandstander, sans-serif; }
+#d-mini #b-parar { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+/* na corrida, o mínimo de botões; o som fica sempre */
+#ui.correndo #b-dev, #ui.robo #b-dev, #ui.robo #b-pausa { display: none; }
 .d-linha > button { flex: 1; } .d-vel { display: flex; gap: 5px; } #dev .d-vel button { width: 44px; padding: 0; }
 .d-num { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 0; } .d-num div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; } .d-num dt { font-size: 13px; } .d-num dd { margin: 0; font: 15px/1.2 var(--title); white-space: nowrap; }
 .d-num div { grid-column: 1 / 3; } .d-fun { padding-top: 4px; border-top: 1.5px dashed rgba(255, 241, 208, .4); } .d-fun dd { color: var(--yellow); font-size: 20px; }
@@ -230,8 +241,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .d-diz { margin: 0; line-height: 1.3; } .d-diz:empty { display: none; }
 .d-texto { width: 100%; height: 120px; padding: 8px; border: 0; border-radius: 9px; background: rgba(255, 241, 208, .92); color: var(--ink); font: 13px/1.35 Grandstander, sans-serif; -webkit-user-select: text; user-select: text; }
 .dev-aberto #b-drone { display: none; }
-#b-parar { position: absolute; left: 50%; bottom: calc(var(--pb) + 10px); transform: translateX(-50%); min-height: 46px; padding: 6px 16px; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); color: var(--ink); font: 800 15px/1.1 Grandstander, sans-serif; white-space: nowrap; z-index: 6; pointer-events: auto; }
-#b-parar[hidden] { display: none; }
 @media (orientation: landscape) and (max-width: 600px) { #dev:not(.no-menu) { width: 266px; } }
 #loja:not([hidden]) ~ #b-dev { display: none; }
 /* Deitado: na corrida o painel vai para a direita, longe do piloto e abaixo da pausa. */
