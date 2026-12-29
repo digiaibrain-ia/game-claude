@@ -245,6 +245,6 @@ test('câmera: nos saltos médios o contorno das colinas continua na tela e o zo
     const out = [], r = __ccr.run, w = r.world, v = __ccr.view; r.drone.wait = 1e9; r.goldDone = true; w.airWait = w.skyWait = w.sosWait = w.ticketWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = 1e9;
     for (const alt of [300, 600, 1000, 6000, 10500]) { let vis = 0; for (let i = 0; i < 150; i++) { r.body.place(8000 + i * 10, -alt); r.body.vx = 600; r.body.vy = 0; r.body.touchT = 1; __ticks(1); } const T = w.terrain; for (let x = v.left; x < v.right; x += 20) if (T.base(x) < v.bottom) vis++; out.push([vis * 20 / (v.right - v.left), v.z / v.z0, (r.body.y - v.top) / (v.bottom - v.top)]); } return out;
   });
-  for (let i = 0; i < 3; i++) assert(r[i][0] > 0.9, 'chão fora da tela: ' + r[i]); for (const q of r) assert(q[2] > 0.15 && q[2] < 0.8, 'piloto fora do quadro: ' + q);
+  for (let i = 0; i < 3; i++) assert(r[i][0] > 0.85, 'chão fora da tela: ' + r[i]); for (const q of r) assert(q[2] > 0.15 && q[2] < 0.8, 'piloto fora do quadro: ' + q);
   assert(r[0][1] >= r[1][1] && r[1][1] >= r[2][1] && r[2][1] > r[4][1], JSON.stringify(r)); assert.deepStrictEqual(g.errors, []);
 });

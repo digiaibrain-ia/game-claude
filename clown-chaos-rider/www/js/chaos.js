@@ -6,17 +6,18 @@
 (function (root) {
   'use strict';
   const CCR = root.CCR;
-  const { clamp } = CCR.math;
+  const { clamp, lerp, damp, wrap, smooth } = CCR.math;
   const { FOOT } = CCR.physics;
   const K = CCR.CHAOS, C = CCR.CFG;
-  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1 };
+  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1, swirl: 1 };
 
   /* ---------- colocar no mundo ---------- */
   const add = {
     keg(w, x, y) { const it = w.add('keg', x, y); it.air = true; return it; },
     lona(w, x) { return w.onRoad('lona', x, K.lona.w, 40); },
     nails(w, x) { return w.onRoad('nails', x, K.nails.w, K.nails.h); },
-    trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); }
+    trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); },
+    swirl(w, x) { const it = w.onRoad('swirl', x, K.swirl.w, K.swirl.h); it.home0 = x; return it; }
   };
   /* Há espaço livre na pista em volta de x? */
   function clear(w, x, pad) {
@@ -38,6 +39,7 @@
       } else if (a > 0.15 && b <= a && T.baseSlope(x - STEP) < a) {      // o ponto mais inclinado da descida
         const at = r.chance(K.down) ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) add.lona(w, at);
       } else if (a > 0 && b <= 0) {                            // vale
+        if (x > 2600 && x - w.swirlAt > K.swirl.gap && r.chance(K.swirl.chance)) { const sx = spot(w, x, K.swirl.roam + 60); if (sx !== null) { w.swirlAt = x; add.swirl(w, sx); continue; } }
         const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); }
       }
     }
@@ -59,6 +61,24 @@
     w.add('ticket', x, y).air = true; return true;
   }
 
+  /* O redemoinho passeia de um lado para o outro pela pista. */
+  function update(w, it) {
+    it.x = it.home0 + Math.sin(it.t * K.swirl.speed + it.ph) * K.swirl.roam; it.y = w.terrain.base(it.x);
+  }
+  /* Preso no redemoinho: sobe girando em volta do funil, cada vez mais rápido, e é cuspido. */
+  function hold(run, h) {
+    const H = run.held, b = run.body, it = H.it, S = K.swirl; H.t += h;
+    const q = clamp(H.t / S.time, 0, 1), base = run.terrain.base(it.x), turn = q * q * S.turns * Math.PI * 2;
+    const up = lerp(30, S.h + 20, smooth(q)), rad = lerp(26, 62, q), in0 = smooth(Math.min(1, H.t / 0.12));
+    b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0;
+    b.x = lerp(H.x0, it.x + Math.sin(turn) * rad, in0); b.y = lerp(H.y0, base - up - FOOT, in0);
+    b.a = wrap(turn * 1.4);
+    if (H.t >= S.time) {
+      run.held = null; const k = 1 - 0.4 * run.wear;
+      fling(run, Math.max(S.min, H.vx + S.vx) * k, -S.up * k, -5); run.emit('swirl-out', b.x, b.y);
+    }
+  }
+
   /* ---------- contato ---------- */
   const spent = it => { it.on = false; it.free = false; it.life = 0; };
   function fling(run, vx, vy, spin) {
@@ -75,19 +95,26 @@
     switch (it.k) {
       case 'popcorn':
         if (Math.abs(dx) < it.w + 20 && feet > -it.h - 6) {
-          run.crash(it); spent(it);
+          run.crash(it); spent(it); if (run.wear > 0.9) break;          // rodinhas gastas: só estoura
           const up = K.pop.up * (1 - 0.6 * run.wear); fling(run, Math.max(b.vx + K.pop.vx, K.pop.min), Math.min(b.vy, 0) * 0.3 - up, -3);
         }
         break;
       case 'keg':
         if (Math.hypot(dx, it.y - b.y) < K.keg.r) {
-          spent(it); fling(run, Math.max(b.vx, 160) + K.keg.vx, Math.min(b.vy, 0) * 0.4 - K.keg.up * (1 - 0.5 * run.wear), -4); run.emit('keg', it.x, it.y);
+          spent(it); run.emit('keg', it.x, it.y); if (run.wear > 0.9) break;
+          fling(run, Math.max(b.vx, 160) + K.keg.vx, Math.min(b.vy, 0) * 0.4 - K.keg.up * (1 - 0.5 * run.wear), -4);
         }
         break;
       case 'lona':
         if (run.wear <= 0.9 && it.t > 0.25 && Math.abs(dx) < it.w && feet > -56 && b.vx > -40) {
           const v = clamp(b.speed * K.lona.keep + K.lona.push, K.lona.min, K.lona.top) * Math.sqrt(run.veh.tramp) * (1 - 0.35 * run.wear);
           fling(run, Math.cos(K.lona.angle) * v, -Math.sin(K.lona.angle) * v, -1.6); it.t = 0; it.va = 1; run.emit('lona', it.x, it.y, v);
+        }
+        break;
+      case 'swirl':
+        if (it.v && run.wear <= 0.9 && run.phase === 'FLYING' && Math.abs(dx) < it.w && feet > -it.h) {
+          it.v = 0; run.held = { k: 'swirl', it, t: 0, x0: b.x, y0: b.y, vx: b.vx, v: b.speed };
+          run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('swirl-in', it);
         }
         break;
       case 'nails': case 'trap': {
@@ -107,5 +134,5 @@
     }
   }
 
-  CCR.chaos = { KINDS, add, touch, extend, rescue, ticket };
+  CCR.chaos = { KINDS, add, touch, hold, update, extend, rescue, ticket };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

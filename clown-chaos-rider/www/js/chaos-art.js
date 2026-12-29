@@ -46,10 +46,38 @@
     bake('p-horn', 44, 34, c => { dot(c, 11, 17, 9.5, INK); dot(c, 11, 17, 6.6, RED); c.beginPath(); c.moveTo(19, 14); c.quadraticCurveTo(31, 13, 36, 4); c.lineTo(36, 30); c.quadraticCurveTo(31, 21, 19, 20); c.closePath(); c.fillStyle = YELLOW; c.fill(); outline(c, 3); });
   }
 
-  const MARGIN = { keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
-  function draw(c, it, t) {
+  /* Funil do redemoinho com o entulho girando. layer: null desenha tudo; 'back' só o que fica atrás
+     do piloto; 'front' só o que passa na frente. */
+  function swirl(c, it, t, layer) {
+    const H = it.h, spin = t * 7;
+    if (layer !== 'front') {
+      oval(c, 0, -3, 46 + Math.sin(t * 13) * 5, 9, 0, 'rgba(43,16,54,.25)');
+      for (let i = 0; i < 9; i++) {
+        const q = i / 8, w = 16 + q * 58, y = -8 - q * H, sway = Math.sin(t * 5 - q * 4) * 12 * q;
+        c.beginPath(); c.ellipse(sway, y, w, 9 + q * 8, 0, 0, TAU); c.fillStyle = i & 1 ? 'rgba(255,244,230,.82)' : 'rgba(122,61,240,.62)'; c.fill();
+        c.lineWidth = 3; c.strokeStyle = i & 1 ? 'rgba(255,79,154,.8)' : 'rgba(23,195,178,.8)'; c.setLineDash([22, 14]); c.lineDashOffset = -t * 90 - i * 9; c.stroke(); c.setLineDash([]);
+      }
+    }
+    for (let i = 0; i < 12; i++) {                     // entulho de circo: pinos, aros, bolas e porcas
+      const q = (i + 0.5) / 12, a = spin * (1.25 - q * 0.5) + i * 2.4, front = Math.sin(a) > 0;
+      if (layer && front !== (layer === 'front')) continue;
+      const x = Math.cos(a) * (26 + q * 58) + Math.sin(t * 5 - q * 4) * 12 * q, y = -14 - q * H + Math.sin(a) * (10 + q * 8);
+      c.save(); c.translate(x, y); c.rotate(a * 1.7);
+      switch (i % 4) {
+        case 0: oval(c, 0, 4, 7, 10, 0, INK); oval(c, 0, 4, 4.6, 7.6, 0, '#fff4e6'); line(c, 0, -3, 0, -13, 6.5, INK); line(c, 0, -3, 0, -12, 3, '#ff2338'); break;
+        case 1: c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = YELLOW; c.stroke(); break;
+        case 2: dot(c, 0, 0, 9, INK); dot(c, 0, 0, 6.4, i & 4 ? TEAL : PINK); dot(c, -2, -2, 2, '#fff'); break;
+        default: stamp(c, i & 4 ? 'p-nut' : 'p-spring', 0.5, 0.5, 0.8);
+      }
+      c.restore();
+    }
+  }
+
+  const MARGIN = { swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  function draw(c, it, t, layer) {
     c.save(); c.translate(it.x, it.y);
     switch (it.k) {
+      case 'swirl': if (it.on) swirl(c, it, t, layer); break;
       case 'keg': {
         const s = Math.sin(t * 1.9 + it.ph); c.translate(s * 5, Math.sin(t * 2.4 + it.ph) * 7); c.rotate(s * 0.05);
         for (const x of [-20, 0, 20]) line(c, x * 0.9, -34, x * 1.7, -84, 2.6, INK);

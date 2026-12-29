@@ -49,7 +49,7 @@
       if (x <= 0) return -C.RAMP_H * Math.pow((x - C.RAMP_X) / -C.RAMP_X, C.RAMP_POW);
       if (x < 420) return 0;
       // ondas largas: o comprimento passeia devagar (wander), então nenhuma colina é igual à anterior
-      const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(8000, 30000, x) * 0.3;
+      const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(W.from, W.to, x) * W.grow;
       return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2));
     }
 

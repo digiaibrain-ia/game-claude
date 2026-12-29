@@ -96,7 +96,7 @@
     }
   }
   function grab(run, it, h) {
-    run.held = Object.assign({ k: it.k, it, t: 0, v: run.body.speed }, h);
+    run.ballT = 0; run.held = Object.assign({ k: it.k, it, t: 0, v: run.body.speed }, h);
     it.v = 0; it.t = 0; run.stopT = 0; run.spun = 0; run.started = true; run.holdCancel();
     run.emit(it.k + '-in', it);
   }
@@ -153,6 +153,7 @@
       }
       return;
     }
+    if (H.k === 'swirl') return;
     if (H.k === 'cannon') {
       const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
       b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);

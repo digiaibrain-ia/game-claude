@@ -187,3 +187,18 @@ Um commit por módulo.
 7. Toda corrida continua terminando sozinha; controles, veículos, Oficina e painel DEV sem mudança.
 
 **Fora:** novos veículos, novas compras, mudança nos controles.
+
+## Marco: redemoinho, palhaço-bola e colinas maiores
+
+**Objetivo:** fechar as diferenças apontadas na comparação de mecânicas: caos que se move e queda mais cômica.
+
+**Critérios de aceite**
+1. **Redemoinho de circo:** funil de confete, pinos e aros que passeia pela pista. Encostou, o palhaço sobe girando
+   cerca de 1 s e é cuspido para a frente e para o alto. Um por vez, raro (perto de um por corrida).
+2. **Rolar como bola:** depois de uma pancada forte o palhaço vira uma bola por 0,9 s, rolando com pouco atrito;
+   riscar para usar a buzina desfaz a bola. Não vale para o Pula-Pula.
+3. **Colinas:** crescem aos poucos com a distância (até 75% maiores), iguais no começo.
+4. **Câmera deitada:** o chão aparece em mais saltos, sem o piloto sair do quadro.
+5. Toda corrida continua terminando sozinha.
+
+**Fora:** roleta no fim da corrida, novos controles.

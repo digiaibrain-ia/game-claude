@@ -64,7 +64,7 @@
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
+      this.mudT = 0; this.ballT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -165,7 +165,7 @@
       dx /= len; dy /= len;
       if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
-      this.boosts++;
+      this.boosts++; this.ballT = 0;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
       const kick = C.BOOST * this.veh.boost * k, dv = kick + (along < 0 ? -along * 0.8 : 0);
@@ -212,7 +212,7 @@
     step(dt) {
       if (!(dt > 0)) return;
       this.t += dt;
-      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt;
+      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
@@ -234,7 +234,7 @@
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { this.gf = gravityAt(-b.y); circus.hold(this, h); this.touchItems(h); return; }
+      if (this.held) { this.gf = gravityAt(-b.y); (this.held.k === 'swirl' ? CCR.chaos : circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -312,9 +312,9 @@
       } else {
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
-        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
-        if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += C.GAS * (1 - this.wear) * h;
+        if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * (1 - this.wear) * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
@@ -382,7 +382,7 @@
     fallApart(hit) {
       const b = this.body, H = CCR.CHAOS;
       if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0) return;
-      this.breakCd = 0.6;
+      this.breakCd = 0.6; this.ballT = this.wear < 0.9 ? H.ball.time : 0;
       const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
       this.emit('break', b.hitX, b.y + FOOT, hit);
     }

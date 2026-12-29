@@ -249,13 +249,17 @@
     near: 330, prize: 4,                                             // folga (px) que conta como salto por cima e o prêmio
     /* chance de cada peça por colina; `every`: segundos de voo entre impulsos de emergência */
     crest: { nails: 0.32, trap: 0.3 }, down: 0.8, valley: 0.5, sky: 0.55, every: [5, 8],
+    /* redemoinho: passeia `roam` px para cada lado, segura por `time` s girando até `h` px e cospe */
+    swirl: { w: 46, h: 210, roam: 170, speed: 0.9, time: 1.05, turns: 3, up: 900, vx: 380, min: 760, chance: 0.9, gap: 5000 },
+    /* depois da pancada: quanto tempo rola como bola (s) e quanto do atrito sobra */
+    ball: { time: 0.9, roll: 0.25 },
     /* pancada que desmonta o veículo e quanto dela vira quique */
     hard: 760, bounce: 0.46, rest: 0.5
   };
   /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
   CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
   /* Ondas da pista: altura, comprimento e o quanto a descida embala e o topo faz decolar. */
-  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430 };
+  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430, grow: 0.65, from: 3000, to: 22000 };
 
   /* ---------- posição dos brindes e brinquedos ----------
      freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =

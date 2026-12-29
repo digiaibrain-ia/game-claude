@@ -196,6 +196,9 @@
     ouch() { if (!this.ok('ouch', 0.2)) return; const t = this.now(); [0, 0.13, 0.26].forEach((k, i) => this.tone('sawtooth', 560 + i * 90, 900 + i * 120, t + k, 0.1, 0.17, { lp: 2400, vib: 24, depth: 50 })); }
     snap() { if (!this.ok('snap', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 4600, t, 0.05, 0.6, { a: 0.001 }); this.tone('square', 240, 80, t, 0.12, 0.26, { lp: 1800 }); this.spring(110, 260, t + 0.05, 0.4, 0.26, 26, 0); }
 
+    /* Redemoinho: vento que sobe em voltas. */
+    swirl() { if (!this.ok('swirl', 0.3)) return; const t = this.now(); this.puff('bandpass', 300, 2600, t, 1.05, 0.5, { q: 2.4, a: 0.1 }); this.tone('sine', 180, 900, t, 1.0, 0.16, { vib: 9, depth: 90 }); [0.2, 0.45, 0.66, 0.82].forEach(k => this.tone('triangle', 500 + k * 700, 900 + k * 800, t + k, 0.07, 0.12)); }
+
     /* Vaca: um "muuu" grave que abre e fecha a boca. */
     moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
 

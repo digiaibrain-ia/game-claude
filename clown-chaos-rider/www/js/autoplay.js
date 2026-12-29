@@ -12,7 +12,7 @@
   const C = CCR.CFG;
   /* Quanto vale alcançar cada coisa e a que distância conta como alcançada (px). */
   const WORTH = {
-    cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46], keg: [9, 74], popcorn: [8, 56], lona: [7, 56], ticket: [40, 84],
+    cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46], keg: [9, 74], popcorn: [8, 56], lona: [7, 56], swirl: [10, 46], ticket: [40, 84],
     gem: [8, 90], sat: [9, 80], junk: [4, 60], meteor: [3, 70],
     horn: [6, 66], spray: [10, 66], gift: [11, 80], star: [0.45, 100]
   };

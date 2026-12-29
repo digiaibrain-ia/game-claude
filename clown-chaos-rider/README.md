@@ -94,9 +94,11 @@ Depois da rampa inicial, a pista é uma sequência de colinas largas. A descida 
 | Carrinho de pipoca, barril no chão ou preso a balões | Explode ao encostar e joga para o alto. Um deles costuma aparecer perto de onde o palhaço vai cair |
 | Lona inclinada (nas descidas) | Catapulta para a frente, num arco baixo e rápido |
 | Cama de pregos, argola com armadilha (nos topos) | Freiam quem passa rolando. Saltar por cima vale estrelas e, se foi com a buzina, devolve a buzina. Passar por dentro da argola vale estrelas e uma buzina. Acelerando com o dedo no chão, dá para esmagar |
+| Redemoinho de circo | Passeia pela pista; o palhaço sobe girando no funil e é cuspido para a frente e para o alto |
 | Ingresso Dourado | Sorteado em 40% das corridas, um no máximo: dobra as estrelas já pegas e as próximas |
 
-Pancadas fortes desmontam o veículo (menos o Pula-Pula): as peças voam, o palhaço quica e tudo se remonta.
+Pancadas fortes desmontam o veículo (menos o Pula-Pula): as peças voam, o palhaço quica, vira uma bola que rola com pouco atrito (riscar desfaz) e tudo se remonta.
+As colinas crescem com a distância, até 65% maiores.
 Os números estão em `CHAOS`, `WAVES` e `TICKET`, no `config.js`; as regras, em `chaos.js`.
 
 ## Parque na pista

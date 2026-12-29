@@ -200,7 +200,7 @@
       const hot = Math.max(dive, this.inRun && !r.over ? clamp(r.fireT, 0, 1) * 0.85 : 0);      // mergulho na atmosfera ou aro de fogo
       this.hot = hot;
       this.rider.update(sim, {
-        vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
+        ball: r.ballT > 0 && !r.held && this.inRun, vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
         mode: lift || (r.held && r.held.k === 'trapeze') ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
       });
       if (sim > 0) this.juice.flow(sim, hot);
@@ -248,7 +248,7 @@
           default: {
             // salto médio: o zoom é o maior que ainda deixa o contorno das colinas embaixo; acima
             // disso para de afastar, e só volta a abrir, devagar, na subida para o espaço
-            const need = (v.tall ? 0.57 : 0.62) * v.h / (gap + 60) / z0, lo = v.tall ? 0.46 : 0.37;
+            const need = (v.tall ? 0.57 : 0.66) * v.h / (gap + 60) / z0, lo = v.tall ? 0.46 : 0.31;
             f = clamp(Math.min(1 - (v.tall ? 0.30 : 0.36) * ease(350, 1700, sp), need), lo, 1);
             f = lerp(f, Math.min(f, lo - (v.tall ? 0.05 : 0.02)), ease(2600, 9500, alt));
           }
@@ -257,7 +257,7 @@
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
-        if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.3) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
+        if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.32) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
         if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
         m.k = damp(m.k, 1, 6, dt);
       }
@@ -314,7 +314,7 @@
         const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
         if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
         const m = circusArt.MARGIN[it.k] || chaosArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
-        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t); else props.item(c, it, t);
+        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t, H && H.it === it ? 'back' : null); else props.item(c, it, t);
       }
       if (this.dev) this.dev.draw(c, v);
       this.shadow(c, T, b); this.ribbon(c);
@@ -324,6 +324,7 @@
       if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
       this.pilot(c, b, holding);
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
+      if (H && H.k === 'swirl') chaosArt.draw(c, H.it, t, 'front');
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);
@@ -335,7 +336,7 @@
       const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', tight = this.run.held && this.run.held.k === 'cannon', k = tight ? 0.86 : this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
       c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
       if (this.hot > 0.05) { const a = Math.atan2(b.vy, b.vx) - b.a, q = this.hot * (0.9 + 0.1 * Math.sin(this.t * 50)); c.save(); c.rotate(a); c.globalAlpha = 0.6 * q; c.fillStyle = '#ff7a1f'; c.beginPath(); c.moveTo(66, 0); c.bezierCurveTo(60, -62, -30, -66, -150 * q, 0); c.bezierCurveTo(-30, 66, 60, 62, 66, 0); c.fill(); c.globalAlpha = 0.65 * q; c.fillStyle = '#ffd94a'; c.beginPath(); c.moveTo(58, 0); c.bezierCurveTo(52, -48, -14, -50, -80 * q, 0); c.bezierCurveTo(-14, 50, 52, 48, 58, 0); c.fill(); c.restore(); }
-      this.rider.draw(c); c.restore();
+      this.rider.bodyA = b.a; this.rider.draw(c); c.restore();
     }
     shadow(c, T, b) {
       const g = T.height(b.x), up = g - b.y - 30; if (up > 620 || this.state === 'SPACE_PINBALL') return;

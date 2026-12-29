@@ -100,7 +100,7 @@
     reset() {
       this.t = Math.random() * 10; this.squat = 0; this.squatV = 0; this.hat = 0; this.hatV = 0;
       this.wheel = 0; this.crank = 0; this.kickT = 9; this.honkT = 9; this.hx = 1; this.hy = 0;
-      this.coil = 0; this.lost = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
+      this.coil = 0; this.ball = 0; this.roll = 0; this.lost = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
       this.fx = 0; this.fy = 1; this.pvx = 0; this.pvy = 0; this.flame = 0; this.tilt = 0; this.wx = 0; this.wy = 0; this.effort = 0;
       const R = RIG[this.veh];
       this.arms.forEach((j, i) => j.set(R.hands[i][0], R.hands[i][1]));
@@ -148,6 +148,8 @@
       this.oops = Math.max(0, this.oops - dt); this.dizzy = Math.max(0, this.dizzy - dt);
       if (s.mode === 'end' && !s.win) this.dizzy = Math.max(this.dizzy, 0.4);
       this.lost = Math.max(0, (air && s.mode === 'air' ? this.lost : Math.min(this.lost, 0.2)) - dt);
+      this.ball = s.ball ? 1 : 0;
+      if (this.ball) this.roll += clamp((s.vx || 0) / 26, -22, 22) * dt;
       this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
@@ -196,7 +198,20 @@
     hy0() { return -this.hx * Math.sin(this.a || 0) + this.hy * Math.cos(this.a || 0); }
 
     /* ---------- desenho ---------- */
+    /* Palhaço encolhido em bola, rolando: roupa, cabeça, sapatos e luvas em volta. */
+    curled(c) {
+      const L = LOOK[this.ch];
+      c.save(); c.translate(0, 4); c.rotate(this.roll - this.bodyA);
+      for (const s of [-1, 1]) { oval(c, s * 18, 15, 11, 7.5, s * 0.6, INK); oval(c, s * 18, 15, 8, 4.8, s * 0.6, L.shoe); }
+      dot(c, 0, 0, 25, INK); dot(c, 0, 0, 21.6, L.shirt); c.save(); c.beginPath(); c.arc(0, 0, 21.6, 0, TAU); c.clip(); c.fillStyle = L.pants; c.fillRect(-24, 2, 48, 24); c.restore();
+      for (const [x, y] of [[-10, 10], [8, 13], [13, 4]]) dot(c, x, y, 3, L.dots);
+      for (const s of [-1, 1]) { dot(c, s * 23, -3, 7.4, INK); dot(c, s * 23, -3, 4.8, '#fff'); }
+      c.save(); c.translate(3, -15); c.scale(0.82, 0.82); if (this.ch === 'palhaca') this.headGirl(c, L); else this.headBoy(c, L); c.restore();
+      c.restore();
+    }
+
     draw(c) {
+      if (this.ball) { this.curled(c); this.stars(c, 0, -34); return; }
       const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, pogo = this.veh === 'pogo', girl = this.ch === 'palhaca';
       const sq = this.squat, dk = this.deck, dkA = clamp(dk.x * 0.012, -0.25, 0.25);
       const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 7 : 0);
