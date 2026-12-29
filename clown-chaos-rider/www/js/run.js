@@ -42,6 +42,7 @@
       this.first = !!opts.first;
 
       this.world.reset(opts.seed >>> 0, this.first);
+      this.world.gifts = !!opts.gifts;
       this.terrain = this.world.terrain;
       const b = this.body;
       b.setVehicle(this.veh.id);
@@ -334,7 +335,7 @@
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -345,7 +346,7 @@
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : 74)) { it.on = false; it.life = 0; this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp') continue;
@@ -411,6 +412,16 @@
       this.charges += n;
       if (n) this.emit('refill', n, it.x, it.y, it.k);
       else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela
+    }
+
+    /* Balão-presente: buzinas (se couber), um chamado do drone (se couber) ou estrelas. */
+    openGift(it) {
+      const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
+      let kind = 'stars', n = G.stars;
+      if (roll < 0.45 && room > 0 && this.wear < 0.7) { kind = 'horns'; n = Math.min(room, G.horns); this.charges += n; }
+      else if (roll < 0.6 && this.calls < CCR.DRONE_CALL.max) { kind = 'call'; n = 1; this.calls++; }
+      else this.stars += n;
+      this.emit('gift', kind, n, it);
     }
 
     /* ---------- pinball espacial ---------- */

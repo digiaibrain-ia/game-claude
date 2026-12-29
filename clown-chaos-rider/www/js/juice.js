@@ -38,6 +38,15 @@
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
+      /* ---------- brindes ---------- */
+      gift(kind, n, it) {
+        const b = body(); sound.unlockRide(); g.buzz([15, 30, 25]); parts.confetti(it.x, it.y, 30, -PI / 2, PI, 620); parts.ring(it.x, it.y, 14, 150, 0.4, 16, PINK);
+        parts.shout(kind === 'horns' ? `PRESENTE: +${n} BUZINA${n > 1 ? 'S' : ''}!` : kind === 'call' ? 'PRESENTE: DRONE!' : `PRESENTE: +${n} ESTRELAS!`, 30, YELLOW, 1.4);
+        if (kind === 'horns') g.ui.nudge('horns');
+        if (kind === 'call') { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
+      },
+      mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
+
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
 
       /* ---------- estrelas ---------- */

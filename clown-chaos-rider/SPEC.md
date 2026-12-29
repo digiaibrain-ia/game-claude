@@ -72,3 +72,16 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 **Fora:** anúncios, assinaturas, build de iOS na nuvem, envio automático às lojas.
 
 **Dependências (pedidas neste marco):** Capacitor 8 e o plugin do RevenueCat. O jogo em si segue sem dependência.
+
+## Marco: quatro brindes
+
+**Objetivo:** dar motivos para voltar e jogar de novo, sem cobrar nada.
+
+**Critérios de aceite**
+- Baú diário: 20, 30, 40, 50, 70, 90 e 150 estrelas em dias seguidos; faltar um dia recomeça. Um por dia,
+  e voltar o relógio não repete o prêmio.
+- Balão-presente: aparece no voo (no máximo 4 por corrida) e dá estrelas, buzinas ou um chamado do drone.
+- Missões: três ao mesmo tempo (distância, combo e estrelas), pagas na hora; a próxima vale na corrida seguinte.
+- Presente de recorde: 60 estrelas quando a distância recorde é batida (não na primeira corrida).
+
+**Fora:** sorteio pago, notificações, ranking online.

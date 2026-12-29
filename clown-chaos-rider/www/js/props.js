@@ -131,6 +131,14 @@
       c.beginPath(); c.moveTo(-8, -4); c.lineTo(10, -5); c.quadraticCurveTo(19, -7, 23, -17); c.lineTo(23, 17); c.quadraticCurveTo(19, 7, 10, 5); c.lineTo(-8, 4); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
       line(c, -4, -1.6, 9, -2.2, 2, '#fff3b8'); oval(c, 23, 0, 6, 17, 0, INK); oval(c, 23, 0, 3.2, 13.4, 0, '#a86a00'); c.restore();
     });
+    bake('gift', 96, 120, c => {
+      glow(c, 48, 56, 48, 'rgba(255,198,41,.6)');
+      line(c, 48, 62, 48, 86, 2.6, INK);
+      oval(c, 48, 36, 30, 32, 0, INK); oval(c, 48, 36, 26.4, 28.4, 0, '#ff2f86'); oval(c, 38, 25, 6, 10, 0.6, 'rgba(255,255,255,.7)');
+      rrect(c, 31, 84, 34, 28, 5); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
+      c.fillStyle = '#17c3b2'; c.fillRect(44, 85.5, 8, 25); rrect(c, 28, 80, 40, 10, 3); c.fillStyle = '#ffd95e'; c.fill(); outline(c, 3);
+      for (const s of [-1, 1]) { oval(c, 48 + s * 8, 77, 8, 5, s * 0.5, INK); oval(c, 48 + s * 8, 77, 5, 2.6, s * 0.5, '#17c3b2'); }
+    });
     bake('spray', 84, 84, c => {
       glow(c, 42, 42, 41, 'rgba(31,196,224,.55)'); c.save(); c.translate(42, 44); c.rotate(0.22);
       rrect(c, -13, -14, 26, 40, 6); c.fillStyle = '#1fc4e0'; c.fill(); c.save(); c.clip(); c.fillStyle = '#1296b5'; c.fillRect(4, -20, 12, 50); c.fillStyle = '#fff4e6'; c.fillRect(-14, -2, 28, 15); c.restore(); rrect(c, -13, -14, 26, 40, 6); outline(c, 3.4);
@@ -160,6 +168,7 @@
         c.translate(0, bob); c.scale(0.25 + 0.75 * Math.abs(spin), 1); stamp(c, it.gold ? 'gold' : 'star', 0.5, 0.5);
         break;
       }
+      case 'gift': c.translate(Math.sin(t * 1.7 + it.ph) * 6, Math.sin(t * 2.3 + it.ph) * 8); c.rotate(Math.sin(t * 1.7 + it.ph) * 0.09); stamp(c, 'gift', 0.5, 0.5, 1.15); break;
       case 'horn': case 'spray': {
         const q = Math.sin(t * 3 + it.ph); c.translate(0, q * 7); c.rotate(q * 0.12); stamp(c, it.k, 0.5, 0.5, 1.12);
         c.globalAlpha = 0.75; c.lineWidth = 2.6; c.strokeStyle = it.k === 'horn' ? '#ff9ccb' : '#9cf0ff'; c.setLineDash([9, 9]); c.lineDashOffset = -t * 26; c.beginPath(); c.arc(0, 0, 45, 0, TAU); c.stroke();

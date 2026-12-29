@@ -23,10 +23,11 @@ async function open(opts) {
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(s => {
     window.__pauseLoop = !s.live; if (s.seed !== null) window.__seed = s.seed;
+    window.__noGifts = !s.gifts;      // brindes só nos testes deles: assim as contas de estrelas dos outros ficam exatas
     // robô simples para atravessar as fases dentro da página
     window.__until = (f, max) => { const g = window.__ccr, r = g.run; let n = 0; while (!f(g, r) && n++ < (max || 20000)) { if (r.phase === 'LAUNCH' && n % 9 === 0) r.tap(); g.tick(1 / 60); } return n < (max || 20000); };
     window.__ticks = (n, dt) => { for (let i = 0; i < n; i++) window.__ccr.tick(dt || 1 / 60); };
-  }, { live: !!o.live, seed: o.seed });
+  }, { live: !!o.live, seed: o.seed, gifts: !!o.gifts });
   await page.goto('file://' + path.join(ROOT, o.file));
   // o save inicial entra com a página já aberta: em file://, o Chromium às vezes perde ao recarregar o que foi gravado no instante da abertura
   if (o.save !== undefined) { await page.evaluate(s => localStorage.setItem('clown-chaos-rider:v1', s), o.save); await page.reload(); }

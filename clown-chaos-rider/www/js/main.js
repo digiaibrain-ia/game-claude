@@ -82,7 +82,7 @@
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -93,10 +93,10 @@
       const d = this.store.data, again = this.inRun || !!this.last;      // já houve corrida: o piloto está longe da largada
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
-      this.last = null; this.wins = null; this.banked = 0; this.counting = true;
+      this.last = null; this.wins = null; this.banked = 0; this.counting = true; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -109,12 +109,22 @@
       this.store.save();
     }
     finish() {
+      this.missions();
       const s = this.run.summary(); this.bank();
       const rec = this.wins || this.records(s); this.store.finishRun(s);
-      this.counting = false; this.last = { s, rec }; this.seed = this.newSeed();
+      // presente de recorde: só quando há uma marca anterior para bater
+      const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
+      if (gift) { this.store.earn(gift); this.store.save(); }
+      this.counting = false; this.last = { s, rec, gift }; this.seed = this.newSeed();
       this.go('SHOP');
+      if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
     records(s) { const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
+    /* Missões cumpridas pagam na hora, no meio do voo. */
+    missions() {
+      if (root.__noGifts || !this.counting) return;
+      for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
+    }
     quit() { this.bank(); this.counting = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
@@ -159,7 +169,7 @@
       const sim = dt * k, r = this.run, b = r.body;
       this.t += sim; this.stateT += dt; this.clock += dt;
       if (this.inRun && sim > 0) {
-        r.step(sim); this.trace();
+        r.step(sim); this.trace(); this.missions();
         if (r.over) { this.endT += sim; if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
@@ -271,7 +281,7 @@
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.free; if (floats !== (pass === 1)) continue;
         const m = it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110; if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         props.item(c, it, t);
       }

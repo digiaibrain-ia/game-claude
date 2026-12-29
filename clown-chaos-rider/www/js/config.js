@@ -169,6 +169,17 @@
   CCR.DRONE_CALL = { price: 100, max: 3 };
   /* Pacote Super Drone Turbo: fração do intervalo entre passagens e chamados grátis por corrida. */
   CCR.DRONE_PRO = { wait: 0.65, free: 1 };
+  /* Brindes: baú diário, balão-presente no voo e presente de recorde. */
+  CCR.GIFTS = {
+    daily: [20, 30, 40, 50, 70, 90, 150],                                  // dias seguidos
+    balloon: { first: [5, 9], every: [12, 20], max: 4, stars: 25, horns: 3 },  // segundos de voo
+    record: 60
+  };
+  CCR.MISSIONS = [
+    { id: 'dist', key: 'distance', text: 'Voe # m', goals: [500, 1000, 2000, 3500, 6000], rewards: [30, 50, 80, 120, 180] },
+    { id: 'combo', key: 'combo', text: 'Faça combo x#', goals: [5, 8, 12, 18, 25], rewards: [30, 50, 80, 120, 180] },
+    { id: 'star', key: 'stars', text: 'Pegue # estrelas numa corrida', goals: [40, 80, 150, 250, 400], rewards: [25, 45, 70, 110, 160] }
+  ];
 
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);

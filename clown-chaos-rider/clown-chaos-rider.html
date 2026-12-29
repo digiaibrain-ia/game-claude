@@ -328,12 +328,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
 .l-pe p { color: var(--cream); font-size: 14px; }
 .l-pe .bt { flex: none; white-space: nowrap; }
-#l-sim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2 { font-size: 22px; }
-#l-sim .bt { color: var(--ink); }
-#l-sim #b-pagar { background: var(--yellow); }
+#l-sim, #bau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt { color: var(--ink); }
+#l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
 @media (orientation: landscape) and (max-height: 480px) {
@@ -341,6 +341,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .l-pe { flex-direction: row; justify-content: center; gap: 12px; } .l-pe p { font-size: 13px; text-align: left; }
   #l-sim .balcao { padding: 18px 16px 12px; gap: 6px; } #l-sim h2 { font-size: 19px; }
 }
+
+/* ================= brindes ================= */
+#bau { pointer-events: auto; z-index: 5; color: var(--cream); }
+#bau .balcao { align-items: center; }
+#bau .bt { align-self: stretch; color: var(--ink); background: var(--yellow); }
+#bau p { font-size: 15px; }
+#bau #u-quanto { font: 26px/1.3 var(--title); }
+.missoes { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 7px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--cream); color: var(--ink); }
+.missoes > b { font: 15px/1.2 var(--title); }
+.missoes p { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+.missoes .premio { flex: none; display: flex; align-items: center; gap: 2px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
 </style>
@@ -490,6 +501,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       </div>
     </div>
   </section>
+
+  <!-- ================= baú diário ================= -->
+  <div id="bau" role="dialog" aria-modal="true" aria-labelledby="u-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="u-tit">Baú diário</h2>
+        <span data-ic="star" data-px="56"></span>
+        <p><b id="u-dia"></b><br><span id="u-quanto"></span></p>
+        <button class="bt" id="b-bau">Abrir o baú</button>
+        <p id="u-amanha"></p>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= pausa ================= -->
   <div id="pausa" role="dialog" aria-modal="true" aria-labelledby="p-tit" hidden>
@@ -687,6 +712,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.DRONE_CALL = { price: 100, max: 3 };
   /* Pacote Super Drone Turbo: fração do intervalo entre passagens e chamados grátis por corrida. */
   CCR.DRONE_PRO = { wait: 0.65, free: 1 };
+  /* Brindes: baú diário, balão-presente no voo e presente de recorde. */
+  CCR.GIFTS = {
+    daily: [20, 30, 40, 50, 70, 90, 150],                                  // dias seguidos
+    balloon: { first: [5, 9], every: [12, 20], max: 4, stars: 25, horns: 3 },  // segundos de voo
+    record: 60
+  };
+  CCR.MISSIONS = [
+    { id: 'dist', key: 'distance', text: 'Voe # m', goals: [500, 1000, 2000, 3500, 6000], rewards: [30, 50, 80, 120, 180] },
+    { id: 'combo', key: 'combo', text: 'Faça combo x#', goals: [5, 8, 12, 18, 25], rewards: [30, 50, 80, 120, 180] },
+    { id: 'star', key: 'stars', text: 'Pegue # estrelas numa corrida', goals: [40, 80, 150, 250, 400], rewards: [25, 45, 70, 110, 160] }
+  ];
 
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);
@@ -950,6 +986,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.clearField();                  // mesa de planetas desligada até chegar ao espaço
       this.cursor = 560;
       this.airWait = 0.9;
+      // balão-presente: sorteio à parte, para não mudar o resto do mundo
+      this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
+      this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
       this.last = '';
       this.buildHill();
       this.extendRoad(0);
@@ -1123,6 +1162,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return true;
     }
 
+    /* Balão-presente um pouco à frente do voo, meio fora da linha. */
+    giftPiece(run) {
+      const r = this.giftRnd, b = run.body, g = C.G * run.gf, t = r.range(1, 1.4);
+      const x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t + r.range(-150, 120);
+      if (y > this.terrain.base(x) - 330 || x < C.WALL_X + 200) return false;
+      this.add('gift', x, y).air = true; this.giftsMade++;
+      return true;
+    }
+
     /* Estrela no caminho do drone, em zigue-zague: arrastar o dedo ajuda a pegar. */
     liftStar(x, y, i) { this.star(x + Math.sin(i * 0.62) * 150, y, i % 4 === 3).air = true; }
 
@@ -1204,6 +1252,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
       }
+      const G = CCR.GIFTS.balloon;
+      if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {
+        this.giftWait -= dt;
+        if (this.giftWait <= 0) this.giftWait = this.giftPiece(run) ? this.giftRnd.range(G.every[0], G.every[1]) : 0.4;
+      }
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         it.t += dt; it.life -= dt;
@@ -1282,6 +1335,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.first = !!opts.first;
 
       this.world.reset(opts.seed >>> 0, this.first);
+      this.world.gifts = !!opts.gifts;
       this.terrain = this.world.terrain;
       const b = this.body;
       b.setVehicle(this.veh.id);
@@ -1574,7 +1628,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -1585,7 +1639,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : 74)) { it.on = false; it.life = 0; this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp') continue;
@@ -1651,6 +1705,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.charges += n;
       if (n) this.emit('refill', n, it.x, it.y, it.k);
       else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela
+    }
+
+    /* Balão-presente: buzinas (se couber), um chamado do drone (se couber) ou estrelas. */
+    openGift(it) {
+      const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
+      let kind = 'stars', n = G.stars;
+      if (roll < 0.45 && room > 0 && this.wear < 0.7) { kind = 'horns'; n = Math.min(room, G.horns); this.charges += n; }
+      else if (roll < 0.6 && this.calls < CCR.DRONE_CALL.max) { kind = 'call'; n = 1; this.calls++; }
+      else this.stars += n;
+      this.emit('gift', kind, n, it);
     }
 
     /* ---------- pinball espacial ---------- */
@@ -1854,6 +1918,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const txs = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length < 200).slice(-200) : []);
     d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
     d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
+    // brindes: último baú aberto e degrau de cada missão
+    const day = r.daily && typeof r.daily.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) ? r.daily.day : '';
+    d.daily = { day, streak: day ? int(r.daily.streak, CCR.GIFTS.daily.length) : 0 };
+    d.missions = {}; for (const m of CCR.MISSIONS) d.missions[m.id] = int(r.missions && r.missions[m.id], 999);
     for (const u of CCR.UPGRADES) d.levels[u.id] = int(levels[u.id], CCR.MAX_LEVEL);
     return d;
   }
@@ -2040,6 +2108,49 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
   IAP.PRODUCTS = PRODUCTS; IAP.SANDBOX_KEY = SANDBOX_KEY;
   CCR.IAP = IAP;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* gifts.js — os brindes: baú diário, missões e presente de recorde. Só regras, sem desenho.
+   (O balão-presente nasce em world.js e é pego em run.js.) Tudo de graça: não há sorteio pago. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, G = CCR.GIFTS;
+
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // data do aparelho
+  const num = day => { const p = day.split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5; };
+
+  /* O baú que está esperando hoje, ou null se já foi aberto (ou se o relógio voltou). */
+  function chest(data, today) {
+    const last = data.daily;
+    if (last.day && num(today) <= num(last.day)) return null;
+    const streak = last.day && num(today) - num(last.day) === 1 ? Math.min(last.streak + 1, G.daily.length) : 1;
+    return { day: today, streak, stars: G.daily[streak - 1] };
+  }
+  function openChest(store, today) {
+    const c = chest(store.data, today);
+    if (!c) return null;
+    store.data.daily = { day: c.day, streak: c.streak }; store.earn(c.stars); store.save();
+    return c;
+  }
+
+  /* As três missões no nível em que o jogador está. Depois do último degrau, ele se repete. */
+  function missions(data) {
+    return CCR.MISSIONS.map(m => {
+      const i = Math.min(data.missions[m.id], m.goals.length - 1);
+      return { id: m.id, key: m.key, goal: m.goals[i], reward: m.rewards[i], text: m.text.replace('#', m.goals[i].toLocaleString('pt-BR')) };
+    });
+  }
+  /* Paga as missões cumpridas. `done` guarda o que já saiu nesta corrida: a próxima só vale depois. */
+  function check(store, sum, done) {
+    const won = missions(store.data).filter(m => !done[m.id] && sum[m.key] >= m.goal);
+    for (const m of won) { done[m.id] = m; store.data.missions[m.id]++; store.earn(m.reward); }
+    if (won.length) store.save();
+    return won;
+  }
+
+  CCR.gifts = { dayOf, chest, openChest, missions, check };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -2944,6 +3055,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       c.beginPath(); c.moveTo(-8, -4); c.lineTo(10, -5); c.quadraticCurveTo(19, -7, 23, -17); c.lineTo(23, 17); c.quadraticCurveTo(19, 7, 10, 5); c.lineTo(-8, 4); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
       line(c, -4, -1.6, 9, -2.2, 2, '#fff3b8'); oval(c, 23, 0, 6, 17, 0, INK); oval(c, 23, 0, 3.2, 13.4, 0, '#a86a00'); c.restore();
     });
+    bake('gift', 96, 120, c => {
+      glow(c, 48, 56, 48, 'rgba(255,198,41,.6)');
+      line(c, 48, 62, 48, 86, 2.6, INK);
+      oval(c, 48, 36, 30, 32, 0, INK); oval(c, 48, 36, 26.4, 28.4, 0, '#ff2f86'); oval(c, 38, 25, 6, 10, 0.6, 'rgba(255,255,255,.7)');
+      rrect(c, 31, 84, 34, 28, 5); c.fillStyle = '#ffc629'; c.fill(); outline(c, 3.4);
+      c.fillStyle = '#17c3b2'; c.fillRect(44, 85.5, 8, 25); rrect(c, 28, 80, 40, 10, 3); c.fillStyle = '#ffd95e'; c.fill(); outline(c, 3);
+      for (const s of [-1, 1]) { oval(c, 48 + s * 8, 77, 8, 5, s * 0.5, INK); oval(c, 48 + s * 8, 77, 5, 2.6, s * 0.5, '#17c3b2'); }
+    });
     bake('spray', 84, 84, c => {
       glow(c, 42, 42, 41, 'rgba(31,196,224,.55)'); c.save(); c.translate(42, 44); c.rotate(0.22);
       rrect(c, -13, -14, 26, 40, 6); c.fillStyle = '#1fc4e0'; c.fill(); c.save(); c.clip(); c.fillStyle = '#1296b5'; c.fillRect(4, -20, 12, 50); c.fillStyle = '#fff4e6'; c.fillRect(-14, -2, 28, 15); c.restore(); rrect(c, -13, -14, 26, 40, 6); outline(c, 3.4);
@@ -2973,6 +3092,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         c.translate(0, bob); c.scale(0.25 + 0.75 * Math.abs(spin), 1); stamp(c, it.gold ? 'gold' : 'star', 0.5, 0.5);
         break;
       }
+      case 'gift': c.translate(Math.sin(t * 1.7 + it.ph) * 6, Math.sin(t * 2.3 + it.ph) * 8); c.rotate(Math.sin(t * 1.7 + it.ph) * 0.09); stamp(c, 'gift', 0.5, 0.5, 1.15); break;
       case 'horn': case 'spray': {
         const q = Math.sin(t * 3 + it.ph); c.translate(0, q * 7); c.rotate(q * 0.12); stamp(c, it.k, 0.5, 0.5, 1.12);
         c.globalAlpha = 0.75; c.lineWidth = 2.6; c.strokeStyle = it.k === 'horn' ? '#ff9ccb' : '#9cf0ff'; c.setLineDash([9, 9]); c.lineDashOffset = -t * 26; c.beginPath(); c.arc(0, 0, 45, 0, TAU); c.stroke();
@@ -3658,6 +3778,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
+      /* ---------- brindes ---------- */
+      gift(kind, n, it) {
+        const b = body(); sound.unlockRide(); g.buzz([15, 30, 25]); parts.confetti(it.x, it.y, 30, -PI / 2, PI, 620); parts.ring(it.x, it.y, 14, 150, 0.4, 16, PINK);
+        parts.shout(kind === 'horns' ? `PRESENTE: +${n} BUZINA${n > 1 ? 'S' : ''}!` : kind === 'call' ? 'PRESENTE: DRONE!' : `PRESENTE: +${n} ESTRELAS!`, 30, YELLOW, 1.4);
+        if (kind === 'horns') g.ui.nudge('horns');
+        if (kind === 'call') { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
+      },
+      mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
+
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
 
       /* ---------- estrelas ---------- */
@@ -4060,6 +4189,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.tickets = CCR.UPGRADES.map(u => this.ticket(u.id, u.id, u.name, () => this.buy(u.id)));
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
+      this.buildGifts();
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
@@ -4092,6 +4222,28 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       e['b-drone'].addEventListener('touchstart', call, { passive: false }); e['b-drone'].addEventListener('mousedown', call); e['b-drone'].addEventListener('keydown', ev => { if (ev.key === 'Enter') call(ev); });
     }
     back() { const g = this.g; g.sound.back(); if (g.go('MENU')) g.idle(); }
+
+    /* ================= brindes ================= */
+    buildGifts() {
+      const e = this.el, box = make('div', 'missoes', '<b>Missões</b>'); box.id = 'o-missoes';
+      this.quests = CCR.MISSIONS.map(() => { const row = make('p'), t = make('span'), r = make('span', 'premio'); row.appendChild(t); row.appendChild(r); box.appendChild(row); return { t, r }; });
+      e['o-lista'].insertBefore(box, e['o-lista'].children[1]);
+      e['b-bau'].onclick = () => this.openChest();
+    }
+    fillQuests(d) { CCR.gifts.missions(d).forEach((m, i) => { const q = this.quests[i]; q.t.textContent = m.text; q.r.textContent = ''; q.r.appendChild(icon('star', 18)); q.r.appendChild(make('span', '', '+' + m.reward)); }); }
+    /* Baú diário: aparece no menu de quem já jogou, uma vez por dia. */
+    offerChest() {
+      const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
+      e.bau.hidden = !c; if (!c) return;
+      e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
+      e['u-quanto'].textContent = `${c.stars} estrelas`;
+      e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
+      if (this.keys) e['b-bau'].focus({ preventScroll: true });
+    }
+    openChest() {
+      const g = this.g, c = CCR.gifts.openChest(g.store, CCR.gifts.dayOf(new Date())); this.el.bau.hidden = true; if (!c) return;
+      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`);
+    }
 
     /* ================= Loja VIP ================= */
     buildStore() {
@@ -4145,6 +4297,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
+      if (state === 'MENU') this.offerChest(); else e.bau.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
       if (state === 'SHOP') this.openShop(); else this.count = null;
@@ -4186,6 +4339,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
+      this.fillQuests(d);
       for (const t of this.tickets) {
         let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }
@@ -4352,7 +4506,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -4363,10 +4517,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const d = this.store.data, again = this.inRun || !!this.last;      // já houve corrida: o piloto está longe da largada
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
-      this.last = null; this.wins = null; this.banked = 0; this.counting = true;
+      this.last = null; this.wins = null; this.banked = 0; this.counting = true; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -4379,12 +4533,22 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.store.save();
     }
     finish() {
+      this.missions();
       const s = this.run.summary(); this.bank();
       const rec = this.wins || this.records(s); this.store.finishRun(s);
-      this.counting = false; this.last = { s, rec }; this.seed = this.newSeed();
+      // presente de recorde: só quando há uma marca anterior para bater
+      const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
+      if (gift) { this.store.earn(gift); this.store.save(); }
+      this.counting = false; this.last = { s, rec, gift }; this.seed = this.newSeed();
       this.go('SHOP');
+      if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
     records(s) { const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
+    /* Missões cumpridas pagam na hora, no meio do voo. */
+    missions() {
+      if (root.__noGifts || !this.counting) return;
+      for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
+    }
     quit() { this.bank(); this.counting = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
@@ -4429,7 +4593,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const sim = dt * k, r = this.run, b = r.body;
       this.t += sim; this.stateT += dt; this.clock += dt;
       if (this.inRun && sim > 0) {
-        r.step(sim); this.trace();
+        r.step(sim); this.trace(); this.missions();
         if (r.over) { this.endT += sim; if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
@@ -4541,7 +4705,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.free; if (floats !== (pass === 1)) continue;
         const m = it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110; if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
         props.item(c, it, t);
       }

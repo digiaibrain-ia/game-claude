@@ -32,6 +32,9 @@
       this.clearField();                  // mesa de planetas desligada até chegar ao espaço
       this.cursor = 560;
       this.airWait = 0.9;
+      // balão-presente: sorteio à parte, para não mudar o resto do mundo
+      this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
+      this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
       this.last = '';
       this.buildHill();
       this.extendRoad(0);
@@ -205,6 +208,15 @@
       return true;
     }
 
+    /* Balão-presente um pouco à frente do voo, meio fora da linha. */
+    giftPiece(run) {
+      const r = this.giftRnd, b = run.body, g = C.G * run.gf, t = r.range(1, 1.4);
+      const x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t + r.range(-150, 120);
+      if (y > this.terrain.base(x) - 330 || x < C.WALL_X + 200) return false;
+      this.add('gift', x, y).air = true; this.giftsMade++;
+      return true;
+    }
+
     /* Estrela no caminho do drone, em zigue-zague: arrastar o dedo ajuda a pegar. */
     liftStar(x, y, i) { this.star(x + Math.sin(i * 0.62) * 150, y, i % 4 === 3).air = true; }
 
@@ -285,6 +297,11 @@
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
+      }
+      const G = CCR.GIFTS.balloon;
+      if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {
+        this.giftWait -= dt;
+        if (this.giftWait <= 0) this.giftWait = this.giftPiece(run) ? this.giftRnd.range(G.every[0], G.every[1]) : 0.4;
       }
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];

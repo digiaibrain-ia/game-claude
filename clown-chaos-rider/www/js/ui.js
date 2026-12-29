@@ -83,6 +83,7 @@
       this.tickets = CCR.UPGRADES.map(u => this.ticket(u.id, u.id, u.name, () => this.buy(u.id)));
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
+      this.buildGifts();
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
@@ -115,6 +116,28 @@
       e['b-drone'].addEventListener('touchstart', call, { passive: false }); e['b-drone'].addEventListener('mousedown', call); e['b-drone'].addEventListener('keydown', ev => { if (ev.key === 'Enter') call(ev); });
     }
     back() { const g = this.g; g.sound.back(); if (g.go('MENU')) g.idle(); }
+
+    /* ================= brindes ================= */
+    buildGifts() {
+      const e = this.el, box = make('div', 'missoes', '<b>Missões</b>'); box.id = 'o-missoes';
+      this.quests = CCR.MISSIONS.map(() => { const row = make('p'), t = make('span'), r = make('span', 'premio'); row.appendChild(t); row.appendChild(r); box.appendChild(row); return { t, r }; });
+      e['o-lista'].insertBefore(box, e['o-lista'].children[1]);
+      e['b-bau'].onclick = () => this.openChest();
+    }
+    fillQuests(d) { CCR.gifts.missions(d).forEach((m, i) => { const q = this.quests[i]; q.t.textContent = m.text; q.r.textContent = ''; q.r.appendChild(icon('star', 18)); q.r.appendChild(make('span', '', '+' + m.reward)); }); }
+    /* Baú diário: aparece no menu de quem já jogou, uma vez por dia. */
+    offerChest() {
+      const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
+      e.bau.hidden = !c; if (!c) return;
+      e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
+      e['u-quanto'].textContent = `${c.stars} estrelas`;
+      e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
+      if (this.keys) e['b-bau'].focus({ preventScroll: true });
+    }
+    openChest() {
+      const g = this.g, c = CCR.gifts.openChest(g.store, CCR.gifts.dayOf(new Date())); this.el.bau.hidden = true; if (!c) return;
+      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`);
+    }
 
     /* ================= Loja VIP ================= */
     buildStore() {
@@ -168,6 +191,7 @@
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
+      if (state === 'MENU') this.offerChest(); else e.bau.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
       if (state === 'SHOP') this.openShop(); else this.count = null;
@@ -209,6 +233,7 @@
     }
     price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
+      this.fillQuests(d);
       for (const t of this.tickets) {
         let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }

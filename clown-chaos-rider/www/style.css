@@ -314,12 +314,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
 .l-pe p { color: var(--cream); font-size: 14px; }
 .l-pe .bt { flex: none; white-space: nowrap; }
-#l-sim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2 { font-size: 22px; }
-#l-sim .bt { color: var(--ink); }
-#l-sim #b-pagar { background: var(--yellow); }
+#l-sim, #bau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt { color: var(--ink); }
+#l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
 @media (orientation: landscape) and (max-height: 480px) {
@@ -327,5 +327,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .l-pe { flex-direction: row; justify-content: center; gap: 12px; } .l-pe p { font-size: 13px; text-align: left; }
   #l-sim .balcao { padding: 18px 16px 12px; gap: 6px; } #l-sim h2 { font-size: 19px; }
 }
+
+/* ================= brindes ================= */
+#bau { pointer-events: auto; z-index: 5; color: var(--cream); }
+#bau .balcao { align-items: center; }
+#bau .bt { align-self: stretch; color: var(--ink); background: var(--yellow); }
+#bau p { font-size: 15px; }
+#bau #u-quanto { font: 26px/1.3 var(--title); }
+.missoes { flex: none; display: flex; flex-direction: column; gap: 3px; padding: 7px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--cream); color: var(--ink); }
+.missoes > b { font: 15px/1.2 var(--title); }
+.missoes p { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+.missoes .premio { flex: none; display: flex; align-items: center; gap: 2px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
