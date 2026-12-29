@@ -23,6 +23,8 @@
     if (d.owned.indexOf(r.vehicle) >= 0) d.vehicle = r.vehicle;
     // compras: itens permanentes, transações já entregues e a compra que ficou no meio do caminho
     const txs = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length < 200).slice(-200) : []);
+    // nome ou apelido de quem testa o jogo (vai nos logs) e se a pergunta já foi feita
+    d.tester = typeof r.tester === 'string' ? r.tester.replace(/\s+/g, ' ').trim().slice(0, 24) : ''; d.asked = r.asked === true;
     d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
     d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
     // brindes: último baú aberto e degrau de cada missão

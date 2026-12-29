@@ -13,7 +13,7 @@ test('DEV: o robô joga várias partidas sozinho e não mexe no progresso de que
   await g.page.evaluate(() => { __ccr.play(); __until((x, q) => q.over || q.stars > 5); __ccr.quit(); }); assert(await g.page.evaluate(() => __ccr.store.data.stars) > 77, 'depois do robô, a pessoa voltou a ganhar estrelas'); assert.deepStrictEqual(g.errors, []);
 });
 test('DEV: 1x, 2x e 4x aceleram a simulação no laço de verdade', async () => {
-  const t = {}; for (const v of [1, 4]) { const g = await open({ save: SAVE, live: true }); await click(g, '#b-dev'); await click(g, `[data-v="${v}"]`); await click(g, '[data-d=auto]'); await g.page.waitForTimeout(300); const a = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); await g.page.waitForTimeout(900); const z = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); t[v] = (z[0] - a[0]) / (z[1] - a[1]) * 1000; assert.deepStrictEqual(g.errors, []); await g.ctx.close(); }
+  const t = {}; for (const v of [1, 4]) { const g = await open({ save: SAVE, live: true }); await click(g, '#b-dev'); await click(g, '[data-d=auto]'); for (let i = 1; i < v; i *= 2) await click(g, '#d-mini [data-m=vel]'); await g.page.waitForTimeout(300); const a = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); await g.page.waitForTimeout(900); const z = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); t[v] = (z[0] - a[0]) / (z[1] - a[1]) * 1000; assert.deepStrictEqual(g.errors, []); await g.ctx.close(); }
   assert(t[4] > t[1] * 2.5, JSON.stringify(t));
 }, { solo: true });
 test('DEV: trajetórias guardadas entre visitas e desenhadas no cenário', async () => {
@@ -58,4 +58,28 @@ test('DEV: a janela e a barrinha se arrastam, não saem da tela e lembram o luga
   await drag('#dev .d-pega', 2000, -500); const c = await box('#dev'), v = p.viewportSize(); assert(c.x >= 0 && c.y >= 0 && c.x + c.width <= v.width + 1, 'saiu da tela ' + JSON.stringify(c));
   await click(g, '[data-d=auto]'); const m = await box('#d-mini'); await drag('#d-mini .d-pega', 20, 200); const n = await box('#d-mini'); assert(n.y < m.y - 100, 'barrinha não moveu'); assert.strictEqual(await p.evaluate(() => __ccr.robot), true, 'arrastar não pode parar o robô');
   await p.reload(); await p.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); await click(g, '#b-dev'); const d = await box('#dev'); assert(Math.abs(d.y - c.y) < 40, `esqueceu o lugar: ${c.y} -> ${d.y}`); assert.deepStrictEqual(g.errors, []);
+});
+
+test('testador: pergunta o nome na primeira visita, guarda e assina os logs', async () => {
+  const g = await open({ ask: true }); await g.page.locator('#testador').waitFor({ state: 'visible' });
+  await g.page.locator('#t-nome').click(); await g.page.keyboard.type('  Bia  M '); await click(g, '#b-t-salvar');
+  assert.strictEqual(await g.page.evaluate(() => [__ccr.store.data.tester, __ccr.store.data.mute].join()), 'Bia M,false', 'a tecla m não pode tirar o som');
+  await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); assert(await g.page.locator('#testador').isHidden());
+  await click(g, '#b-testador'); assert.strictEqual(await g.page.locator('#t-nome').inputValue(), 'Bia M'); await click(g, '#b-t-pular');
+  await click(g, '#b-dev'); await click(g, '[data-d=zap]'); const text = await g.page.locator('#dev textarea').inputValue();
+  for (const s of ['Testador: Bia M', 'Veículo:', 'Partidas:', 'Distância máx:', 'Altitude máx:']) assert(text.includes(s), s + ' | ' + text);
+  const href = await g.page.locator('#dev .d-zap').getAttribute('href'); assert(href.startsWith('https://wa.me/?text=') && decodeURIComponent(href).includes('Bia M'));
+  await click(g, '[data-d=log]'); assert((await g.page.locator('#dev textarea').inputValue()).includes('Testador: Bia M')); assert.deepStrictEqual(g.errors, []);
+});
+test('DEV: sem o robô a velocidade fica presa em 1x; gravando, o selo REC pisca', async () => {
+  const g = await open({ save: SAVE }); await click(g, '#b-dev');
+  assert.deepStrictEqual(await g.page.$$eval('#dev [data-v]', l => l.map(b => b.disabled)), [true, true, true]); assert(await g.page.locator('#rec').isHidden());
+  await click(g, '[data-d=auto]'); await click(g, '#d-mini [data-m=vel]'); await click(g, '#b-parar'); assert.strictEqual(await g.page.evaluate(() => __ccr.dev.speed), 1);
+  await click(g, '[data-d=grava]'); assert(await g.page.locator('#rec').isVisible()); assert.notStrictEqual(await g.page.$eval('#rec', e => getComputedStyle(e).animationName), 'none');
+  await click(g, '[data-d=fecha]'); await g.page.evaluate(() => __ccr.play()); assert(await g.page.locator('#rec').isVisible(), 'some na corrida'); assert.deepStrictEqual(g.errors, []);
+});
+test('log do WhatsApp: veículos, buzinas e zonas de queda das partidas gravadas', () => {
+  const { CCR } = require('./robo'); const p = new CCR.PlayLog(); p.runs = [{ veiculo: 'bmx', d: 320, a: 40, c: { riscos: 3 } }, { veiculo: 'pogo', d: 900, a: 12, c: { riscos: 1, 'riscos sem buzina': 2 } }];
+  const t = p.zap({ tester: 'Rui', vehicle: 'pogo', runs: 9, best: { distance: 700, altitude: 90 } });
+  for (const s of ['Testador: Rui', 'Pula-Pula de Mola', 'Partidas: 9 no total, 2 gravadas', 'Distância máx: 900 m', 'Altitude máx: 90 m', 'Uso de buzinas: 4 (média 2,0', '0-500 m: 1, 500-1000 m: 1']) assert(t.includes(s), s + ' | ' + t);
 });

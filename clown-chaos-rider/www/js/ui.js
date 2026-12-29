@@ -109,6 +109,9 @@
       on('b-fecha-loja', () => { s.back(); this.closeStore(); }); on('b-restaurar', () => this.restore()); on('b-pagar', () => this.reply(true)); on('b-desistir', () => { s.back(); this.reply(false); });
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
       on('b-veiculo', () => this.ride());
+      if (CCR.DEV) { e['b-testador'].hidden = false; e['b-testador'].parentNode.classList.add('tres'); }
+      on('b-testador', () => { s.tap(); this.askTester(); }); on('b-t-salvar', () => { s.tap(); this.saveTester(e['t-nome'].value); }); on('b-t-pular', () => { s.back(); this.saveTester(null); });
+      e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.saveTester(e['t-nome'].value); });
       for (const b of doc.querySelectorAll('.mudo')) b.onclick = () => g.toggleMute();
       for (const b of doc.querySelectorAll('.voltar')) b.onclick = () => this.back();
       // no meio da corrida, o drone responde ao encostar o dedo, sem esperar soltar
@@ -130,7 +133,7 @@
     /* Baú diário: aparece no menu de quem já jogou, uma vez por dia. */
     offerChest() {
       const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
-      e.bau.hidden = !c; if (!c) return;
+      e.bau.hidden = !c; if (!c) { this.offerTester(); return; }
       e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
       e['u-quanto'].textContent = `${c.stars} estrelas`;
       e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
@@ -138,7 +141,15 @@
     }
     openChest() {
       const g = this.g, c = CCR.gifts.openChest(g.store, CCR.gifts.dayOf(new Date())); this.el.bau.hidden = true; if (!c) return;
-      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`);
+      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`); this.offerTester();
+    }
+
+    /* ---------- nome do testador (só com o modo DEV) ---------- */
+    offerTester() { const d = this.g.store.data; if (CCR.DEV && !root.__noAsk && !d.asked && !d.tester) this.askTester(); }
+    askTester() { const e = this.el; e['t-nome'].value = this.g.store.data.tester; e.testador.hidden = false; }
+    saveTester(name) {
+      const g = this.g, d = g.store.data; if (name !== null) d.tester = String(name).replace(/\s+/g, ' ').trim().slice(0, 24);
+      d.asked = true; g.store.save(); this.el['t-nome'].blur(); this.el.testador.hidden = true; this.refresh();
     }
 
     /* ================= Loja VIP ================= */
@@ -193,7 +204,7 @@
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
-      if (state === 'MENU') this.offerChest(); else e.bau.hidden = true;
+      if (state === 'MENU') this.offerChest(); else e.bau.hidden = e.testador.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
       if (state === 'SHOP') this.openShop(); else this.count = null;

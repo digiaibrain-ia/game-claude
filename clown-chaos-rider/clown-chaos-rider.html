@@ -382,11 +382,23 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
 .l-pe p { color: var(--cream); font-size: 14px; }
 .l-pe .bt { flex: none; white-space: nowrap; }
-#l-sim, #bau { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa, #bau .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao, #bau .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2, #bau h2 { font-size: 22px; }
-#l-sim .bt, #bau .bt { color: var(--ink); }
+#testador input { font: 800 20px var(--texto, Grandstander, sans-serif); text-align: center; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
+#testador p { font-size: 14px; }
+.par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: none; font: 800 14px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; animation: pisca 1s steps(2, start) infinite; }
+#rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+#rec[hidden] { display: none; }
+@keyframes pisca { to { opacity: .2; } }
+#dev [data-v]:disabled { opacity: .4; }
+#dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
+#dev .d-zap[hidden] { display: none; }
+#l-sim[hidden], #bau[hidden], #testador[hidden] { display: none; }
+#l-sim, #bau, #testador { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa, #testador .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao, #testador .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2, #testador h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt, #testador .bt { color: var(--ink); }
 #l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
@@ -475,6 +487,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       <div class="par">
         <button class="bt" id="b-garagem">Garagem</button>
         <button class="bt" id="b-oficina">Oficina</button>
+        <button class="bt" id="b-testador" hidden>Testador</button>
       </div>
       <p class="recorde" id="m-rec"></p>
     </div>
@@ -582,6 +595,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         <button class="tk grande" id="b-continuar"><span class="tk-a"><b>Continuar</b></span><span class="tk-b"><svg><use href="#i-play"/></svg></span></button>
         <button class="bt" id="b-recomecar">Recomeçar</button>
         <button class="bt" id="b-sair">Sair para o menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="testador" role="dialog" aria-modal="true" aria-labelledby="t-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="t-tit">Quem está testando?</h2>
+        <p>Seu nome ou apelido entra nos logs do jogo. Fica só neste aparelho até você copiar ou enviar.</p>
+        <input id="t-nome" type="text" maxlength="24" autocomplete="off" autocapitalize="words" aria-label="Nome ou apelido" placeholder="Nome ou apelido">
+        <button class="bt" id="b-t-salvar">Salvar</button>
+        <button class="bt" id="b-t-pular">Agora não</button>
       </div>
     </div>
   </div>
@@ -2925,6 +2951,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (d.owned.indexOf(r.vehicle) >= 0) d.vehicle = r.vehicle;
     // compras: itens permanentes, transações já entregues e a compra que ficou no meio do caminho
     const txs = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length < 200).slice(-200) : []);
+    // nome ou apelido de quem testa o jogo (vai nos logs) e se a pergunta já foi feita
+    d.tester = typeof r.tester === 'string' ? r.tester.replace(/\s+/g, ' ').trim().slice(0, 24) : ''; d.asked = r.asked === true;
     d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
     d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
     // brindes: último baú aberto e degrau de cada missão
@@ -5501,6 +5529,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ---------- teclado ---------- */
     key(e, down, t) {
+      if (e.target && e.target.tagName === 'INPUT') return;              // digitando o nome
       const g = this.g, k = e.key, typing = e.target && e.target.closest && e.target.closest('button');
       const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
       if (down && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -5640,6 +5669,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       on('b-fecha-loja', () => { s.back(); this.closeStore(); }); on('b-restaurar', () => this.restore()); on('b-pagar', () => this.reply(true)); on('b-desistir', () => { s.back(); this.reply(false); });
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
       on('b-veiculo', () => this.ride());
+      if (CCR.DEV) { e['b-testador'].hidden = false; e['b-testador'].parentNode.classList.add('tres'); }
+      on('b-testador', () => { s.tap(); this.askTester(); }); on('b-t-salvar', () => { s.tap(); this.saveTester(e['t-nome'].value); }); on('b-t-pular', () => { s.back(); this.saveTester(null); });
+      e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.saveTester(e['t-nome'].value); });
       for (const b of doc.querySelectorAll('.mudo')) b.onclick = () => g.toggleMute();
       for (const b of doc.querySelectorAll('.voltar')) b.onclick = () => this.back();
       // no meio da corrida, o drone responde ao encostar o dedo, sem esperar soltar
@@ -5661,7 +5693,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Baú diário: aparece no menu de quem já jogou, uma vez por dia. */
     offerChest() {
       const e = this.el, d = this.g.store.data, c = !root.__noGifts && d.runs > 0 ? CCR.gifts.chest(d, CCR.gifts.dayOf(new Date())) : null;
-      e.bau.hidden = !c; if (!c) return;
+      e.bau.hidden = !c; if (!c) { this.offerTester(); return; }
       e['u-dia'].textContent = c.streak > 1 ? `Dia ${c.streak} seguido` : 'Dia 1';
       e['u-quanto'].textContent = `${c.stars} estrelas`;
       e['u-amanha'].textContent = c.streak < CCR.GIFTS.daily.length ? `Volte amanhã e ganhe ${CCR.GIFTS.daily[c.streak]}` : 'Sequência completa!';
@@ -5669,7 +5701,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     openChest() {
       const g = this.g, c = CCR.gifts.openChest(g.store, CCR.gifts.dayOf(new Date())); this.el.bau.hidden = true; if (!c) return;
-      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`);
+      g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`); this.offerTester();
+    }
+
+    /* ---------- nome do testador (só com o modo DEV) ---------- */
+    offerTester() { const d = this.g.store.data; if (CCR.DEV && !root.__noAsk && !d.asked && !d.tester) this.askTester(); }
+    askTester() { const e = this.el; e['t-nome'].value = this.g.store.data.tester; e.testador.hidden = false; }
+    saveTester(name) {
+      const g = this.g, d = g.store.data; if (name !== null) d.tester = String(name).replace(/\s+/g, ' ').trim().slice(0, 24);
+      d.asked = true; g.store.save(); this.el['t-nome'].blur(); this.el.testador.hidden = true; this.refresh();
     }
 
     /* ================= Loja VIP ================= */
@@ -5724,7 +5764,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
-      if (state === 'MENU') this.offerChest(); else e.bau.hidden = true;
+      if (state === 'MENU') this.offerChest(); else e.bau.hidden = e.testador.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
       if (state === 'SHOP') this.openShop(); else this.count = null;
@@ -5902,9 +5942,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.last = r; this.endedAt = now; this.save();
     }
 
-    report(screen) {
+    report(screen, name) {
       const n = this.runs.length, sum = f => this.runs.reduce((a, r) => a + f(r), 0), avg = f => (n ? Math.round(sum(f) / n) : 0), back = this.runs.filter(r => r.volta > 0);
-      const L = ['Clown Chaos Rider: log do jogador', `Tela: ${screen}`, `Partidas: ${n}`];
+      const L = ['Clown Chaos Rider: log do jogador', `Testador: ${name || 'sem nome'}`, `Tela: ${screen}`, `Partidas: ${n}`];
       if (!n) return L.concat('Nenhuma partida gravada ainda.').join('\n');
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...this.runs.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
@@ -5914,6 +5954,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return L.join('\n');
     }
   }
+  /* Resumo curto para mandar numa conversa. `d` é o que o jogo já guarda (nome, veículo, recordes);
+     buzinas e zonas de queda só existem para as partidas gravadas. */
+  PlayLog.prototype.zap = function (d) {
+    const R = this.runs, name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
+    for (const r of R) { used[r.veiculo] = (used[r.veiculo] || 0) + 1; const z = Math.floor(r.d / 500) * 500; zones[z] = (zones[z] || 0) + 1; }
+    const horns = sum('riscos'), L = ['*Clown Chaos Rider*', `Testador: ${d.tester || 'sem nome'}`,
+      `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
+      `Partidas: ${d.runs} no total, ${R.length} gravadas`,
+      `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
+    if (!R.length) return L.concat('Buzinas e zonas de queda: ligue "Gravar jogador" antes de jogar.').join('\n');
+    L.push(`Uso de buzinas: ${horns} (média ${(horns / R.length).toFixed(1).replace('.', ',')} por partida; sem carga: ${sum('riscos sem buzina')})`,
+      'Zonas de queda: ' + Object.keys(zones).map(Number).sort((a, b) => a - b).map(z => `${z}-${z + 500} m: ${zones[z]}`).join(', '));
+    return L.join('\n');
+  };
   PlayLog.KEY = KEY; PlayLog.KEEP = KEEP;
   CCR.PlayLog = PlayLog;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
@@ -5938,12 +5992,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     <div class="d-corpo rola">
     <div class="d-linha"><button data-d="auto" aria-pressed="false">Auto-Play</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span></div>
     <div class="d-linha"><button data-d="grava" aria-pressed="false">Gravar jogador</button><button data-d="log">Copiar log do jogador</button></div>
+    <button data-d="zap">Copiar Log para WhatsApp</button>
     <button data-d="linhas" aria-pressed="false">Mostrar Trajetórias & Zonas Mortas</button>
     <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
     <p class="d-partes"></p>
     <button class="d-ok" data-d="aplica">Aplicar Melhor Posicionamento de Itens</button>
     <div class="d-barra" hidden><i></i></div>
     <p class="d-diz" role="status"></p>
+    <a class="d-zap" target="_blank" rel="noopener" hidden>Abrir o WhatsApp com o log</a>
     <div class="d-linha"><button data-d="exporta">Exportar relatório</button><button data-d="padrao">Voltar ao padrão</button></div>
     <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>
     </div>`;
@@ -5962,10 +6018,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       b.id = 'b-dev'; b.innerHTML = '<span>DEV</span>'; b.setAttribute('aria-label', 'Abrir o painel DEV'); b.onclick = () => this.toggle(!this.open);
       p.id = 'dev'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
       this.at = {}; for (const n of p.querySelectorAll('[data-d]')) this.at[n.dataset.d] = n; for (const n of p.querySelectorAll('[data-n]')) this.at['n-' + n.dataset.n] = n;
-      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes');
+      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes'); this.link = p.querySelector('.d-zap');
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
-      on('grava', () => this.record(!this.log.on)); on('log', () => this.share(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`), 'Log do jogador'));
+      on('grava', () => this.record(!this.log.on)); on('log', () => this.share(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, this.g.store.data.tester), 'Log do jogador'));
+      on('zap', () => this.zap());
       on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
       const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
       this.speedBtn = m.querySelector('[data-m=vel]');
@@ -5973,6 +6030,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.speedBtn.onclick = () => { this.g.sound.tap(); this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); };
       m.querySelector('[data-m=abre]').onclick = () => { this.g.sound.tap(); this.toggle(true); };
       this.drag(p.querySelector('.d-topo'), p, 'win'); this.drag(m.querySelector('.d-pega'), m, 'mini');
+      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.textContent = 'REC'; ui.appendChild(rec);
       root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
       this.refresh();
@@ -6064,8 +6122,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.data.test = false; this.data.max = { n: 0, d: 0, a: 0 }; this.zones = null; this.result = null; this.text.hidden = true; this.log.clear(); this.save(); this.tell('Posicionamento de fábrica de volta; medições e log do jogador apagados. Vale a partir da próxima partida.'); this.refresh(); }
 
+    /* Resumo pronto para o WhatsApp: copia e oferece o atalho. Nada sai do aparelho sem a pessoa tocar. */
+    zap() {
+      const text = this.log.zap(this.g.store.data);
+      this.share(text, 'Log para WhatsApp'); this.link.href = 'https://wa.me/?text=' + encodeURIComponent(text); this.link.hidden = false;
+    }
     report() {
-      const s = T.stats(this.data.runs), t = CCR.tuning, L = ['Clown Chaos Rider: relatório do Auto-Aprendiz', `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}` + (this.data.test ? ' (do teste de comparação, não as que você viu)' : ''), `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Como a nota foi somada: ${split(s.parts)}`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
+      const s = T.stats(this.data.runs), t = CCR.tuning, L = ['Clown Chaos Rider: relatório do Auto-Aprendiz', `Testador: ${this.g.store.data.tester || 'sem nome'}`, `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}` + (this.data.test ? ' (do teste de comparação, não as que você viu)' : ''), `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Como a nota foi somada: ${split(s.parts)}`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
       if (!s.n) L.splice(L.findIndex(x => x.startsWith('Partidas nas médias')), Infinity, 'Nenhuma partida completa ainda: deixe o robô terminar pelo menos uma para ter as médias.');
       for (const k in NAME) if (s.rate[k] !== undefined) L.push(`  ${NAME[k]}: ${pct(s.rate[k])}`);
       L.push('Posicionamento em uso:'); for (const k in t) L.push(`  ${NAME[k]}: quantidade ${dec(t[k].freq)}x, ` + (t[k].alt ? `altitude ${num(t[k].alt / 10)} m` : `${Math.abs(Math.round(t[k].dy / 10))} m ${t[k].dy > 0 ? 'abaixo' : 'acima'} do voo`));
@@ -6083,10 +6146,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     refresh() {
       const g = this.g, on = !!g.robot, s = T.stats(this.data.runs), busy = !!this.trial, put = (k, v) => { this.at['n-' + k].textContent = v; };
       this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar e gerar relatório' : 'Ligar Auto-Play';
+      if (!on) this.speed = 1;                  // acelerar é só com o robô jogando
+      this.badge.hidden = !(this.log.on && !on);
       this.mini.hidden = !on || this.open; this.speedBtn.textContent = this.speed + 'x'; this.place(this.mini, 'mini');
       const ui = doc.getElementById('ui'); ui.classList.toggle('robo', on); ui.classList.toggle('correndo', !!g.inRun);
       this.why.textContent = s.n ? (this.data.test ? 'Números do teste de comparação. ' : '') + 'A nota soma: ' + split(s.parts) + '.' : 'A nota vai de 0 a 100 e aparece depois da primeira partida inteira.'; this.at.linhas.setAttribute('aria-pressed', String(this.data.lines));
-      for (const n of this.vel) n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed));
+      for (const n of this.vel) { n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed)); n.disabled = !on; }
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
       for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
       this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = this.log.on && !on ? 'REC' : 'DEV';

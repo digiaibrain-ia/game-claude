@@ -32,6 +32,6 @@ test('primeira corrida: todo mundo chega ao espaço, até sem saber jogar', asyn
 test('código: sem dependência, sem alert/confirm/prompt e sem recurso que celular antigo não tem', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));      // só o empacotamento tem dependência; o jogo, nenhuma
   assert(Object.keys(Object.assign({}, pkg.dependencies, pkg.devDependencies)).every(k => /^@(capacitor|revenuecat)\//.test(k)), 'dependência que não é do empacotamento');
-  for (const f of files) { const s = fs.readFileSync(path.join(WWW, 'js', f), 'utf8'); for (const bad of [/\b(alert|confirm|prompt)\(/, /\broundRect\b/, /structuredClone/, /\(\?<[=!]/, /https?:\/\//, /\beval\(/, /\.replaceAll\(/, /\.at\(-/, /\?\?=|\|\|=|&&=/]) assert(!bad.test(s), `${f}: ${bad}`); }
+  for (const f of files) { const s = fs.readFileSync(path.join(WWW, 'js', f), 'utf8').split("'https://wa.me/?text='").join("''" /* único endereço: o atalho que a pessoa toca para mandar o log */); for (const bad of [/\b(alert|confirm|prompt)\(/, /\broundRect\b/, /structuredClone/, /\(\?<[=!]/, /https?:\/\//, /\beval\(/, /\.replaceAll\(/, /\.at\(-/, /\?\?=|\|\|=|&&=/]) assert(!bad.test(s), `${f}: ${bad}`); }
 });
 test('código: os arquivos pedidos existem e a página carrega todos', () => { const html = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8'); for (const f of ['audio.js', 'sprites.js', 'physics.js', 'particles.js', 'main.js']) assert(files.includes(f), f); for (const f of files) assert(html.includes(`js/${f}`), 'não carregado: ' + f); });

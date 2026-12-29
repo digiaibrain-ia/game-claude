@@ -92,6 +92,12 @@ e compare: a primeira corrida deve chegar ao espaço, e cada nível deve ir mais
 
 ## Modo DEV (Auto-Aprendiz)
 
+- **Testador:** nome ou apelido pedido na primeira visita (ou pelo botão do menu); vai nos logs.
+- **Copiar Log para WhatsApp:** testador, veículo, partidas, distância e altitude máximas, buzinas e zonas de queda
+  (os dois últimos só das partidas gravadas). Nada sai do aparelho até você colar ou tocar em "Abrir o WhatsApp".
+- Gravando, um selo **REC** pisca no canto. As velocidades 1x/2x/4x só funcionam com o Auto-Play ligado.
+
+
 O botão `DEV` fica no canto de cima do menu. O painel se arrasta pelo título e lembra o lugar; com o Auto-Play ligado ele vira uma
 barrinha arrastável (parar, velocidade e abrir o painel).
 

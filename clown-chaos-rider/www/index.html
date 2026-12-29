@@ -78,6 +78,7 @@
       <div class="par">
         <button class="bt" id="b-garagem">Garagem</button>
         <button class="bt" id="b-oficina">Oficina</button>
+        <button class="bt" id="b-testador" hidden>Testador</button>
       </div>
       <p class="recorde" id="m-rec"></p>
     </div>
@@ -185,6 +186,19 @@
         <button class="tk grande" id="b-continuar"><span class="tk-a"><b>Continuar</b></span><span class="tk-b"><svg><use href="#i-play"/></svg></span></button>
         <button class="bt" id="b-recomecar">Recomeçar</button>
         <button class="bt" id="b-sair">Sair para o menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="testador" role="dialog" aria-modal="true" aria-labelledby="t-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="t-tit">Quem está testando?</h2>
+        <p>Seu nome ou apelido entra nos logs do jogo. Fica só neste aparelho até você copiar ou enviar.</p>
+        <input id="t-nome" type="text" maxlength="24" autocomplete="off" autocapitalize="words" aria-label="Nome ou apelido" placeholder="Nome ou apelido">
+        <button class="bt" id="b-t-salvar">Salvar</button>
+        <button class="bt" id="b-t-pular">Agora não</button>
       </div>
     </div>
   </div>
