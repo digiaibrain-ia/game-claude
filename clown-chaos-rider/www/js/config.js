@@ -137,8 +137,18 @@
       push: 1.12, accel: 1.28, boost: 1.16, spin: 0.75, stab: 2.0, bounce: 0.98, rampPop: 1.06,
       drag: 0.42, glide: 0.38, rise: 0.18, tramp: 1.05, smash: false, roll: 0.9, wheel: 30,
       stats: { arrancada: 7, giro: 4, quique: 6, planeio: 10, robustez: 5 }
+    },
+    {
+      id: 'pogo', name: 'Pula-Pula de Mola', price: 600, pogo: true,
+      desc: 'Quica sozinho no asfalto e pega o que está no alto. Anda menos para a frente.',
+      push: 0.95, accel: 0.94, boost: 1.04, spin: 0.95, stab: 1.7, bounce: 1.00, rampPop: 1.18,
+      drag: 1.06, glide: 0.00, tramp: 1.24, smash: false, roll: 0.95, wheel: 14,
+      stats: { arrancada: 3, giro: 5, quique: 10, planeio: 3, robustez: 6 }
     }
   ];
+  /* Pulo automático do pula-pula: força (px/s), quanto sobra da velocidade a cada pulo e
+     velocidade mínima para continuar pulando (abaixo dela a corrida pode terminar). */
+  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.95, speed: 150 };
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */

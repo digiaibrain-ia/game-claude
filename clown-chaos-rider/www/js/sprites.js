@@ -79,6 +79,7 @@
     patins: { hip: [-3, -11], lean: 0.24, feet: [[-13, 11], [12, 11]], hands: [[24, -16], [-24, -14]] },
     monociclo: { hip: [-1, -11], lean: 0.1, feet: [[-2, 14], [4, 6]], hands: [[26, -24], [-26, -26]] },
     bmx: { hip: [-10, -10], lean: 0.42, feet: [[-2, 14], [4, 6]], hands: [[19, -15], [17, -13]] },
+    pogo: { hip: [-4, -11], lean: 0.1, feet: [[-8, 12], [8, 12]], hands: [[11, -22], [6, -22]] },
     snowboard: { hip: [-4, -7], lean: 0.12, feet: [[-15, 15], [14, 15]], hands: [[28, -18], [-27, -20]] }
   };
 
@@ -99,7 +100,7 @@
     reset() {
       this.t = Math.random() * 10; this.squat = 0; this.squatV = 0; this.hat = 0; this.hatV = 0;
       this.wheel = 0; this.crank = 0; this.kickT = 9; this.honkT = 9; this.hx = 1; this.hy = 0;
-      this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
+      this.coil = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
       this.fx = 0; this.fy = 1; this.pvx = 0; this.pvy = 0; this.flame = 0; this.tilt = 0; this.wx = 0; this.wy = 0; this.effort = 0;
       const R = RIG[this.veh];
       this.arms.forEach((j, i) => j.set(R.hands[i][0], R.hands[i][1]));
@@ -109,6 +110,7 @@
     }
     /* Reações disparadas pelos eventos do jogo. */
     kick() { this.kickT = 0; }
+    boing() { this.coil = 1; this.squatV += 260; }
     honk(dx, dy) { this.honkT = 0; this.hx = dx; this.hy = dy; }
     impact(v, wheels) {
       this.squatV += Math.min(420, v * 0.42); this.hatV -= Math.min(300, v * 0.34);
@@ -143,6 +145,7 @@
       this.cheer = damp(this.cheer, s.mode === 'end' && s.win ? 1 : 0, 9, dt);
       this.oops = Math.max(0, this.oops - dt); this.dizzy = Math.max(0, this.dizzy - dt);
       if (s.mode === 'end' && !s.win) this.dizzy = Math.max(this.dizzy, 0.4);
+      this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
       // rodas e pedal giram com a velocidade ao longo do veículo
@@ -166,7 +169,7 @@
         this.tips[i].step(dt, this.tails[i].x + tx * 15, this.tails[i].y + ty * 15, w, fx, fy - 1100);
         // braços: equilibram no chão, abanam no ar, sobem no drone
         let hx = R.hands[i][0], hy = R.hands[i][1] - 5; const ph = this.t * 9.5 + i * 2.3;
-        if (this.veh !== 'bmx' || this.cheer > 0.4) {
+        if ((this.veh !== 'bmx' && this.veh !== 'pogo') || this.cheer > 0.4) {
           if (s.mode === 'idle') { hx = i ? -21 : 20; hy = (i ? -13 : -17) + Math.sin(this.t * 2.4 + i) * 1.8; if (!i && (this.t % 5) > 3.6) { hx = 33 + Math.sin(this.t * 15) * 6; hy = -54; } }
           else if (air) { hx = (i ? -30 : 33) + Math.cos(ph) * 7; hy = -46 + Math.sin(ph) * 12; }
           else { hx += Math.sin(this.t * 6 + i * 3) * 2.5; hy += this.squat * 0.6; }
@@ -191,9 +194,9 @@
 
     /* ---------- desenho ---------- */
     draw(c) {
-      const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, girl = this.ch === 'palhaca';
+      const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, pogo = this.veh === 'pogo', girl = this.ch === 'palhaca';
       const sq = this.squat, dk = this.deck, dkA = clamp(dk.x * 0.012, -0.25, 0.25);
-      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4;
+      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 7 : 0);
       const lean = R.lean * (1 - this.air * 0.5) + this.effort * 0.3 - this.cheer * 0.2 + (this.kickT < 0.3 ? 0.14 : 0);
       const neckX = hipX + Math.sin(lean) * 24, neckY = hipY - Math.cos(lean) * 24;
       const headX = neckX + 5 + this.head.x * 0.7, headY = neckY - 14 + clamp(this.head.y, -5, 6);
@@ -210,7 +213,8 @@
           x = dk.x + lx * Math.cos(dkA) - ly * Math.sin(dkA) * 0.2; y = clamp(dk.y, -6, 6) + ly + lx * Math.sin(dkA);
         }
         // embalo: um pé desce e empurra o asfalto para trás
-        if (!pedal && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
+        if (pogo) { x = R.feet[i][0]; y = R.feet[i][1] + this.coil * 7; a = 0; }
+        if (!pedal && !pogo && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
           const q = this.kickT / 0.32, s = Math.sin(q * Math.PI); x += lerp(12, -30, q) * s; y += s * (this.veh === 'patins' ? 0 : 9) - (q > 0.6 ? s * 6 : 0); a += s * 0.5;
         }
         feet.push([x, y, a]);
@@ -218,9 +222,9 @@
 
       if (girl) this.tail(c, 1, headX + 12, headY - 6, L.hairB, L.hairB2);
       this.arm(c, 1, neckX - 3, neckY + 4, L);
-      if (bmx) this.bike(c); else if (uni) this.uni(c);
+      if (bmx) this.bike(c); else if (uni) this.uni(c); else if (pogo) this.pogo(c, this.coil);
       this.leg(c, 1, hipX + 2, hipY + 3, feet[1], L, girl, true);
-      if (!pedal && this.veh !== 'patins') this.board(c, dk, dkA);
+      if (!pedal && !pogo && this.veh !== 'patins') this.board(c, dk, dkA);
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);
@@ -238,6 +242,7 @@
       const f = RIG.patins.feet;
       if (this.veh === 'bmx') this.bike(c);
       else if (this.veh === 'monociclo') this.uni(c);
+      else if (this.veh === 'pogo') this.pogo(c, 0);
       else if (this.veh === 'patins') for (const [x, y, back] of [[f[1][0] + 7, f[1][1], true], [f[0][0] - 7, f[0][1], false]]) { c.save(); c.translate(x, y); this.skate(c, back); c.restore(); }
       else this.board(c, { x: 0, y: 0 }, 0);
     }
@@ -250,6 +255,16 @@
       rrect(c, -11, -13, 22, 7, 3.5); c.fillStyle = '#ffc629'; c.fill(); outline(c, 2.4);
       line(c, Math.cos(this.crank) * -8, y - 7 - Math.sin(this.crank) * 8 + 7, Math.cos(this.crank) * 8, y + Math.sin(this.crank) * 8 - 7, 3, INK);
       dot(c, 0, y, 3.6, INK); dot(c, 0, y, 1.8, '#ffc629');
+    }
+    /* Pula-pula: punho, haste, apoio dos pés e a mola que encurta (k de 0 a 1) quando bate. */
+    pogo(c, k) {
+      const d = k * 7, foot = 15 + d, tip = 28;
+      line(c, 9, -24 + d, 3, foot, 7, INK); line(c, 9, -24 + d, 3, foot, 3.4, '#17c3b2');
+      line(c, 0, -23 + d, 17, -25 + d, 7.5, INK); line(c, 1, -23 + d, 16, -25 + d, 3.6, '#ff4f9a');
+      c.beginPath(); c.moveTo(2, foot); for (let i = 1; i <= 6; i++) c.lineTo(2 + (i === 6 ? 0 : i & 1 ? 7.5 : -7.5), foot + (tip - foot) * i / 6);
+      c.lineJoin = c.lineCap = 'round'; c.lineWidth = 5.6; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.4; c.strokeStyle = '#e6e9f5'; c.stroke();
+      rrect(c, -12, foot - 3, 28, 6, 3); c.fillStyle = '#ffc629'; c.fill(); outline(c, 2.4);
+      rrect(c, -5, tip - 1, 14, 6, 3); c.fillStyle = '#ff2338'; c.fill(); outline(c, 2.2);
     }
     /* Só a cabeça, em volta da origem: seletor de personagem e altímetro. */
     drawHead(c) {
@@ -273,7 +288,7 @@
       const a = Math.atan2(hy - e[1], hx - e[0]);
       c.save(); c.translate(hx, hy); c.rotate(a);
       c.fillStyle = '#fff'; c.beginPath();
-      if (this.hang > 0.5 || this.veh === 'bmx' || (!i && this.honkT < 0.4)) { c.arc(2, 0, 6, 0, TAU); }
+      if (this.hang > 0.5 || this.veh === 'bmx' || this.veh === 'pogo' || (!i && this.honkT < 0.4)) { c.arc(2, 0, 6, 0, TAU); }
       else { c.arc(1, 0, 5.4, 0, TAU); c.moveTo(9.6, -3.4); c.arc(6.6, -3.4, 2.7, 0, TAU); c.moveTo(11.2, 0.3); c.arc(8.2, 0.3, 2.8, 0, TAU); c.moveTo(9.4, 4); c.arc(6.4, 4, 2.6, 0, TAU); }
       c.lineWidth = 4.4; c.strokeStyle = INK; c.stroke(); c.fill();
       line(c, -3.6, -4, -3.6, 4, 3.2, INK); line(c, -3.6, -3.2, -3.6, 3.2, 1.6, i ? '#ffd9a8' : '#fff');

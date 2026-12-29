@@ -69,6 +69,10 @@ onde os robôs de teste jogam corridas inteiras em milésimos de segundo.
 Os arquivos são scripts comuns, e não `import`/`export`, porque o navegador bloqueia módulos ES em páginas
 abertas direto do aparelho (`file://`). Cada um se registra num objeto único, `CCR`.
 
+## Pula-Pula de Mola
+
+6º veículo da Garagem (600 estrelas). Depois de um voo, cada toque no asfalto vira um salto, enquanto houver embalo.
+
 ## Socorro e Galáxia
 
 - **Socorro:** quando a corrida ia acabar (depois de 8 s de jogo), o botão "SOCORRO!" fica 3 s na tela. Um toque chama o drone, que devolve o palhaço ao ar com 3 buzinas. Uma vez por corrida.

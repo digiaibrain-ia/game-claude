@@ -55,6 +55,7 @@
       flip(n) { sound.flip(n); parts.shout(n > 2 ? `MORTAL x${n}!` : n === 2 ? 'MORTAL DUPLO!' : 'MORTAL!', 40, PINK); parts.confetti(body().x, body().y - 20, 16, -PI / 2, 1, 560); },
 
       /* ---------- pista ---------- */
+      boing(x, y) { sound.boing(); g.rider.boing(); parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); parts.ring(x, y - 6, 8, 60, 0.22, 7, CREAM); g.shake(0.12); },
       land(hit, wheels, x) {
         const k = clamp(hit / 1200, 0, 1), y = g.run.terrain.height(x); g.rider.impact(hit, wheels); sound.land(hit, wheels); g.shake(0.15 + 0.6 * k); if (hit > 420) g.punch(0.03 + 0.07 * k);
         parts.dust(x, y - 6, 4 + 10 * k, 'rgba(255,241,208,.92)'); if (wheels) parts.sparks(x, y - 4, 4 + 9 * k, PI, 0.6, 480 + 300 * k);

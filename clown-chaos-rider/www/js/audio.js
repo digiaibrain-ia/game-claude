@@ -19,6 +19,7 @@
     patins: { f0: 900, f1: 3400, q: 1.1, hiss: 0.20, body: 0.07, tick: 0.03, tickHz: 60, hp: 2600 },
     monociclo: { f0: 240, f1: 1200, q: 0.9, hiss: 0.18, body: 0.12, tick: 0.12, tickHz: 34, hp: 2200 },
     bmx: { f0: 200, f1: 900, q: 0.7, hiss: 0.17, body: 0.11, tick: 0.15, tickHz: 26, hp: 2400 },
+    pogo: { f0: 180, f1: 700, q: 0.9, hiss: 0.10, body: 0.10, tick: 0.10, tickHz: 12, hp: 2000 },
     snowboard: { f0: 340, f1: 1100, q: 0.5, hiss: 0.28, body: 0.09, tick: 0, tickHz: 80, hp: 2000 }
   };
 
@@ -182,6 +183,8 @@
     }
     flip(n) { if (!this.ok('flip', 0.1)) return; const t = this.now(); for (let i = 0; i < 2 + Math.min(4, n); i++) this.tone('triangle', note(523, PENTA[i + 1]), note(523, PENTA[i + 1]), t + i * 0.05, 0.14, 0.17); }
     bird() { if (!this.ok('bird', 0.3)) return; const t = this.now(); this.tone('sine', 1500, 2300, t, 0.08, 0.1); }
+
+    boing() { if (!this.ok('boing', 0.1)) return; const t = this.now(); this.spring(150, 520, t, 0.34, 0.34, 24, 0); this.tone('sine', 120, 60, t, 0.09, 0.3); }
 
     /* ---------- circo ---------- */
     /* Entrar no canhão: tampa abafada e o chiado do pavio, que sobe até a hora do tiro. */

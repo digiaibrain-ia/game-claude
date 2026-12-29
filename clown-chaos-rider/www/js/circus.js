@@ -67,7 +67,7 @@
         break;
       case 'tent': {
         const feet = b.y + FOOT - it.y;
-        if (it.t < 0.25 || Math.abs(dx) > it.w || feet < -it.h * (1 - Math.abs(dx) / it.w * 0.75) || b.vy < -260) break;
+        if (run.wear > 0.9 || it.t < 0.25 || Math.abs(dx) > it.w || feet < -it.h * (1 - Math.abs(dx) / it.w * 0.75) || b.vy < -260) break;
         const kick = clamp(Math.abs(b.vy) * 1.1, K.tent.kick, K.tent.top) * Math.sqrt(run.veh.tramp) * (1 - 0.25 * run.wear);
         b.vy = -kick; b.vx = run.phase === 'LAUNCH' ? Math.max(b.vx + 90, 840) : Math.max(b.vx * 1.02 + 80, 420);
         b.w = -3 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0; it.t = 0; it.va = 1;

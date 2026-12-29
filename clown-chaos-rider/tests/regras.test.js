@@ -121,7 +121,7 @@ test('upgrades: cada linha melhora o que promete, nível a nível', () => {
   for (let l = 1; l <= 5; l++) { assert(CCR.droneEvery(l) < CCR.droneEvery(l - 1)); assert(CCR.droneTop(l) > CCR.droneTop(l - 1)); }
   const kick = l => { const { run, b, w } = fly({ levels: only('bounce', l), alt: 16000, vx: 0, vy: 600 }); run.phase = 'SPACE_PINBALL'; w.field = true; w.cellAt = Math.floor(b.x / 760) * 4096 + Math.floor(-b.y / 700); w.planets.push({ type: 'lua', x: b.x, y: b.y + 180, r: 110, key: 0, hits: 0, born: 1, squash: 0, sv: 0, nx: 0, ny: 0, mood: 0, glow: 0 }); let v = 0; for (let i = 0; i < 20; i++) { run.step(DT); v = Math.min(v, b.vy); } return -v; }; assert(kick(5) > kick(0) * 1.05);
 });
-test('snowboard, patins, monociclo e BMX: preços do pedido', () => assert.deepStrictEqual(CCR.VEHICLES.map(v => [v.id, v.price]), [['skate', 0], ['patins', 150], ['monociclo', 250], ['bmx', 400], ['snowboard', 900]]));
+test('garagem: preços do pedido, com o pula-pula em sexto', () => assert.deepStrictEqual(CCR.VEHICLES.map(v => [v.id, v.price]), [['skate', 0], ['patins', 150], ['monociclo', 250], ['bmx', 400], ['snowboard', 900], ['pogo', 600]]));
 
 /* ================= Super Drone ================= */
 test('drone: cruza o céu sozinho, com frequência que cresce com o sinalizador', () => {
@@ -171,4 +171,9 @@ test('risco: quanto mais longo, mais forte, e o empurrão continua um instante',
   const [fraco, normal, forte] = [0.7, 1, 1.5].map(go);
   assert(fraco[0] < normal[0] && normal[0] < forte[0] && forte[0] > fraco[0] * 1.9, `${fraco[0]} ${normal[0]} ${forte[0]}`);
   assert(forte[1] > forte[0] + 80, 'não continuou empurrando: ' + forte);
+});
+
+test('pula-pula: quica sozinho enquanto anda, para quando o embalo acaba e rende menos distância que a bicicleta', () => {
+  const go = id => { const r = launch({ seed: 21, vehicle: id }, (x, n) => { if (n % 9 === 0) x.tap(); }); let n = 0, boings = 0; const emit = r.emit; r.emit = (e, ...a) => { if (e === 'boing') boings++; emit(e, ...a); }; r.drone.wait = 1e9; while (!r.over && n++ < 30000) { r.drone.wait = 1e9; r.step(DT); if (r.sos > 0) r.sos = 0.001; } return { over: r.over, boings, d: r.distance }; };
+  const pogo = go('pogo'), bmx = go('bmx'); assert(pogo.over, 'não terminou'); assert(pogo.boings >= 3, 'quicou ' + pogo.boings); assert.strictEqual(bmx.boings, 0); assert(pogo.d < bmx.d * 1.15, `pula-pula ${pogo.d} m x bmx ${bmx.d} m`);
 });

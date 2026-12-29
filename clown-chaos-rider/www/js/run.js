@@ -265,6 +265,7 @@
       if (b.touchT === 0) {
         this.touchDown(wasAir);
         if (rolling) this.keepRoll(vBefore);
+        if (this.veh.pogo && wasAir > 0.12) this.boing();      // só quem vem do ar quica: rolar de leve não vira pulo
       }
 
       this.crossEdges(px, y0);
@@ -358,6 +359,15 @@
       if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
     }
 
+    /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
+    boing() {
+      const b = this.body, P = CCR.POGO;
+      if (this.phase !== 'FLYING' || this.over || this.held || b.vx < P.speed || this.wear > 0.6) return;
+      const up = clamp(b.hit * P.back, P.min, P.max) * (1 - this.wear * 0.5);
+      b.vy = -up; b.vx *= P.keep; b.touchT = b.wheelT = 0.2;
+      this.emit('boing', b.x, b.y + FOOT, up);
+    }
+
     /* ---------- obstáculos, estrelas e recargas ---------- */
     touchItems(h) {
       const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
@@ -406,7 +416,7 @@
             }
             break;
           case 'tramp':
-            if (Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
+            if (this.wear <= 0.9 && Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
               const kick = Math.min(1750, Math.max(960, Math.abs(b.vy) * 1.12)) * veh.tramp * (1 + 0.03 * this.levels.bounce);
               b.vy = -kick; b.vx = b.vx * 1.02 + (launch ? 40 : 90);
               b.w = -2.6 * veh.spin; it.t = 0; it.va = 1; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;

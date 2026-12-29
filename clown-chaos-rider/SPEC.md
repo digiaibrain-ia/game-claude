@@ -153,3 +153,17 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
   Nada é enviado sozinho e não entra dado pessoal.
 
 **Fora:** anúncios para ganhar outra chance, novas compras na loja.
+
+## Marco: seis módulos (pula-pula, hidrante, gestos, parque, testador, cartas)
+
+Um commit por módulo.
+
+1. **Pula-Pula de Mola:** 6º veículo (o monociclo continua). Quica sozinho no asfalto enquanto anda; mola visível e "boing".
+2. **Hidrante:** jato só abaixo do piloto; 0,6 s boiando em cima e tiro para o alto com metade da força do canhão.
+3. **Gestos:** no ar, mira com câmera lenta (0,35x, até 2 s) e disparo ao soltar. No chão, dedo parado acelera sem
+   gastar buzina (com fôlego limitado, para a corrida terminar). Vacas, pipoca, cercas e caixas para atropelar.
+4. **Parque:** roda-gigante, globo da morte e emblema da Galáxia.
+5. **Testes:** nome do testador, REC piscando, 1x/2x/4x só com o robô, log pronto para o WhatsApp.
+6. **Oficina:** cartas + estrelas nos níveis comuns, diamantes nos níveis 10, 20 e 30. Níveis já comprados são preservados.
+
+**Fora:** pagamento de verdade dos pacotes novos (só simulação), servidor para receber logs.
