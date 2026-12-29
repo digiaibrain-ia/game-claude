@@ -6,7 +6,7 @@
   const CCR = root.CCR;
   const { TAU, clamp, rng, hash3 } = CCR.math;
 
-  const KINDS = { sat: { r: 66 }, junk: { r: 46 }, meteor: { r: 58 } };
+  const KINDS = { sat: { r: 66 }, junk: { r: 46 }, meteor: { r: 58 }, gem: { r: 80 } };
   const TOP = 1450;                       // o mesmo teto de velocidade dos planetas
 
   /* Povoa uma célula (cx, cy = centro; w, h = tamanho), longe do planeta que houver nela. */
@@ -40,6 +40,12 @@
     const b = run.body, dx = b.x - it.x, dy = b.y - 18 - it.y, reach = KINDS[it.k].r;
     if (dx * dx + dy * dy > reach * reach) return false;
     const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
+    if (it.k === 'gem') {                                  // diamante da Galáxia: vale muitas estrelas
+      it.on = false; it.life = 0;
+      const n = CCR.galaxy.G.gem * run.points; run.stars += n; if (run.galaxy) run.galaxy.gems++;
+      run.emit('gem', it.x, it.y, n);
+      return true;
+    }
     if (it.k === 'junk') {
       fling(it, b.vx * 0.7 - nx * 260, b.vy * 0.7 - ny * 260);
       run.world.burst(it.x, it.y, nx, ny, 3);

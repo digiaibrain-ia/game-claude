@@ -67,6 +67,8 @@
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
+      this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
+      CCR.galaxy.reset(this, opts.seed);
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
     }
@@ -74,7 +76,7 @@
     get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
     get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
-    get points() { return (this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
+    get points() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -148,14 +150,16 @@
        Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
     boost(dx, dy) {
+      if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
       if (this.held) { if (this.held.k !== 'trapeze' || this.held.t < 0.15 || this.charges <= 0) return false; circus.letGo(this); }   // riscar no trapézio solta antes da hora
       if (this.boostCd > 0) return false;
       const len = Math.hypot(dx, dy);
       if (!(len > 0)) return false;
       dx /= len; dy /= len;
-      if (this.charges <= 0) { this.boostCd = 0.25; this.emit('empty'); return false; }
-      this.charges--; this.boosts++;
+      if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
+      if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
+      this.boosts++;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
       const dv = C.BOOST * this.veh.boost + (along < 0 ? -along * 0.8 : 0);
@@ -176,7 +180,16 @@
       this.emit('drone-wink', d.x, d.y);
     }
 
+    /* Segunda chance: o drone desce, pega o piloto parado e o devolve ao ar. */
+    rescue() {
+      if (!(this.sos > 0) || this.over) return false;
+      this.sos = 0; this.stopT = 0; this.healed += 45;               // e as rodinhas ganham um trato
+      Object.assign(this.drone, { mode: 'call', t: 0, x: this.body.x - 900, y: this.body.y - 700, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true, rescue: true });
+      this.emit('rescue');
+      return true;
+    }
     callDrone() {
+      if (this.sos > 0) return this.rescue();
       const d = this.drone;
       if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
       if (this.free > 0) this.free--; else this.calls--;
@@ -194,12 +207,13 @@
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
-      this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t);
+      this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
       if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
       if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
       const n = Math.max(1, Math.ceil(dt / C.SUB - 1e-6)), h = dt / n;
       for (let i = 0; i < n; i++) this.sub(h);
       this.stepDrone(dt);
+      CCR.galaxy.step(this, dt);
       this.world.update(dt, this);
       this.track(dt);
     }
@@ -208,6 +222,7 @@
       const b = this.body, T = this.terrain, d = this.drone;
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
       if (this.held) { this.gf = gravityAt(-b.y); circus.hold(this, h); this.touchItems(h); return; }
+      if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
       const spaceF = ease(C.G_FADE_LO, C.G_FADE_HI, alt);
@@ -554,6 +569,7 @@
       d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
       d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
       d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
+      if (d.rescue) d.top = -b.y + 4200;                          // o socorro sobe só o bastante para voltar ao jogo
       this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
       this.lifts++; this.stopT = 0; this.spun = 0;
       this.setPhase('DRONE_ASCENT');
@@ -583,6 +599,11 @@
       d.mode = 'boom'; d.t = 0; d.vx = 0; d.vy = 0;
       b.vx = 240 + d.steer * 160; b.vy = -520; b.w = 5;
       this.emit('boom', d.x, d.y);
+      if (d.rescue) {
+        d.rescue = false; b.vx = 900; b.vy = -600;
+        this.charges = Math.min(this.maxCharges, this.charges + 3); this.setPhase('FLYING');
+        return;
+      }
       this.world.field = false;
       this.enterSpace();
     }
@@ -596,12 +617,18 @@
       this.maxX = Math.max(this.maxX, b.x);
       if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
       if (this.over) return;
+      if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
+      if (this.drone.rescue) { this.stopT = 0; return; }
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
         const still = b.touchT < 0.12 && b.speed < C.STOP_V;
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
-        if (this.stopT > limit || this.t > C.MAX_TIME) this.finish();
+        if (this.t > C.MAX_TIME) this.finish();
+        else if (this.stopT > limit) {
+          if (!this.sosUsed && this.t > 8 && this.t < C.MAX_TIME - 90) { this.sosUsed = true; this.sos = 3; this.emit('sos'); }
+          else this.finish();
+        }
       } else if (this.t > C.MAX_TIME) this.finish();
     }
     finish() {

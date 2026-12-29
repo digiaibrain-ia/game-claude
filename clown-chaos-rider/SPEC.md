@@ -139,3 +139,17 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 - O painel mostra de onde vem o Índice de Diversão e avisa quando os números são do teste de comparação.
 
 **Fora:** janela flutuante do próprio Android, por cima de outros aplicativos.
+
+## Marco: socorro, Galáxia e log do jogador
+
+**Objetivo:** uma segunda chance, um prêmio especial e dados de quem joga de verdade.
+
+**Critérios de aceite**
+- Quando a corrida ia acabar, um botão "SOCORRO!" fica 3 s na tela (uma vez por corrida, depois de 8 s de jogo).
+  Tocar (ou riscar) chama o drone, que leva o piloto de volta ao ar com 3 buzinas. Sem toque, a corrida termina.
+- Um canhão dourado, raro (menos da metade das corridas, no máximo uma vez), e leva à Galáxia: 18 s, buzinas sem gastar, estrelas x3,
+  diamantes, rios de estrelas, aros e palavras. Depois o piloto cai de volta no espaço e a corrida segue.
+- No painel DEV, "Gravar jogador" registra cada partida jogada à mão e "Copiar log do jogador" entrega o texto.
+  Nada é enviado sozinho e não entra dado pessoal.
+
+**Fora:** anúncios para ganhar outra chance, novas compras na loja.

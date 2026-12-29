@@ -58,6 +58,8 @@ como app usa o Capacitor e o RevenueCat.
 
 | `www/js/circus.js`, `www/js/circus-art.js` | Canhões, trapézios, aros de fogo e tendas: regras num arquivo, desenho no outro |
 | `www/js/space.js` | Tráfego do espaço: satélite, lixo espacial e meteoro |
+| `www/js/galaxy.js` | Canhão dourado e a Galáxia (fase especial) |
+| `www/js/playlog.js` | Caderno das partidas de um jogador de verdade |
 | `www/js/constellations.js` | Desenhos de estrelas: formas, letras e palavras |
 | `www/js/autoplay.js`, `www/js/telemetry.js`, `www/js/dev.js` | Modo DEV: robô que joga; medições e otimizador; painel |
 
@@ -66,6 +68,11 @@ onde os robôs de teste jogam corridas inteiras em milésimos de segundo.
 
 Os arquivos são scripts comuns, e não `import`/`export`, porque o navegador bloqueia módulos ES em páginas
 abertas direto do aparelho (`file://`). Cada um se registra num objeto único, `CCR`.
+
+## Socorro e Galáxia
+
+- **Socorro:** quando a corrida ia acabar (depois de 8 s de jogo), o botão "SOCORRO!" fica 3 s na tela. Um toque chama o drone, que devolve o palhaço ao ar com 3 buzinas. Uma vez por corrida.
+- **Galáxia:** em menos da metade das corridas aparece um canhão dourado. Quem entra voa 18 s além dos planetas, sem gastar buzina, com estrelas x3 e diamantes, e depois cai de volta no espaço. Os números ficam no começo de `galaxy.js`.
 
 ## Ajustar o jogo
 
@@ -91,11 +98,20 @@ e pouco tempo sem nada acontecer. Serve para comparar ajustes; não substitui a 
 O mesmo otimizador roda no computador, com muito mais pistas: `node tests/ajuste.js`. Os valores de fábrica ficam em `TUNING_BASE`.
 Antes de publicar na loja, troque `CCR.DEV` para `false` em `config.js`: o botão some.
 
+### Log de um jogador de verdade
+
+1. Toque em **DEV**, depois em **Gravar jogador**, e feche o painel (o botão passa a mostrar **REC**).
+2. Entregue o celular para a pessoa jogar o quanto quiser. Ela não precisa saber de nada.
+3. Toque em **REC**, depois em **Copiar log do jogador**, e cole numa mensagem.
+
+Ficam guardadas as últimas 30 partidas, só no aparelho, sem nome nem outro dado pessoal. **Voltar ao padrão** apaga o caderno junto com as medições.
+
 ## Testes
 
 - `regras.test.js`: física, obstáculos, buzina, drone, combos, veículos e upgrades.
 - `circo.test.js`: canhão, pêndulo do trapézio, aro, tenda, constelações, robô e otimizador.
 - `dev.test.js`: o painel DEV no navegador; o robô não mexe no progresso de quem joga.
+- `especial.test.js`: socorro do drone, canhão dourado, Galáxia e log do jogador.
 - `robustez.test.js`: 400 corridas com comandos ao acaso; ninguém afunda, nada trava e toda corrida acaba.
 - `telas.test.js`: o jogo no navegador, com toque de verdade, em 10 tamanhos de tela; save, pausa, som, memória.
 - `som.test.js`: grava cada som em memória e mede volume, duração e tom. Não substitui ouvir.

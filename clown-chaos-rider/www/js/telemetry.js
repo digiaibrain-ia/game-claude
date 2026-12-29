@@ -17,7 +17,7 @@
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
     'cannon-in': 'canhao', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', hydrant: 'hidrante', ramp: 'rampa',
-    boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
+    boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);

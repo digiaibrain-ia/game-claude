@@ -208,9 +208,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-drone.off { background: #a9c3cf; opacity: .7; }
 #b-drone:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 
+/* ================= socorro do drone ================= */
+#ui #b-sos { position: absolute; left: 0; right: 0; margin: 0 auto; top: 27%; bottom: auto; width: min(270px, 82%); padding: 10px 12px 18px; border: 4px solid var(--ink); border-radius: 18px; background: var(--yellow); color: var(--ink); opacity: 1; overflow: hidden; z-index: 5; pointer-events: auto; animation: chama .45s ease-in-out infinite alternate; }
+#ui #b-sos[hidden] { display: none; }
+#b-sos b { display: block; font: 30px/1.1 Chango, sans-serif; } #b-sos small { display: block; font: 800 14px/1.2 Grandstander, sans-serif; }
+#b-sos i { position: absolute; left: 0; bottom: 0; height: 9px; background: #ff2338; }
+@keyframes chama { from { transform: scale(1); } to { transform: scale(1.06); } }
+@media (orientation: landscape) { #ui #b-sos { top: 22%; } }
+
 /* ================= modo DEV ================= */
 #b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
 #b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
+#b-dev.rec { opacity: 1; } #b-dev.rec span { background: #ff2338; color: #fff; }
 #b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
 #dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 44%; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .78); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; z-index: 6; pointer-events: auto; }
 #dev.no-menu { width: min(400px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(72%, 520px); }

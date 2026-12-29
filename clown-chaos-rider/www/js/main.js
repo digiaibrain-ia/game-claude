@@ -16,7 +16,7 @@
     SHOP: ['MENU', 'GARAGE', 'LAUNCH'],
     LAUNCH: ['FLYING', 'SHOP', 'MENU', 'LAUNCH'],
     FLYING: ['DRONE_ASCENT', 'SPACE_PINBALL', 'SHOP', 'MENU', 'LAUNCH'],
-    DRONE_ASCENT: ['SPACE_PINBALL', 'SHOP', 'MENU', 'LAUNCH'],
+    DRONE_ASCENT: ['FLYING', 'SPACE_PINBALL', 'SHOP', 'MENU', 'LAUNCH'],
     SPACE_PINBALL: ['FLYING', 'DRONE_ASCENT', 'SHOP', 'MENU', 'LAUNCH']
   };
   const RUNNING = { LAUNCH: 1, FLYING: 1, DRONE_ASCENT: 1, SPACE_PINBALL: 1 };
@@ -44,7 +44,7 @@
       this.robot = false; this.dev = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
       this.juice = CCR.juice(this);
-      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.tele.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -130,11 +130,12 @@
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
       this.paused = on; this.lastTs = 0; if (on) this.sound.hush(); this.ui.pause(on);
+      if (on && this.dev && !this.robot) this.dev.log.pause();
     }
     toggleMute() { const d = this.store.data; d.mute = !d.mute; this.store.save(); this.sound.setMuted(d.mute); if (!d.mute) { this.sound.unlock(); this.sound.tap(); } this.ui.refresh(); }
 
@@ -162,6 +163,7 @@
       this.lastTs = ts;
       if (doc.hidden) return;
       if (this.dev && this.dev.work(26)) return;            // comparando posicionamentos: a cena espera
+      if (this.dev && this.inRun && !this.paused && !this.robot) this.dev.log.frame(real);
       const fast = this.robot ? this.dev.speed : 1;
       for (let i = 0; i < fast; i++) this.tick(Math.min(real, 1 / 20));
       this.draw();
@@ -283,7 +285,7 @@
       const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone, H = r.held;
       const D = this.dpr;
       c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1;
-      this.scene.sky(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
+      this.scene.sky(c, v, t); if (r.galaxy) circusArt.galaxy(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
 
       const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
       this.scene.near(c, v, T, t);

@@ -113,6 +113,8 @@
       for (const b of doc.querySelectorAll('.voltar')) b.onclick = () => this.back();
       // no meio da corrida, o drone responde ao encostar o dedo, sem esperar soltar
       const call = ev => { ev.preventDefault(); ev.stopPropagation(); if (!g.paused && g.run.callDrone()) this.refresh(); };
+      const sos = ev => { ev.preventDefault(); ev.stopPropagation(); if (!g.paused) g.run.rescue(); };
+      e['b-sos'].addEventListener('touchstart', sos, { passive: false }); e['b-sos'].addEventListener('mousedown', sos); e['b-sos'].addEventListener('keydown', ev => { if (ev.key === 'Enter') sos(ev); });
       e['b-drone'].addEventListener('touchstart', call, { passive: false }); e['b-drone'].addEventListener('mousedown', call); e['b-drone'].addEventListener('keydown', ev => { if (ev.key === 'Enter') call(ev); });
     }
     back() { const g = this.g; g.sound.back(); if (g.go('MENU')) g.idle(); }
@@ -308,6 +310,7 @@
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
       }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
+      const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

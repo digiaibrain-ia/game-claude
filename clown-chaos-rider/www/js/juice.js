@@ -119,6 +119,12 @@
       junk(x, y) { sound.cone(); g.shake(0.2); g.rider.impact(300, false); parts.sparks(x, y, 9, -PI / 2, 3, 460); },
       sat(x, y) { sound.crash(); sound.boost(0, -1); g.freeze(35); g.shake(0.35); g.rider.impact(560, true); g.buzz(18); parts.shout('SATÉLITE!', 30, TEAL, 1); parts.ring(x, y, 16, 150, 0.4, 14, TEAL); parts.sparks(x, y, 14, -PI / 2, 3, 700); },
       meteor(x, y) { sound.barrel(); g.freeze(45); g.shake(0.55); g.punch(0.07); g.rider.impact(700, true); g.buzz([20, 20, 30]); parts.shout('CAOS!', 40, '#ff6a2b', 1.1); parts.ring(x, y, 20, 190, 0.4, 20, '#ff6a2b'); parts.smoke(x, y, 8, -PI / 2, 2, 260, ['#8a6fa8', '#ff9a4a'], 26); },
+      gold() { sound.constel(); parts.shout('CANHÃO DOURADO!', 30, '#ffc629', 1.4); },
+      sos() { sound.empty(); g.buzz([60, 40, 60]); },
+      rescue() { sound.fanfare(); parts.shout('AGUENTA AÍ!', 38, TEAL, 1.3); g.buzz(30); },
+      galaxy() { sound.fanfare(); g.cam.snap = true; g.flash = 1; g.shake(0.7); g.buzz([30, 20, 60]); parts.clear(); parts.shout('GALÁXIA!', 52, '#ffc629', 1.6); },
+      gem(x, y, n) { sound.refill(); parts.ring(x, y, 12, 110, 0.35, 12, TEAL); parts.sparks(x, y, 12, -PI / 2, 3, 620); parts.shout('+' + n, 26, TEAL, 0.7); },
+      'galaxy-end'(n) { sound.reentry(); g.cam.snap = true; g.flash = 1; parts.clear(); parts.shout(n > 0 ? 'DE VOLTA! +' + n : 'DE VOLTA!', 36, '#ffc629', 1.6); },
       'ring-end'() { const b = body(); parts.smoke(b.x, b.y, 6, -PI / 2, 0.8, 160, ['#8a6fa8', '#cbb8dd'], 22); },
       tent(x, y, kick) { const b = body(); sound.tent(kick); g.rider.impact(700, true); g.shake(0.5); g.punch(-0.06); g.buzz([25, 15, 35]); parts.shout('RUMO ÀS NUVENS!', 38, TEAL, 1.3); parts.ring(x, y - 130, 20, 200, 0.4, 20, TEAL); parts.confetti(b.x, b.y, 32, -PI / 2, 0.55, 1000); parts.dust(x, y - 6, 10, 'rgba(255,241,208,.92)'); },
 

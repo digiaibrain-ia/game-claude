@@ -22,10 +22,10 @@
   function prepare() {
     bake('balloons', 210, 150, c => { balloon(c, 48, 62, 38, TEAL, CREAM); balloon(c, 162, 62, 38, YELLOW, '#fff'); balloon(c, 105, 58, 50, RED, CREAM); });
     // cano deitado, apontando para a direita; o eixo fica em (44, 45)
-    bake('barrelTube', 176, 90, c => {
+    for (const [name, main, dark, light, band] of [['barrelTube', PURPLE, '#5b27c4', '#9d6bff', YELLOW], ['barrelGold', YELLOW, '#e08a00', '#fff1a8', RED]]) bake(name, 176, 90, c => {
       const tube = () => { c.beginPath(); c.moveTo(34, 11); c.quadraticCurveTo(6, 14, 6, 45); c.quadraticCurveTo(6, 76, 34, 79); c.lineTo(148, 72); c.lineTo(148, 18); c.closePath(); };
-      tube(); c.fillStyle = PURPLE; c.fill(); c.save(); c.clip(); c.fillStyle = '#5b27c4'; c.fillRect(0, 54, 180, 40); c.fillStyle = '#9d6bff'; c.fillRect(0, 17, 180, 8);
-      for (const x of [52, 100]) { c.fillStyle = YELLOW; c.fillRect(x, 0, 15, 90); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(x, 54, 15, 40); } c.restore(); tube(); outline(c, 4);
+      tube(); c.fillStyle = main; c.fill(); c.save(); c.clip(); c.fillStyle = dark; c.fillRect(0, 54, 180, 40); c.fillStyle = light; c.fillRect(0, 17, 180, 8);
+      for (const x of [52, 100]) { c.fillStyle = band; c.fillRect(x, 0, 15, 90); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(x, 54, 15, 40); } c.restore(); tube(); outline(c, 4);
       starPath(c, 84, 44, 13, 0.5); c.fillStyle = CREAM; c.fill(); outline(c, 3);
       rrect(c, 142, 8, 24, 74, 9); c.fillStyle = RED; c.fill(); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(143, 54, 22, 26); rrect(c, 142, 8, 24, 74, 9); outline(c, 4);
     });
@@ -67,6 +67,11 @@
 
   function cannon(c, it, t, held) {
     const y = it.air ? 0 : -46, A = K.cannon.angle, lit = held ? clamp(held.t / K.cannon.fuse, 0, 1) : 0, fired = !it.v && !held, back = fired ? Math.exp(-it.t * 7) * Math.min(1, it.t * 30) : 0;
+    if (it.gold) {                                              // brilho que gira: não dá para confundir
+      c.save(); c.translate(0, y); c.rotate(t * 0.8); c.globalAlpha *= 0.55; c.fillStyle = '#ffe680';
+      for (let i = 0; i < 10; i++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(0, 0); c.lineTo(150, -17); c.lineTo(150, 17); c.closePath(); c.fill(); }
+      c.restore();
+    }
     if (held) c.translate(Math.sin(t * 83) * 3.5 * lit, Math.cos(t * 97) * 3 * lit);
     if (it.air) {
       const sw = Math.sin(t * 1.6 + it.ph) * 4; for (const s of [-1, 1]) line(c, s * 26, 6, sw + s * 34, -128, 4.4, INK);
@@ -74,7 +79,7 @@
     }
     c.save(); c.translate(-Math.cos(A) * back * 26, y + Math.sin(A) * back * 26); c.rotate(-A); const fat = 1 + lit * 0.1 * Math.sin(t * 60) + back * 0.12; c.scale(1 / fat, fat);
     if (it.v) { const q = (t * 1.1 + it.ph) % 1; c.globalAlpha = 1 - q; c.beginPath(); for (const s of [0, 20]) { c.moveTo(140 + s + q * 26, -13); c.lineTo(153 + s + q * 26, 0); c.lineTo(140 + s + q * 26, 13); } c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = CREAM; c.stroke(); c.globalAlpha = 1; }
-    stamp(c, 'barrelTube', 44 / 176, 0.5);
+    stamp(c, it.gold ? 'barrelGold' : 'barrelTube', 44 / 176, 0.5);
     // pavio: encurta até o disparo
     if (it.v || held) { const L = 26 * (1 - lit), fx = -34 - L * 0.7, fy = -22 - L * 0.5; c.beginPath(); c.moveTo(-26, -20); c.quadraticCurveTo(-34, -34, fx, fy); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); if (held) { starPath(c, fx, fy, 15 + 5 * Math.sin(t * 70), 0.42, t * 9, 7); c.fillStyle = '#fff6c9'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#ff7a1f'; c.stroke(); } }
     c.restore();
@@ -107,8 +112,28 @@
     const up = (t * 1.3 + it.ph) % 1; c.globalAlpha = 1 - up; c.translate(0, -188 - up * 34); c.beginPath(); for (const k of [0, 17]) { c.moveTo(-17, 8 + k); c.lineTo(0, -8 + k); c.lineTo(17, 8 + k); } c.lineCap = c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = CREAM; c.stroke();
   }
 
+  /* Fundo da Galáxia: véu roxo, um redemoinho e estrelas que piscam, presos à tela. */
+  function galaxy(c, v, t) {
+    c.save(); c.fillStyle = 'rgba(58,8,96,.72)'; c.fillRect(0, 0, v.w, v.h);
+    c.translate(v.w * 0.62, v.h * 0.36); c.rotate(t * 0.12); c.lineCap = 'round';
+    ['rgba(255,79,154,.28)', 'rgba(23,195,178,.26)', 'rgba(255,198,41,.22)'].forEach((col, k) => {
+      c.rotate(TAU / 3); c.beginPath();
+      for (let i = 0; i <= 40; i++) { const a = i * 0.17, d = 8 + i * Math.max(v.w, v.h) / 70; if (i) c.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.62); else c.moveTo(d, 0); }
+      c.strokeStyle = col; c.lineWidth = 46 - k * 8; c.stroke();
+    });
+    c.restore(); c.save(); c.fillStyle = '#fff';
+    for (let i = 0; i < 46; i++) { c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 2 + i)); c.fillRect((i * 97.3) % v.w, (i * 53.7) % v.h, 2.4, 2.4); }
+    c.restore();
+  }
+
   /* Satélite, sucata e meteoro; o meteoro aponta para onde está indo. */
   function traffic(c, it, t) {
+    if (it.k === 'gem') {
+      const q = 1 + 0.1 * Math.sin(t * 5 + it.ph); c.scale(q, q); c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, 30); c.lineTo(-30, -4); c.lineTo(-17, -24); c.lineTo(17, -24); c.lineTo(30, -4); c.closePath(); c.fillStyle = TEAL; c.fill(); outline(c, 4.5);
+      line(c, -28, -4, 28, -4, 2.5, CREAM); line(c, -13, -22, 0, 26, 2.5, CREAM); line(c, 13, -22, 0, 26, 2.5, CREAM); dot(c, -10, -15, 3.5, '#fff');
+      return;
+    }
     if (it.k === 'meteor') { c.rotate(it.free ? Math.atan2(it.vy, it.vx) : Math.atan2(300, 520 * it.w)); stamp(c, 'meteor', 145 / 190, 0.5); return; }
     c.rotate(it.a);
     if (it.k === 'sat') { stamp(c, 'sat', 0.5, 57 / 110); if (Math.sin(t * 6 + it.ph) > 0.4) dot(c, 0, -45, 4, '#fff'); }
@@ -145,6 +170,6 @@
   }
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
-  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190 };
-  CCR.circusArt = { prepare, draw, constel, balloon, MARGIN };
+  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
+  CCR.circusArt = { prepare, draw, galaxy, constel, balloon, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

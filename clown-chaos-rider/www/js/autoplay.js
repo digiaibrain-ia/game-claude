@@ -13,7 +13,7 @@
   /* Quanto vale alcançar cada coisa e a que distância conta como alcançada (px). */
   const WORTH = {
     cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46],
-    sat: [9, 80], junk: [4, 60], meteor: [3, 70],
+    gem: [8, 90], sat: [9, 80], junk: [4, 60], meteor: [3, 70],
     horn: [6, 66], spray: [10, 66], gift: [11, 80], star: [0.45, 100]
   };
   const ANGLES = [-1.4, -1.05, -0.78, -0.52, -0.26, 0, 0.6, 1.2, -1.95];
@@ -56,6 +56,8 @@
 
     fly(dt) {
       const run = this.run, b = run.body; if (run.held) { this.stuck = 0; return; }
+      if (run.sos > 0) { if (run.sos < 2.3) run.rescue(); return; }       // o robô pede socorro depois de um instante
+      if (run.galaxy) { this.think -= dt; if (this.think > 0) return; this.think = 0.45; let best = null; for (const it of run.world.items) if (it.on && !it.home && (it.k === 'star' || it.k === 'gem') && it.x > b.x + 120 && (!best || it.x < best.x)) best = it; if (best) run.boost(best.x - b.x, best.y - b.y); return; }
       // quase parando no chão: não espera, sai do lugar
       this.stuck = b.touchT < 0.12 && b.speed < P.slow ? this.stuck + dt : 0;
       if (this.stuck > P.wait && run.charges > 0) { if (run.boost(1, -0.75)) { this.stuck = 0; this.think = 0.35; } return; }
@@ -80,7 +82,7 @@
       for (const it of run.world.items) {
         const w = WORTH[it.k]; if (!w || !it.on || !it.v || it.home) continue;
         const dx = it.x - b.x, dy = it.y - b.y; if (dx < -500 || dx > 2300 || dy < -1700 || dy > 1900) continue;
-        let v = w[0], r = w[1], y = it.y;
+        let v = it.gold && it.k === 'cannon' ? 60 : w[0], r = w[1], y = it.y;
         if (it.k === 'horn' || it.k === 'spray') v = room > 0 ? v * Math.min(1, room / it.v) + (run.charges < 2 ? 4 : 0) : 1;
         else if (it.k === 'star') { if (it.con) { v = 1.1 + 2.2 * it.con.got / it.con.pts.length; r = 170; } else if (run.phase === 'SPACE_PINBALL') r = 160; }
         else if (!it.air && it.k !== 'gift') y -= 46;                      // peça do chão: mira no meio dela

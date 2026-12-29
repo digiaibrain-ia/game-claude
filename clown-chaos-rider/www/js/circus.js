@@ -48,7 +48,7 @@
     const b = run.body;
     switch (it.k) {
       case 'cannon':
-        if (it.v && Math.hypot(dx, axisY(it) - b.y) < 92) grab(run, it, { x0: b.x, y0: b.y });
+        if (it.v && Math.hypot(dx, axisY(it) - b.y) < (it.gold ? 140 : 92)) grab(run, it, { x0: b.x, y0: b.y });
         break;
       case 'trapeze': {
         if (!it.v) break;
@@ -93,6 +93,7 @@
         const v = clamp(H.v * 1.05 + 150, K.cannon.speed, K.cannon.top) * (1 - 0.3 * run.wear);
         b.x = it.x + Math.cos(A) * K.cannon.len; b.y = y - Math.sin(A) * K.cannon.len;
         leave(run, Math.cos(A) * v, -Math.sin(A) * v); run.emit('cannon-out', it);
+        if (it.gold) CCR.galaxy.enter(run);
       }
       return;
     }

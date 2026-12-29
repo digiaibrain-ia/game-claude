@@ -30,6 +30,7 @@
         this.arrow(c, v, r, t);
         this.tip(c, v, r);
       }
+      if (r.galaxy) this.countdown(c, v, r.galaxy.t);
       g.parts.drawTexts(c, v);
       if (g.iris > 0) this.irisOpen(c, v, r);
     }
@@ -39,6 +40,13 @@
       const q = 1 - g3(this.g.iris), R = 70 + q * Math.hypot(v.w, v.h); c.beginPath(); c.rect(0, 0, v.w, v.h); c.arc(v.sx(r.body.x), v.sy(r.body.y), R, 0, TAU, true); c.fillStyle = INK; c.fill();
     }
 
+    /* Tempo que resta na Galáxia. */
+    countdown(c, v, left) {
+      const w = Math.min(270, v.w * 0.86), x = v.w / 2 - w / 2, y = v.tall ? v.h * 0.21 : 66;
+      c.save(); rrect(c, x, y, w, 30, 15); c.fillStyle = INK; c.fill();
+      rrect(c, x + 4, y + 4, Math.max(22, (w - 8) * clamp(left / CCR.galaxy.G.time, 0, 1)), 22, 11); c.fillStyle = '#7a3df0'; c.fill();
+      c.font = '800 15px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText(`GALÁXIA ${Math.ceil(Math.max(0, left))} s  estrelas x${CCR.galaxy.G.mult}`, v.w / 2, y + 16); c.restore();
+    }
     /* Riscos brancos que passam correndo quando se vai muito rápido. */
     wind(c, v, r, t) {
       const b = r.body, sp = b.speed, a = ease(1050, 2100, sp) * (g => g === 'SPACE_PINBALL' ? 0.25 : 1)(this.g.state); if (a < 0.03 || this.g.calm) return;
@@ -88,7 +96,7 @@
 
     /* ---------- dicas da primeira vez ---------- */
     pick(r) {
-      const s = this.g.store.data.seen; if (this.g.robot) return '';
+      const s = this.g.store.data.seen; if (this.g.robot || r.galaxy || r.sos > 0) return '';
       switch (this.g.state) {
         case 'LAUNCH': return s.launch < 3 && r.body.x < -1500 ? 'launch' : '';
         case 'FLYING':
