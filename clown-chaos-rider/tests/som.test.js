@@ -28,7 +28,7 @@ test('som: a buzina escorrega de tom (pitch bend) e muda com a direção do risc
   const f = async d => (await (await lab()).evaluate(async d => { let q = 0; for (let i = 0; i < 6; i++) q += (await __rec(s => s.honk(0, d), [0.16])).tones[0].center; return q / 6; }, d)); assert(await f(-1) > await f(1) * 1.15, 'para cima deveria ser mais agudo');
 });
 test('som: rodinhas sobem de tom com a velocidade, em todos os veículos, e calam no ar', async () => {
-  const p = await lab(); for (const veh of ['skate', 'patins', 'bmx', 'snowboard']) { const at = v => p.evaluate(([veh, v]) => __rec(__loop({ veh, speed: v, ground: true }), [1, 1.2, 1.4]), [veh, v]), slow = await at(350), fast = await at(1600), c = r => r.tones.reduce((q, t) => q + t.center, 0) / 3; assert(c(fast) > c(slow) * 1.25, `${veh}: ${c(slow) | 0} -> ${c(fast) | 0} Hz`); assert(fast.rms > 0.01 && fast.peak < 0.9, `${veh} volume ${fast.rms}`); }
+  const p = await lab(); for (const veh of ['skate', 'patins', 'monociclo', 'bmx', 'snowboard']) { const at = v => p.evaluate(([veh, v]) => __rec(__loop({ veh, speed: v, ground: true }), [1, 1.2, 1.4]), [veh, v]), slow = await at(350), fast = await at(1600), c = r => r.tones.reduce((q, t) => q + t.center, 0) / 3; assert(c(fast) > c(slow) * 1.25, `${veh}: ${c(slow) | 0} -> ${c(fast) | 0} Hz`); assert(fast.rms > 0.01 && fast.peak < 0.9, `${veh} volume ${fast.rms}`); }
   const air = await p.evaluate(() => __rec(__loop({ speed: 900, ground: false, air: 0 }), [1])); assert(air.rms < 0.004, 'barulho de roda no ar');
 });
 test('som: drone tem grave e agudo ao mesmo tempo, e acelera', async () => {

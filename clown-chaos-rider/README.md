@@ -57,6 +57,7 @@ como app usa o Capacitor e o RevenueCat.
 | `www/js/main.js` | Estados, laço de quadros, câmera e desenho |
 
 | `www/js/circus.js`, `www/js/circus-art.js` | Canhões, trapézios, aros de fogo e tendas: regras num arquivo, desenho no outro |
+| `www/js/space.js` | Tráfego do espaço: satélite, lixo espacial e meteoro |
 | `www/js/constellations.js` | Desenhos de estrelas: formas, letras e palavras |
 | `www/js/autoplay.js`, `www/js/telemetry.js`, `www/js/dev.js` | Modo DEV: robô que joga; medições e otimizador; painel |
 
@@ -77,6 +78,7 @@ e compare: a primeira corrida deve chegar ao espaço, e cada nível deve ir mais
 O botão `DEV` fica no canto de cima, no menu e na corrida.
 
 1. **Ligar Auto-Play**: o robô joga sozinho, uma partida atrás da outra, em 1x, 2x ou 4x. Não ganha estrelas nem muda recordes.
+   **Parar e gerar relatório** fica sempre à vista, no painel ou embaixo da tela, e o relatório traz a maior distância e altitude.
 2. **Mostrar Trajetórias & Zonas Mortas**: linhas coloridas por onde o piloto passou, vermelho onde perdeu velocidade, verde nos pontos mais altos.
 3. **Aplicar Melhor Posicionamento de Itens** (a partir de 3 partidas): monta duas propostas com o que foi medido, joga 30 pistas iguais
    com cada uma e com o posicionamento atual, e só troca se o ganho for maior que a sorte.

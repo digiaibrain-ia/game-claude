@@ -77,6 +77,7 @@
   const RIG = {
     skate: { hip: [-3, -9], lean: 0.16, feet: [[-15, 12], [13, 12]], hands: [[27, -20], [-25, -22]] },
     patins: { hip: [-3, -11], lean: 0.24, feet: [[-13, 11], [12, 11]], hands: [[24, -16], [-24, -14]] },
+    monociclo: { hip: [-1, -11], lean: 0.1, feet: [[-2, 14], [4, 6]], hands: [[26, -24], [-26, -26]] },
     bmx: { hip: [-10, -10], lean: 0.42, feet: [[-2, 14], [4, 6]], hands: [[19, -15], [17, -13]] },
     snowboard: { hip: [-4, -7], lean: 0.12, feet: [[-15, 15], [14, 15]], hands: [[28, -18], [-27, -20]] }
   };
@@ -145,7 +146,7 @@
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
       // rodas e pedal giram com a velocidade ao longo do veículo
-      const along = -this.wx, rad = this.veh === 'bmx' ? 14 : 6;
+      const along = -this.wx, rad = this.veh === 'bmx' || this.veh === 'monociclo' ? 14 : 6;
       if (s.ground) this.spin = along / rad; else this.spin = damp(this.spin || 0, 0, 0.35, dt);
       this.wheel = (this.wheel + clamp(this.spin, -48, 48) * dt) % TAU;
       this.crank = (this.crank + (s.ground ? clamp(along / 62, -13, 13) : 4.5 * air) * dt) % TAU;
@@ -190,9 +191,9 @@
 
     /* ---------- desenho ---------- */
     draw(c) {
-      const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', girl = this.ch === 'palhaca';
+      const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, girl = this.ch === 'palhaca';
       const sq = this.squat, dk = this.deck, dkA = clamp(dk.x * 0.012, -0.25, 0.25);
-      const hipX = R.hip[0], hipY = R.hip[1] + sq * (bmx ? 0.55 : 1) - this.hang * 4;
+      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4;
       const lean = R.lean * (1 - this.air * 0.5) + this.effort * 0.3 - this.cheer * 0.2 + (this.kickT < 0.3 ? 0.14 : 0);
       const neckX = hipX + Math.sin(lean) * 24, neckY = hipY - Math.cos(lean) * 24;
       const headX = neckX + 5 + this.head.x * 0.7, headY = neckY - 14 + clamp(this.head.y, -5, 6);
@@ -201,15 +202,15 @@
       const feet = [];
       for (let i = 0; i < 2; i++) {
         let x, y, a = 0;
-        if (bmx) {
-          const q = this.crank + i * Math.PI; x = -1 + Math.cos(q) * 8; y = 15 + Math.sin(q) * 8 - 7; a = Math.sin(q) * 0.2;
+        if (pedal) {
+          const q = this.crank + i * Math.PI; x = (uni ? 0 : -1) + Math.cos(q) * 8; y = 15 + Math.sin(q) * 8 - 7; a = Math.sin(q) * 0.2;
         } else if (this.veh === 'patins') { x = this.legs[i].x; y = this.legs[i].y; a = clamp((x - R.feet[i][0]) * 0.03, -0.5, 0.5); }
         else {
           const lx = R.feet[i][0], ly = R.feet[i][1]; a = dkA;
           x = dk.x + lx * Math.cos(dkA) - ly * Math.sin(dkA) * 0.2; y = clamp(dk.y, -6, 6) + ly + lx * Math.sin(dkA);
         }
         // embalo: um pé desce e empurra o asfalto para trás
-        if (!bmx && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
+        if (!pedal && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
           const q = this.kickT / 0.32, s = Math.sin(q * Math.PI); x += lerp(12, -30, q) * s; y += s * (this.veh === 'patins' ? 0 : 9) - (q > 0.6 ? s * 6 : 0); a += s * 0.5;
         }
         feet.push([x, y, a]);
@@ -217,9 +218,9 @@
 
       if (girl) this.tail(c, 1, headX + 12, headY - 6, L.hairB, L.hairB2);
       this.arm(c, 1, neckX - 3, neckY + 4, L);
-      if (bmx) this.bike(c);
+      if (bmx) this.bike(c); else if (uni) this.uni(c);
       this.leg(c, 1, hipX + 2, hipY + 3, feet[1], L, girl, true);
-      if (!bmx && this.veh !== 'patins') this.board(c, dk, dkA);
+      if (!pedal && this.veh !== 'patins') this.board(c, dk, dkA);
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);
@@ -236,8 +237,19 @@
     drawVehicle(c) {
       const f = RIG.patins.feet;
       if (this.veh === 'bmx') this.bike(c);
+      else if (this.veh === 'monociclo') this.uni(c);
       else if (this.veh === 'patins') for (const [x, y, back] of [[f[1][0] + 7, f[1][1], true], [f[0][0] - 7, f[0][1], false]]) { c.save(); c.translate(x, y); this.skate(c, back); c.restore(); }
       else this.board(c, { x: 0, y: 0 }, 0);
+    }
+    /* Monociclo: uma roda grande, garfo e selim. A sola da roda fica 30 px abaixo do centro. */
+    uni(c) {
+      const y = 15;
+      dot(c, 0, y, 16.6, INK); dot(c, 0, y, 12.4, '#fff1d0'); dot(c, 0, y, 10.4, '#7a3df0'); dot(c, 0, y, 8.4, '#fff1d0');
+      for (let k = 0; k < 4; k++) { const a = this.wheel + k * TAU / 4; line(c, 0, y, Math.cos(a) * 11, y + Math.sin(a) * 11, 1.8, INK); }
+      line(c, 0, y, 0, -7, 6.4, INK); line(c, 0, y, 0, -7, 3, '#ff4f7a');
+      rrect(c, -11, -13, 22, 7, 3.5); c.fillStyle = '#ffc629'; c.fill(); outline(c, 2.4);
+      line(c, Math.cos(this.crank) * -8, y - 7 - Math.sin(this.crank) * 8 + 7, Math.cos(this.crank) * 8, y + Math.sin(this.crank) * 8 - 7, 3, INK);
+      dot(c, 0, y, 3.6, INK); dot(c, 0, y, 1.8, '#ffc629');
     }
     /* Só a cabeça, em volta da origem: seletor de personagem e altímetro. */
     drawHead(c) {

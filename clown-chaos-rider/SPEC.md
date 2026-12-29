@@ -114,3 +114,16 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
   nas mesmas pistas e só fica com o que melhora. Há como voltar ao padrão e exportar o relatório.
 
 **Fora:** enviar dados para a internet; medir satisfação de verdade (o índice é uma fórmula, não a opinião de alguém).
+
+## Marco: parar com relatório, monociclo e tráfego espacial
+
+**Objetivo:** parar o robô num toque e ver o relatório; um veículo novo; mais coisas para acertar no espaço.
+
+**Critérios de aceite**
+- Com o robô ligado há sempre um botão "Parar e gerar relatório" à vista, com o painel aberto ou fechado.
+- O relatório traz a maior distância e a maior altitude do robô.
+- Garagem com o monociclo (250 estrelas): quica e salta muito, gira bem, é pouco robusto.
+- No espaço: satélite (rebate e devolve buzina), lixo espacial (vira estrelas) e meteoro (empurrão caótico).
+- Os planetas continuam onde estavam, e toda corrida termina.
+
+**Fora:** mudar preços ou veículos que já existem.

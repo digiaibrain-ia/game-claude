@@ -85,3 +85,22 @@ test('ajuste: leva a peça para onde o voo passa e mexe pouco de cada vez', () =
   const run = (off, got) => ({ seen: { ring: 10, star: 100 }, got: { ring: got, star: 50 }, off: { ring: off }, sp: 17000, d: 1, a: 1, pick: 0.5, fun: 50, dead: 0.2, t: 60, con: 0 }), base = CCR.cleanTuning(null), p = T.propose([run(80, 2), run(120, 2)], base); assert(p[0].ring.dy > base.ring.dy + 40 && p[0].ring.dy <= base.ring.dy + 90, 'altura ' + p[0].ring.dy); assert(Math.abs(p[0].ring.freq / base.ring.freq - 1) <= 0.36); assert.deepStrictEqual(CCR.cleanTuning(p[0]), p[0]);
   const a = [{ fun: 50 }, { fun: 60 }], b = [{ fun: 54 }, { fun: 66 }]; const v = T.versus(a, b); assert.deepStrictEqual([v.gain, v.wins, v.n], [5, 2, 2]);
 });
+
+/* ================= tráfego espacial e monociclo ================= */
+test('espaço: satélite rebate e devolve buzina, sucata vira estrelas, meteoro empurra de lado', () => {
+  const hit = (k, o) => { const f = fly(Object.assign({ alt: 15000, vx: 200 }, o)), { run, w, b } = f; run.phase = 'SPACE_PINBALL'; w.field = true; w.fillField = () => {}; run.charges = 1; const it = w.add(k, b.x + 20, b.y - 18); it.cell = 0; it.hx = it.x; it.hy = it.y; it.w = 1; it.ph = Math.PI; const before = { vx: b.vx, n: run.charges }; CCR.space.touch(run, it); assert(f.has(k), 'sem aviso: ' + k); assert(!it.on && it.free, k + ' continua no lugar'); assert(!CCR.space.touch(run, { k, x: b.x + 900, y: b.y, w: 1 }), 'acertou de longe'); return { f, run, b, before, it }; };
+  const s = hit('sat'); assert.strictEqual(s.run.charges, 2); assert(s.b.vx < s.before.vx - 150, 'não rebateu');
+  const j = hit('junk'); assert.strictEqual(j.b.vx, j.before.vx, 'sucata não freia'); assert(j.run.world.items.filter(i => i.k === 'star').length >= 3);
+  const m = hit('meteor'); assert(m.b.vx > m.before.vx + 400 && m.b.w > 5); const x = m.it.x; for (let i = 0; i < 100; i++) m.run.step(DT); assert(!m.run.world.items.includes(m.it) && m.it.x > x, 'não sumiu');
+});
+test('espaço: o tráfego nasce fora dos planetas, some com o campo e não muda os planetas de lugar', () => {
+  const n = { sat: 0, junk: 0, meteor: 0 };
+  for (let s = 1; s <= 30; s++) { const { run, w } = fly({ seed: s * 77, alt: 18700, vx: 240 }); run.enterSpace(); const mine = w.items.filter(i => CCR.space.KINDS[i.k]); for (const it of mine) { n[it.k]++; for (const p of w.planets) assert(Math.hypot(p.x - it.x, p.y - it.y) > p.r + 60, `${it.k} dentro de ${p.type}`); }
+    const at = () => w.planets.map(p => `${p.x | 0},${p.y | 0}`).sort().join(); const with_ = at(), fill = CCR.space.fill; CCR.space.fill = () => {}; const g = fly({ seed: s * 77, alt: 18700, vx: 240 }); g.run.enterSpace(); CCR.space.fill = fill; assert.strictEqual(g.w.planets.map(p => `${p.x | 0},${p.y | 0}`).sort().join(), with_);
+    w.clearField(); assert(!w.items.some(i => CCR.space.KINDS[i.k]), 'sobrou tráfego'); }
+  assert(n.sat > 20 && n.junk > 30 && n.meteor > 15, JSON.stringify(n));
+});
+test('monociclo: quica e salta mais que o skate, e é o quarto da garagem em preço', () => {
+  const v = CCR.vehicle('monociclo'), s = CCR.vehicle('skate'); assert(v.price === 250 && v.bounce > s.bounce * 1.15 && v.rampPop > s.rampPop && !v.smash);
+  let ended = 0; for (let k = 1; k <= 30; k++) { const r = play({ seed: k * 19, vehicle: 'monociclo' }, 0.6); if (r.run.over) ended++; assert.strictEqual(r.run.sank, 0); } assert.strictEqual(ended, 30);
+});

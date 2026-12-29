@@ -116,6 +116,9 @@
         const b = body(); sound.flame(); g.shake(0.4); g.punch(0.08); g.blink('#ff9d3d', 0.3); g.buzz(28); parts.shout('EM CHAMAS! 2x', 42, '#ff9d3d', 1.3); parts.ring(it.x, it.y, 60, 230, 0.42, 22, '#ff7a1f'); parts.ring(it.x, it.y, 40, 160, 0.34, 12, YELLOW);
         for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; parts.fire(it.x + Math.cos(a) * 34, it.y + Math.sin(a) * 80, b.vx * 0.3 + Math.cos(a) * 160, b.vy * 0.3 + Math.sin(a) * 160, 26); } g.ui.nudge('mult');
       },
+      junk(x, y) { sound.cone(); g.shake(0.2); g.rider.impact(300, false); parts.sparks(x, y, 9, -PI / 2, 3, 460); },
+      sat(x, y) { sound.crash(); sound.boost(0, -1); g.freeze(35); g.shake(0.35); g.rider.impact(560, true); g.buzz(18); parts.shout('SATÉLITE!', 30, TEAL, 1); parts.ring(x, y, 16, 150, 0.4, 14, TEAL); parts.sparks(x, y, 14, -PI / 2, 3, 700); },
+      meteor(x, y) { sound.barrel(); g.freeze(45); g.shake(0.55); g.punch(0.07); g.rider.impact(700, true); g.buzz([20, 20, 30]); parts.shout('CAOS!', 40, '#ff6a2b', 1.1); parts.ring(x, y, 20, 190, 0.4, 20, '#ff6a2b'); parts.smoke(x, y, 8, -PI / 2, 2, 260, ['#8a6fa8', '#ff9a4a'], 26); },
       'ring-end'() { const b = body(); parts.smoke(b.x, b.y, 6, -PI / 2, 0.8, 160, ['#8a6fa8', '#cbb8dd'], 22); },
       tent(x, y, kick) { const b = body(); sound.tent(kick); g.rider.impact(700, true); g.shake(0.5); g.punch(-0.06); g.buzz([25, 15, 35]); parts.shout('RUMO ÀS NUVENS!', 38, TEAL, 1.3); parts.ring(x, y - 130, 20, 200, 0.4, 20, TEAL); parts.confetti(b.x, b.y, 32, -PI / 2, 0.55, 1000); parts.dust(x, y - 6, 10, 'rgba(255,241,208,.92)'); },
 

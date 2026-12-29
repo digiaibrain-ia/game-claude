@@ -116,6 +116,13 @@
       stats: { arrancada: 9, giro: 6, quique: 3, planeio: 5, robustez: 3 }
     },
     {
+      id: 'monociclo', name: 'Monociclo', price: 250,
+      desc: 'Uma roda só: quica alto, salta longe nas rampas e tomba fácil.',
+      push: 0.95, accel: 1.08, boost: 1.14, spin: 1.30, stab: 0.8, bounce: 1.24, rampPop: 1.32,
+      drag: 1.02, glide: 0.00, tramp: 1.16, smash: false, roll: 0.88, wheel: 24,
+      stats: { arrancada: 4, giro: 8, quique: 10, planeio: 4, robustez: 2 }
+    },
+    {
       id: 'bmx', name: 'Bicicleta BMX', price: 400,
       desc: 'Pesada: atravessa cones e barricadas e voa alto na cama elástica.',
       push: 1.05, accel: 1.20, boost: 1.06, spin: 0.85, stab: 1.3, bounce: 0.96, rampPop: 1.08,

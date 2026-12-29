@@ -112,7 +112,7 @@ test('skate: é o que gira mais rápido no ar', () => { const w = id => { const 
 test('snowboard: plana mais longe e sobe mais que os outros, até a estratosfera', () => {
   const glide = id => { const { run, b } = fly({ vehicle: id, alt: 3000, vx: 900 }); let n = 0; while (b.touchT > 0.02 && n++ < 1500) run.step(DT); return b.x - 6000; }; for (const id of ['skate', 'patins', 'bmx']) assert(glide('snowboard') > glide(id) * 1.3, `planeio ${glide('snowboard') | 0} x ${id} ${glide(id) | 0}`);
   const up = id => { let best = 0; for (let s = 1; s <= 6; s++) { const r = launch({ seed: s * 31, vehicle: id, levels: LV(5) }, (x, n) => { if (n % 9 === 0) x.tap(); }); let n = 0; while (n++ < 1500 && r.phase === 'FLYING') { r.drone.wait = 1e9; if (r.body.vy > -900) r.boost(0.05, -1); r.step(DT); if (r.body.vy > 0 && !r.charges) break; } best = Math.max(best, r.maxAlt); } return best; };
-  const strato = C.STRATO / C.PX_M; const top = up('snowboard'); assert(top > strato, 'snowboard ' + top); for (const id of ['skate', 'patins', 'bmx']) assert(up(id) < top, id + ' ' + up(id));
+  const strato = C.STRATO / C.PX_M; const top = up('snowboard'); assert(top > strato, 'snowboard ' + top); for (const id of ['skate', 'patins', 'monociclo', 'bmx']) assert(up(id) < top, id + ' ' + up(id));
 });
 test('upgrades: cada linha melhora o que promete, nível a nível', () => {
   const exit = l => launch({ levels: only('wheels', l) }, (r, n) => { if (n % 9 === 0) r.tap(); }).launchV; assert(exit(5) > exit(2) && exit(2) > exit(0) + 50);
@@ -121,7 +121,7 @@ test('upgrades: cada linha melhora o que promete, nível a nível', () => {
   for (let l = 1; l <= 5; l++) { assert(CCR.droneEvery(l) < CCR.droneEvery(l - 1)); assert(CCR.droneTop(l) > CCR.droneTop(l - 1)); }
   const kick = l => { const { run, b, w } = fly({ levels: only('bounce', l), alt: 16000, vx: 0, vy: 600 }); run.phase = 'SPACE_PINBALL'; w.field = true; w.cellAt = Math.floor(b.x / 760) * 4096 + Math.floor(-b.y / 700); w.planets.push({ type: 'lua', x: b.x, y: b.y + 180, r: 110, key: 0, hits: 0, born: 1, squash: 0, sv: 0, nx: 0, ny: 0, mood: 0, glow: 0 }); let v = 0; for (let i = 0; i < 20; i++) { run.step(DT); v = Math.min(v, b.vy); } return -v; }; assert(kick(5) > kick(0) * 1.05);
 });
-test('snowboard, patins e BMX: preços do pedido', () => assert.deepStrictEqual(CCR.VEHICLES.map(v => [v.id, v.price]), [['skate', 0], ['patins', 150], ['bmx', 400], ['snowboard', 900]]));
+test('snowboard, patins, monociclo e BMX: preços do pedido', () => assert.deepStrictEqual(CCR.VEHICLES.map(v => [v.id, v.price]), [['skate', 0], ['patins', 150], ['monociclo', 250], ['bmx', 400], ['snowboard', 900]]));
 
 /* ================= Super Drone ================= */
 test('drone: cruza o céu sozinho, com frequência que cresce com o sinalizador', () => {

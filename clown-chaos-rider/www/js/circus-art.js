@@ -30,6 +30,23 @@
       rrect(c, 142, 8, 24, 74, 9); c.fillStyle = RED; c.fill(); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(143, 54, 22, 26); rrect(c, 142, 8, 24, 74, 9); outline(c, 4);
     });
     bake('wheel', 72, 72, c => { dot(c, 36, 36, 32, INK); dot(c, 36, 36, 28, YELLOW); dot(c, 36, 36, 20, INK); dot(c, 36, 36, 17, '#ffe9a8'); for (let i = 0; i < 4; i++) { const a = i * TAU / 8; line(c, 36 - Math.cos(a) * 18, 36 - Math.sin(a) * 18, 36 + Math.cos(a) * 18, 36 + Math.sin(a) * 18, 5, INK); } dot(c, 36, 36, 8, INK); dot(c, 36, 36, 5, RED); });
+    // satélite: corpo dourado, dois painéis solares e uma antena
+    bake('sat', 190, 110, c => {
+      for (const x of [4, 126]) { rrect(c, x, 36, 60, 40, 5); c.fillStyle = '#2f6bd8'; c.fill(); outline(c, 4); for (let k = 1; k < 4; k++) line(c, x + k * 15, 38, x + k * 15, 74, 2, '#9fd0ff'); line(c, x + 2, 56, x + 58, 56, 2, '#9fd0ff'); }
+      line(c, 62, 56, 128, 56, 8, INK); line(c, 95, 38, 95, 14, 4, INK); dot(c, 95, 12, 8, INK); dot(c, 95, 12, 5, RED);
+      rrect(c, 72, 34, 46, 46, 12); c.fillStyle = YELLOW; c.fill(); outline(c, 4); dot(c, 95, 57, 12, INK); dot(c, 95, 57, 8, TEAL); dot(c, 92, 54, 3, '#fff');
+    });
+    // lixo espacial: pneu, lata, parafuso e bota de palhaço
+    bake('junk0', 90, 90, c => { dot(c, 45, 45, 34, INK); dot(c, 45, 45, 29, '#4a3a5c'); dot(c, 45, 45, 16, INK); dot(c, 45, 45, 12, '#cbb8dd'); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; dot(c, 45 + Math.cos(a) * 23, 45 + Math.sin(a) * 23, 3, '#8a6fa8'); } });
+    bake('junk1', 90, 90, c => { rrect(c, 25, 16, 40, 58, 9); c.fillStyle = '#c7d0e0'; c.fill(); outline(c, 4); c.fillStyle = RED; c.fillRect(27, 30, 36, 28); line(c, 33, 44, 57, 44, 6, CREAM); line(c, 30, 22, 60, 22, 3, INK); });
+    bake('junk2', 90, 90, c => { rrect(c, 37, 34, 16, 42, 5); c.fillStyle = '#c7d0e0'; c.fill(); outline(c, 4); for (let y = 44; y < 72; y += 8) line(c, 39, y, 51, y + 5, 2.5, INK); rrect(c, 22, 16, 46, 22, 7); c.fillStyle = '#e4e9f2'; c.fill(); outline(c, 4); line(c, 33, 27, 57, 27, 5, INK); });
+    bake('junk3', 90, 90, c => { c.beginPath(); c.moveTo(26, 14); c.lineTo(48, 14); c.lineTo(48, 42); c.quadraticCurveTo(84, 44, 80, 68); c.quadraticCurveTo(78, 76, 68, 76); c.lineTo(26, 76); c.closePath(); c.fillStyle = RED; c.fill(); outline(c, 4); dot(c, 66, 56, 7, YELLOW); line(c, 28, 68, 74, 68, 6, CREAM); line(c, 28, 22, 46, 22, 5, YELLOW); });
+    // meteoro: cauda de fogo atrás de uma pedra
+    bake('meteor', 190, 100, c => {
+      c.beginPath(); c.moveTo(140, 20); c.quadraticCurveTo(70, 24, 6, 50); c.quadraticCurveTo(70, 76, 140, 80); c.closePath(); c.fillStyle = '#ff6a2b'; c.fill();
+      c.beginPath(); c.moveTo(140, 32); c.quadraticCurveTo(90, 36, 46, 50); c.quadraticCurveTo(90, 64, 140, 68); c.closePath(); c.fillStyle = '#ffe680'; c.fill();
+      dot(c, 145, 50, 36, INK); dot(c, 145, 50, 32, '#8a5a6e'); for (const [x, y, r] of [[136, 40, 8], [158, 56, 10], [140, 66, 5]]) dot(c, x, y, r, '#5e3b4e'); dot(c, 156, 32, 4, '#e2b8c8');
+    });
     bake('tent', 220, 176, c => {
       const roof = () => { c.beginPath(); c.moveTo(110, 20); c.quadraticCurveTo(76, 62, 10, 84); c.lineTo(210, 84); c.quadraticCurveTo(144, 62, 110, 20); c.closePath(); };
       const wall = () => { c.beginPath(); c.moveTo(24, 84); c.lineTo(16, 168); c.lineTo(204, 168); c.lineTo(196, 84); c.closePath(); };
@@ -90,9 +107,18 @@
     const up = (t * 1.3 + it.ph) % 1; c.globalAlpha = 1 - up; c.translate(0, -188 - up * 34); c.beginPath(); for (const k of [0, 17]) { c.moveTo(-17, 8 + k); c.lineTo(0, -8 + k); c.lineTo(17, 8 + k); } c.lineCap = c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = CREAM; c.stroke();
   }
 
+  /* Satélite, sucata e meteoro; o meteoro aponta para onde está indo. */
+  function traffic(c, it, t) {
+    if (it.k === 'meteor') { c.rotate(it.free ? Math.atan2(it.vy, it.vx) : Math.atan2(300, 520 * it.w)); stamp(c, 'meteor', 145 / 190, 0.5); return; }
+    c.rotate(it.a);
+    if (it.k === 'sat') { stamp(c, 'sat', 0.5, 57 / 110); if (Math.sin(t * 6 + it.ph) > 0.4) dot(c, 0, -45, 4, '#fff'); }
+    else stamp(c, 'junk' + it.tint, 0.5, 0.5);
+  }
+
   /* held: dados do piloto que está dentro (só do canhão ou trapézio em uso). */
   function draw(c, it, t, held) {
-    c.save(); c.translate(it.x, it.y); if (!held) c.globalAlpha = spent(it);
+    c.save(); c.translate(it.x, it.y); if (CCR.space.KINDS[it.k]) { if (it.free) c.globalAlpha = clamp(it.life, 0, 1); traffic(c, it, t); c.restore(); return; }
+    if (!held) c.globalAlpha = spent(it);
     if (it.k === 'cannon') { if (!it.air) c.rotate(0); cannon(c, it, t, held); } else if (it.k === 'trapeze') trapeze(c, it, t); else if (it.k === 'ring') ring(c, it, t); else tent(c, it, t);
     c.restore();
   }
@@ -119,6 +145,6 @@
   }
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
-  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260 };
+  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190 };
   CCR.circusArt = { prepare, draw, constel, balloon, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

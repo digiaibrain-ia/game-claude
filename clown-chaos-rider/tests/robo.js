@@ -2,7 +2,7 @@
    Uso: node tests/robo.js [corridas por configuração]
    Também é usado pelos testes automáticos (tests/regras.test.js). */
 'use strict';
-for (const f of ['config', 'physics', 'constellations', 'circus', 'world', 'run', 'autoplay', 'telemetry']) require('../www/js/' + f + '.js');
+for (const f of ['config', 'physics', 'constellations', 'space', 'circus', 'world', 'run', 'autoplay', 'telemetry']) require('../www/js/' + f + '.js');
 const CCR = globalThis.CCR;
 const { rng, clamp } = CCR.math;
 
@@ -56,9 +56,9 @@ const only = u => Object.assign(L(0), { [u]: 5 });
 const CASES = [
   ['primeira corrida, novato', { first: true }, 0.4], ['primeira corrida, sem riscar', { first: true }, 0],
   ...[0.2, 0.6, 1].map(k => [`skate n0 habilidade ${k}`, { levels: L(0) }, k]),
-  ...['patins', 'bmx', 'snowboard'].map(v => [`${v} n0`, { vehicle: v, levels: L(0) }, 0.6]),
+  ...['patins', 'monociclo', 'bmx', 'snowboard'].map(v => [`${v} n0`, { vehicle: v, levels: L(0) }, 0.6]),
   ...[1, 2, 3, 4, 5].map(n => [`skate n${n}`, { levels: L(n) }, 0.6]),
-  ...['patins', 'bmx', 'snowboard'].map(v => [`${v} n5`, { vehicle: v, levels: L(5) }, 0.6]),
+  ...['patins', 'monociclo', 'bmx', 'snowboard'].map(v => [`${v} n5`, { vehicle: v, levels: L(5) }, 0.6]),
   ...['wheels', 'horns', 'bounce', 'aero', 'drone'].map(u => [`skate só ${u} 5`, { levels: only(u) }, 0.6])
 ];
 function report(i, N) {

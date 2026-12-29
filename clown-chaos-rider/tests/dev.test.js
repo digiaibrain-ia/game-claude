@@ -39,3 +39,13 @@ test('DEV: com CCR.DEV = false não há botão nem painel, e o jogo roda igual',
   const g = await open({ save: SAVE }); await g.page.addInitScript(() => { let c; Object.defineProperty(window, 'CCR', { configurable: true, get: () => c, set: v => { c = v; Object.defineProperty(v, 'DEV', { get: () => false, set() {} }); } }); }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU');
   assert.deepStrictEqual(await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'SHOP', 60000); __ccr.draw(); return [document.getElementById('b-dev'), document.getElementById('dev'), __ccr.dev, __ccr.state]; }), [null, null, null, 'SHOP']); assert.deepStrictEqual(g.errors, []);
 });
+test('DEV: com o robô ligado há sempre um "parar" à vista, que já entrega o relatório', async () => {
+  const g = await open({ save: SAVE });
+  await click(g, '#b-dev'); await click(g, '[data-d=auto]'); assert.strictEqual(await g.page.evaluate(() => document.querySelector('[data-d=auto]').textContent), 'Parar e gerar relatório'); assert.strictEqual(await g.page.locator('#b-parar').isVisible(), false);
+  await click(g, '[data-d=fecha]'); assert(await g.page.locator('#b-parar').isVisible(), 'painel fechado sem botão de parar');
+  await g.page.evaluate(() => { __until((x, r) => r.t > 8); });
+  const b = await g.page.locator('#b-parar').boundingBox(); assert(b.height >= 44); await g.tap(b.x + b.width / 2, b.y + b.height / 2);
+  const s = await g.page.evaluate(() => ({ st: __ccr.state, robot: __ccr.robot, open: __ccr.dev.open, text: document.querySelector('.d-texto').value, seen: !document.querySelector('.d-texto').hidden, max: __ccr.dev.data.max.d }));
+  assert.deepStrictEqual([s.st, s.robot, s.open, s.seen], ['MENU', false, true, true]); assert(s.max > 10, 'marca ' + s.max); assert(/Maior distância do robô: [1-9]/.test(s.text) && /Maior altitude do robô/.test(s.text), s.text);
+  assert.strictEqual(await g.page.locator('#b-parar').isVisible(), false); assert.deepStrictEqual(g.errors, []);
+});

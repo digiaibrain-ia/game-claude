@@ -17,6 +17,7 @@
   const ROLL = {
     skate: { f0: 260, f1: 1500, q: 0.8, hiss: 0.25, body: 0.13, tick: 0.05, tickHz: 95, hp: 1800 },
     patins: { f0: 900, f1: 3400, q: 1.1, hiss: 0.20, body: 0.07, tick: 0.03, tickHz: 60, hp: 2600 },
+    monociclo: { f0: 240, f1: 1200, q: 0.9, hiss: 0.18, body: 0.12, tick: 0.12, tickHz: 34, hp: 2200 },
     bmx: { f0: 200, f1: 900, q: 0.7, hiss: 0.17, body: 0.11, tick: 0.15, tickHz: 26, hp: 2400 },
     snowboard: { f0: 340, f1: 1100, q: 0.5, hiss: 0.28, body: 0.09, tick: 0, tickHz: 80, hp: 2000 }
   };

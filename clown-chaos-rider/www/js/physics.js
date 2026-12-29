@@ -99,6 +99,8 @@
   const SHAPES = {
     skate: [[-21, 24, 6, 1], [21, 24, 6, 1], ...upper],
     patins: [[-17, 24, 6, 1], [17, 24, 6, 1], ...upper],
+    // uma roda no desenho; dois apoios quase juntos para não rolar como bola
+    monociclo: [[-7, 16, 14, 1], [7, 16, 14, 1], ...upper],
     bmx: [[-25, 16, 14, 1], [25, 16, 14, 1], ...upper],
     snowboard: [[-30, 24, 6, 1], [30, 24, 6, 1], ...upper]
   };

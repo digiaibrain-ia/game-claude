@@ -7,7 +7,7 @@
   const CCR = root.CCR;
   const { rng, hash3, clamp, damp, TAU } = CCR.math;
   const { Terrain } = CCR.physics;
-  const C = CCR.CFG, circus = CCR.circus, skyArt = CCR.constellations;
+  const C = CCR.CFG, circus = CCR.circus, skyArt = CCR.constellations, space = CCR.space;
 
   const AHEAD = 3400, BEHIND = 2600;      // janela de pista mantida em volta do jogador (px)
   const CELL_W = 760, CELL_H = 700;       // células do campo de planetas
@@ -52,7 +52,7 @@
       it.on = true; it.t = 0; it.ph = this.rnd() * TAU; it.w = 0; it.h = 0; it.v = 1;
       it.gold = false; it.home = false; it.free = false; it.life = 1e9; it.air = false;
       it.orb = null; it.ramp = null; it.tint = 0;
-      it.con = null; it.ci = 0; it.near = 1e9; it.ny = 0;
+      it.con = null; it.cell = null; it.ci = 0; it.near = 1e9; it.ny = 0;
       this.items.push(it);
       return it;
     }
@@ -262,7 +262,7 @@
     }
     clearField() {
       this.field = false; this.planets.length = 0; this.consts.length = 0; this.cells.clear(); this.cellAt = NaN; this.forced = NaN;
-      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb || this.items[i].con) this.drop(i);
+      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb || this.items[i].con || this.items[i].cell !== null) this.drop(i);
     }
     /* As constelações ocupam duas células vizinhas, sem planetas no meio. Devolve a célula da
        esquerda se (i, j) faz parte de uma, ou null. São mais comuns perto da altitude ajustada. */
@@ -296,6 +296,7 @@
           const r = rng(hash3(this.seed, i, j));
           // fileiras desencontradas, como tijolos: quem passa por um vão acha o próximo planeta
           const mx = (i + 0.5 + (j & 1 ? 0.5 : 0)) * CELL_W, my = -(j + 0.5) * CELL_H;
+          let planet = null;
           if (r() < 0.84) {
             const roll = r(), type = roll < 0.30 ? 'lua' : roll < 0.58 ? 'marte' : roll < 0.82 ? 'saturno' : 'jupiter';
             const P = CCR.PLANETS[type], rad = r.range(P.r[0], P.r[1]);
@@ -306,7 +307,7 @@
               type, x: px, y: py, r: rad, key, hits: 0, born: intro ? -Math.hypot(px - x, py - y) / 2600 : 0,
               squash: 0, sv: 0, nx: 0, ny: -1, mood: 0, glow: 0, ph: r() * TAU, tilt: r.range(-0.5, 0.5)
             };
-            this.planets.push(pl);
+            this.planets.push(pl); planet = pl;
             if (r() < 0.30) {               // anel de estrelas orbitando
               const n = 5, orb = rad + 74;
               for (let q = 0; q < n; q++) {
@@ -315,6 +316,7 @@
               }
             }
           } else this.refill(mx, my, r() < 0.5).air = true;
+          space.fill(this, key, this.seed, i, j, mx, my, CELL_W, CELL_H, planet, intro ? { x, y } : null);
         }
       }
     }
@@ -327,7 +329,7 @@
       }
       for (let i = P.length - 1; i >= 0; i--) if (!this.cells.has(P[i].key)) { P[i] = P[P.length - 1]; P.pop(); }
       for (let i = this.consts.length - 1; i >= 0; i--) if (!this.cells.has(this.consts[i].key)) this.consts.splice(i, 1);
-      for (let i = items.length - 1; i >= 0; i--) { const o = items[i].orb || items[i].con; if (o && !items[i].home && !this.cells.has(o.key)) this.drop(i); }
+      for (let i = items.length - 1; i >= 0; i--) { const o = items[i].orb || items[i].con, k = o ? o.key : items[i].cell; if (k !== null && !items[i].home && !this.cells.has(k)) this.drop(i); }
     }
 
     /* ---------- passo do mundo (uma vez por quadro) ---------- */
@@ -351,11 +353,13 @@
         const it = items[i];
         it.t += dt; it.life -= dt;
         if (it.orb) { it.orb.a += it.orb.w * dt; it.x = it.orb.x + Math.cos(it.orb.a) * it.orb.r; it.y = it.orb.y + Math.sin(it.orb.a) * it.orb.r; }
+        else if (it.cell !== null && !it.free) space.update(it, dt);
         else if (it.free) {
           it.x += it.vx * dt; it.y += it.vy * dt; it.a += it.va * dt;
           if (it.k === 'star') {
             it.vx = damp(it.vx, 0, 1.6, dt); it.vy = damp(it.vy, 60, 1.6, dt);
             if (it.t > 0.38) it.home = true;                    // depois do salto, procura o jogador
+          } else if (it.cell !== null) {                        // sucata arremessada no espaço: segue reto
           } else {                                              // cone ou barricada arremessados
             it.vy += C.G * dt;
             const g = this.terrain.base(it.x) - 8;
@@ -364,7 +368,7 @@
         }
         if (it.k === 'trapeze' && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
-        const far = it.orb || it.con ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
+        const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
       }
       if (this.field) {

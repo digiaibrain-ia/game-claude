@@ -121,7 +121,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #garagem .quem { padding: 0 8px 12px; }
 .painel { display: flex; flex-direction: column; min-height: 0; margin: 0 calc(-1 * var(--pr)) calc(-1 * var(--pb)) calc(-1 * var(--pl)); }
 .painel .balcao { padding-bottom: calc(6px + var(--pb)); }
-#g-lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#g-lista { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.moto { min-width: 0; }
+.moto canvas, .moto svg { max-width: 100%; height: auto; }
 .moto { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 82px; padding: 5px 2px 6px; border: 3.5px solid var(--ink); border-radius: 14px; background: #b79bd0; color: var(--ink); }
 .moto small { font-size: 14px; line-height: 1; }
 .moto.tenho { background: #e3d2ee; }
@@ -218,6 +220,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #dev button[aria-pressed="true"] { background: #17c3b2; border-color: #17c3b2; color: var(--ink); }
 #dev button:disabled { opacity: .45; }
 #dev .d-ok { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.d-topo { position: sticky; top: -10px; z-index: 1; padding-top: 6px; background: rgb(30, 10, 44); }
 .d-topo, .d-linha { display: flex; align-items: center; gap: 8px; } .d-topo { justify-content: space-between; margin: -4px 0; } .d-topo b { font: 18px/1 var(--title); }
 #dev .d-x { width: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .d-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
 .d-linha > button { flex: 1; } .d-vel { display: flex; gap: 5px; } #dev .d-vel button { width: 44px; padding: 0; }
@@ -227,6 +230,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .d-diz { margin: 0; line-height: 1.3; } .d-diz:empty { display: none; }
 .d-texto { width: 100%; height: 120px; padding: 8px; border: 0; border-radius: 9px; background: rgba(255, 241, 208, .92); color: var(--ink); font: 13px/1.35 Grandstander, sans-serif; -webkit-user-select: text; user-select: text; }
 .dev-aberto #b-drone { display: none; }
+#b-parar { position: absolute; left: 50%; bottom: calc(var(--pb) + 10px); transform: translateX(-50%); min-height: 46px; padding: 6px 16px; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); color: var(--ink); font: 800 15px/1.1 Grandstander, sans-serif; white-space: nowrap; z-index: 6; pointer-events: auto; }
+#b-parar[hidden] { display: none; }
 @media (orientation: landscape) and (max-width: 600px) { #dev:not(.no-menu) { width: 266px; } }
 #loja:not([hidden]) ~ #b-dev { display: none; }
 /* Deitado: na corrida o painel vai para a direita, longe do piloto e abaixo da pausa. */

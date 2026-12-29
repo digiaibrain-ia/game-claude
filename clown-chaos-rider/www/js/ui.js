@@ -85,7 +85,7 @@
       this.buildStore();
       this.buildGifts();
     }
-    rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
+    rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' || id === 'monociclo' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, monociclo: 1.02, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
       const b = make('button', 'tk item'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${name}</b><small></small>`), s = make('span', 'tk-b');
       a.appendChild(icon(ic === 'horns' ? 'horn' : ic, 40)); a.appendChild(t); const p = make('span', 'furos'); t.appendChild(p); b.appendChild(a); b.appendChild(s); b.onclick = fn;

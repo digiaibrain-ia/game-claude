@@ -30,12 +30,15 @@ if (process.argv[2] === '--arquivo') {
   })();
 } else {
   const files = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js')).sort(), t0 = Date.now(); let ok = 0, bad = 0;
-  Promise.all(files.map(f => new Promise(done => {
+  const each = f => new Promise(done => {
     const p = spawn(process.execPath, [__filename, '--arquivo', f, process.argv[2] || '']); let out = '';
     p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
     p.on('close', code => {
       const m = out.match(/#fim (\d+) (\d+)/); if (m) { ok += +m[1]; bad += +m[2]; } else bad++;
       const body = out.replace(/#fim.*\n?/, ''); if (body.trim()) console.log(`${f}\n${body.trimEnd()}${m ? '' : `\n  ✗ o arquivo parou no meio (código ${code})`}`); done();
     });
-  }))).then(() => { console.log(`\n${ok} passaram, ${bad} falharam — ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(bad ? 1 : 0); });
+  });
+  // o arquivo único mede prazos de abertura: roda depois, sem disputar o processador
+  const last = 'arquivo.test.js';
+  Promise.all(files.filter(f => f !== last).map(each)).then(() => each(last)).then(() => { console.log(`\n${ok} passaram, ${bad} falharam — ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(bad ? 1 : 0); });
 }

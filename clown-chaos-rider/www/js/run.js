@@ -362,6 +362,7 @@
         if (it.k === 'ramp' || this.held) continue;
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
+        if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
           case 'cone':
