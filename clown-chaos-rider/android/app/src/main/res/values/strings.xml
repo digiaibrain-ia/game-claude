@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Clown Chaos Rider</string>
+    <string name="title_activity_main">Clown Chaos Rider</string>
+    <string name="package_name">com.clownchaos.rider</string>
+    <string name="custom_url_scheme">com.clownchaos.rider</string>
+</resources>

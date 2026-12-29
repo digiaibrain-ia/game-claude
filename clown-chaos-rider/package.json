@@ -1,10 +1,25 @@
 {
   "name": "clown-chaos-rider",
   "private": true,
-  "description": "Jogo arcade 2D para celular: lançamento, física caótica e pinball espacial. HTML5 puro, sem dependências.",
+  "description": "Jogo arcade 2D para celular: lançamento, física caótica e pinball espacial. Jogo em HTML5 puro, empacotado com Capacitor.",
   "scripts": {
     "test": "node tests/run.js",
     "balance": "node tests/robo.js 40",
-    "build": "node tools/build-single.js"
+    "build": "node tools/build-single.js",
+    "sync": "node tools/set-keys.js && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2",
+    "@capacitor/ios": "8.7.2",
+    "@revenuecat/purchases-capacitor": "15.5.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

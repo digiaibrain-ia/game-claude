@@ -56,3 +56,19 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 - Mais recargas no céu, na pista e no espaço; toda corrida continua terminando sozinha.
 
 **Fora:** mudar preços da oficina ou a força do impulso.
+
+## Marco: aplicativo Android/iOS, Loja VIP e build na nuvem
+
+**Objetivo:** empacotar o mesmo jogo com Capacitor, vender três pacotes e gerar o Android no GitHub.
+
+**Critérios de aceite**
+- Jogo inteiro em `www/`, funcionando sem internet; o arquivo único continua sendo gerado.
+- `appId` `com.clownchaos.rider`; projetos `android/` e `ios/`; ícone próprio.
+- Loja VIP no menu e na oficina, com 3 pacotes e "Restaurar Compras".
+- No navegador, compra simulada e avisada como teste. No app, nunca simula: sem chave, a loja fica indisponível.
+- Restaurar devolve os itens permanentes e nunca credita as mesmas estrelas duas vezes.
+- GitHub Actions gera APK de teste e AAB a cada push que mexa no jogo; `DEPLOY.md` explica chaves e segredos.
+
+**Fora:** anúncios, assinaturas, build de iOS na nuvem, envio automático às lojas.
+
+**Dependências (pedidas neste marco):** Capacitor 8 e o plugin do RevenueCat. O jogo em si segue sem dependência.

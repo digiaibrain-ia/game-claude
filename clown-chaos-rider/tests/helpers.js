@@ -4,6 +4,7 @@
    o resultado se repete. Trava de segurança: a página só pode falar com arquivos locais. */
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
+const WWW = path.join(ROOT, 'www');
 const LOCAL = /^(file:|data:|blob:)/;
 
 let browser = null;
@@ -12,7 +13,7 @@ const getBrowser = () => browser || (browser = require('playwright').chromium.la
 
 /* opts: file, w, h, seed, save (texto cru do localStorage), live (deixa o laço rodar), ctx */
 async function open(opts) {
-  const o = Object.assign({ file: 'index.html', w: 390, h: 780, seed: 11 }, opts), b = await getBrowser();
+  const o = Object.assign({ file: 'www/index.html', w: 390, h: 780, seed: 11 }, opts), b = await getBrowser();
   const ctx = o.ctx || await b.newContext({ viewport: { width: o.w, height: o.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   if (!o.ctx) {
     ctx.blocked = [];
@@ -37,4 +38,4 @@ async function open(opts) {
   const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await touch('touchEnd', []); };
   return { page, ctx, errors, cdp, touch, swipe, tap };
 }
-module.exports = { ROOT, open, closeBrowser, getBrowser };
+module.exports = { ROOT, WWW, open, closeBrowser, getBrowser };

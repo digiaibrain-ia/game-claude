@@ -1,7 +1,7 @@
 'use strict';
 /* telas.test.js — o jogo de verdade no navegador: telas, toque real, câmera, save e memória. */
 const assert = require('assert'), fs = require('fs'), path = require('path');
-const { open, ROOT } = require('./helpers');
+const { open, ROOT, WWW } = require('./helpers');
 const state = page => page.evaluate(() => __ccr.state);
 const RICH = JSON.stringify({ stars: 99999, runs: 5, best: { distance: 100, altitude: 50, combo: 1, stars: 5 }, seen: { launch: 9, boost: 9, steer: 9, space: 9, drone: 9 } });
 /* Pula para o fim das animações de entrada, para medir e tocar as coisas no lugar final. */
@@ -25,7 +25,7 @@ test('estados: trocas sem sentido são recusadas', async () => {
   const g = await open(); assert.deepStrictEqual(await g.page.evaluate(() => { const G = __ccr, r = [G.go('SPACE_PINBALL'), G.go('DRONE_ASCENT'), G.go('NADA'), G.state]; G.play(); r.push(G.go('GARAGE'), G.state); return r; }), [false, false, false, 'MENU', false, 'LAUNCH']);
 });
 test('reações: todo aviso das regras tem uma resposta na tela', () => {
-  const src = f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ev = new Set(), juice = src('juice.js');
+  const src = f => fs.readFileSync(path.join(WWW, 'js', f), 'utf8'), ev = new Set(), juice = src('juice.js');
   for (const m of src('run.js').matchAll(/this\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
   for (const e of ev) { if (e === 'start' || e === 'drone-gone') continue; assert(new RegExp(`(^|\\s)'?${e}'?\\(`, 'm').test(juice), 'sem reação: ' + e); } assert(ev.size > 20);
 });
@@ -103,7 +103,7 @@ const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [568
 for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe, botões com 44 px`, async () => {
   const g = await open({ w, h, save: JSON.stringify({ stars: 123456, runs: 5, calls: 2, levels: { horns: 5 }, best: { distance: 12344, altitude: 5, combo: 1, stars: 5 } }) });
   const check = async name => { await settle(g); return g.page.evaluate(name => {
-    const out = [], W = innerWidth, H = innerHeight, vis = e => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden', inScroll = e => e.closest('.rola'), top = document.getElementById('pausa').hidden ? document : document.getElementById('pausa');
+    const out = [], W = innerWidth, H = innerHeight, vis = e => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden', inScroll = e => e.closest('.rola'), top = ['l-sim', 'pausa'].map(i => document.getElementById(i)).find(e => !e.hidden && (e.id === 'l-sim' || e.offsetParent !== null)) || (document.getElementById('pausa').hidden ? document : document.getElementById('pausa'));
     const btn = Array.from(top.querySelectorAll('button')).filter(vis), box = btn.map(b => b.getBoundingClientRect()), id = b => b.id || b.className + '/' + b.textContent.trim().slice(0, 12);
     btn.forEach((b, i) => { const r = box[i]; if (r.width < 43.5 || r.height < 43.5) out.push(`${id(b)} pequeno ${r.width | 0}x${r.height | 0}`); if (r.left < -0.5 || r.right > W + 0.5) out.push(`${id(b)} sai pelos lados`); if (!inScroll(b) && (r.top < -0.5 || r.bottom > H + 0.5)) out.push(`${id(b)} sai em cima/embaixo`);
       for (let j = i + 1; j < btn.length; j++) { const q = box[j]; if (inScroll(b) !== inScroll(btn[j]) || b.id === 'b-nariz') continue; if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1) out.push(`${id(b)} sobre ${id(btn[j])}`); } });
@@ -115,6 +115,7 @@ for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe
     return Array.from(new Set(out)).map(s => name + ': ' + s);
   }, name); };
   const all = await check('menu'); await g.page.evaluate(() => { document.querySelector('claude-share').hidden = false; }); all.push(...await check('menu com compartilhar'));      // o botão que só existe no link do Claude também tem de caber
+  await g.page.evaluate(() => __ccr.ui.openStore()); all.push(...await check('loja')); await g.page.evaluate(() => { document.querySelector('.pacote').click(); }); all.push(...await check('loja, confirmação')); await g.page.evaluate(() => { __ccr.ui.reply(false); __ccr.ui.closeStore(); });
   await g.page.evaluate(() => __ccr.go('GARAGE')); all.push(...await check('garagem')); await g.page.evaluate(() => { __ccr.go('SHOP'); }); all.push(...await check('oficina'));
   for (const l of [2, 3, 4, 5]) { await g.page.evaluate(l => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = l; d.calls = l - 2; __ccr.ui.refresh(); }, l); all.push(...await check('oficina nível ' + l)); }      // preços de 3 e 4 dígitos, e tudo no máximo
   await g.page.evaluate(() => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = u === 'horns' ? 5 : 0; d.calls = 2; __ccr.ui.refresh(); });      // 8 buzinas e o botão do drone na tela
@@ -145,7 +146,7 @@ test('save: corrompido ou adulterado não quebra; incompleto aproveita o que pre
 });
 test('save: sem localStorage o jogo funciona igual', async () => {
   const b = await open(), page = await b.ctx.newPage(), err = []; page.on('pageerror', e => err.push(e.message)); await page.addInitScript(() => { window.__pauseLoop = true; Object.defineProperty(window, 'localStorage', { get() { throw new Error('bloqueado'); } }); });
-  await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); const s = await page.evaluate(() => { __ccr.store.earn(200); const ok = __ccr.store.buyUpgrade('wheels'); __ccr.play(); __ccr.tick(1 / 60); return [ok, __ccr.state, __ccr.store.persistent]; }); assert.deepStrictEqual(s, [true, 'LAUNCH', false]); assert.deepStrictEqual(err, []);
+  await page.goto('file://' + path.join(WWW, 'index.html')); await page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); const s = await page.evaluate(() => { __ccr.store.earn(200); const ok = __ccr.store.buyUpgrade('wheels'); __ccr.play(); __ccr.tick(1 / 60); return [ok, __ccr.state, __ccr.store.persistent]; }); assert.deepStrictEqual(s, [true, 'LAUNCH', false]); assert.deepStrictEqual(err, []);
 });
 test('save: sair ou recarregar no meio da corrida não perde as estrelas pegas', async () => {
   const g = await open({ save: JSON.stringify({ stars: 5, runs: 2 }) }); await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'FLYING'); __ccr.run.stars = 40; }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); assert.strictEqual(await g.page.evaluate(() => __ccr.store.data.stars), 45);

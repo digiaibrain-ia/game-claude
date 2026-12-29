@@ -2,12 +2,21 @@
 
 Jogo arcade 2D para celular: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa,
 voa a buzinadas, pega carona num Super Drone até o espaço e volta quicando em planetas.
-HTML, CSS e JavaScript puros: sem dependências, sem arquivos de som e sem imagens.
+O jogo é HTML, CSS e JavaScript puros, sem arquivos de som e sem imagens; só o empacotamento
+como app usa o Capacitor e o RevenueCat.
+
+## Aplicativo e Loja VIP
+
+- O jogo fica em `www/` e funciona sem internet. `android/` e `ios/` são os projetos do Capacitor.
+- Para abrir no navegador: `www/index.html` ou o arquivo único `clown-chaos-rider.html`.
+- A Loja VIP (menu e oficina) simula as compras no navegador; no app, usa o RevenueCat.
+- `npm ci && npm run sync` atualiza os projetos nativos. O GitHub Actions gera o APK e o AAB.
+- Chaves, assinatura e envio às lojas: veja [DEPLOY.md](DEPLOY.md).
 
 ## Jogar
 
 - Arquivo único: abra `clown-chaos-rider.html` no navegador do celular ou do computador.
-- Versão em arquivos: abra `index.html`. Não precisa de servidor.
+- Versão em arquivos: abra `www/index.html`. Não precisa de servidor.
 
 | Momento | No celular | No teclado |
 |---|---|---|
@@ -32,17 +41,18 @@ HTML, CSS e JavaScript puros: sem dependências, sem arquivos de som e sem image
 
 | Arquivo | Papel |
 |---|---|
-| `index.html`, `style.css`, `fonts/` | Telas, botões e fontes |
-| `js/config.js` | Todos os números de equilíbrio: física, veículos, upgrades, preços, planetas |
-| `js/physics.js` | Corpo rígido com subpassos de 1/240 s, terreno, gravidade e ar por altitude, planetas |
-| `js/world.js` | Geração do mundo a partir de uma semente: ladeira, pista, estrelas, espaço |
-| `js/run.js` | Regras de uma corrida: cargas, drone, combos, fim |
-| `js/storage.js` | Progresso no `localStorage`, com filtro contra save estragado |
-| `js/audio.js` | Todos os sons, sintetizados na hora |
-| `js/sprites.js`, `js/props.js`, `js/scenery.js` | Desenho: personagens e veículos; objetos, drone e planetas; céu e cidade |
-| `js/particles.js`, `js/juice.js`, `js/overlay.js` | Partículas e textos; reação a cada acontecimento; medidor, dicas e altímetro |
-| `js/input.js`, `js/ui.js` | Dedo, mouse e teclado; telas, garagem e oficina |
-| `js/main.js` | Estados, laço de quadros, câmera e desenho |
+| `www/index.html`, `www/style.css`, `www/fonts/` | Telas, botões e fontes |
+| `www/js/store.js`, `www/js/store-config.js` | Loja VIP e chaves públicas |
+| `www/js/config.js` | Todos os números de equilíbrio: física, veículos, upgrades, preços, planetas |
+| `www/js/physics.js` | Corpo rígido com subpassos de 1/240 s, terreno, gravidade e ar por altitude, planetas |
+| `www/js/world.js` | Geração do mundo a partir de uma semente: ladeira, pista, estrelas, espaço |
+| `www/js/run.js` | Regras de uma corrida: cargas, drone, combos, fim |
+| `www/js/storage.js` | Progresso no `localStorage`, com filtro contra save estragado |
+| `www/js/audio.js` | Todos os sons, sintetizados na hora |
+| `www/js/sprites.js`, `www/js/props.js`, `www/js/scenery.js` | Desenho: personagens e veículos; objetos, drone e planetas; céu e cidade |
+| `www/js/particles.js`, `www/js/juice.js`, `www/js/overlay.js` | Partículas e textos; reação a cada acontecimento; medidor, dicas e altímetro |
+| `www/js/input.js`, `www/js/ui.js` | Dedo, mouse e teclado; telas, garagem e oficina |
+| `www/js/main.js` | Estados, laço de quadros, câmera e desenho |
 
 `config`, `physics`, `world` e `run` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
 onde os robôs de teste jogam corridas inteiras em milésimos de segundo.
@@ -52,7 +62,7 @@ abertas direto do aparelho (`file://`). Cada um se registra num objeto único, `
 
 ## Ajustar o jogo
 
-Tudo mora em `js/config.js`. Exemplos: força da buzina em `BOOST`, preço e física de cada veículo em `VEHICLES`,
+Tudo mora em `www/js/config.js`. Exemplos: força da buzina em `BOOST`, preço e física de cada veículo em `VEHICLES`,
 custo dos upgrades em `UPGRADES`, intervalo do drone em `droneEvery`. Depois rode `npm run balance`
 e compare: a primeira corrida deve chegar ao espaço, e cada nível deve ir mais longe que o anterior.
 

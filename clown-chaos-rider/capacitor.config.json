@@ -1,0 +1,9 @@
+{
+  "appId": "com.clownchaos.rider",
+  "appName": "Clown Chaos Rider",
+  "webDir": "www",
+  "backgroundColor": "#57b7fb",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "hidden": true }
+  }
+}

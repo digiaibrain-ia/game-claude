@@ -1,0 +1,81 @@
+/* storage.js — progresso salvo no aparelho (localStorage).
+   Tudo o que vem do disco passa por um filtro: um save corrompido, de outra versão ou
+   editado à mão nunca derruba o jogo. Sem localStorage (janela anônima, página dentro de
+   outra), o progresso vale só enquanto a página estiver aberta. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const KEY = 'clown-chaos-rider:v1';
+  const int = (v, max) => { v = Math.floor(Number(v)); return v > 0 ? Math.min(v, max || 9999999) : 0; };   // NaN e negativo viram 0
+
+  /* Devolve um progresso sempre completo e válido, a partir de qualquer coisa. */
+  function clean(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {}, best = r.best && typeof r.best === 'object' ? r.best : {};
+    const levels = r.levels && typeof r.levels === 'object' ? r.levels : {}, seen = r.seen && typeof r.seen === 'object' ? r.seen : {};
+    const d = {
+      stars: int(r.stars), total: int(r.total), runs: int(r.runs),
+      best: { distance: int(best.distance), altitude: int(best.altitude), combo: int(best.combo), stars: int(best.stars) },
+      char: r.char === 'palhaca' ? 'palhaca' : 'palhaco',
+      owned: CCR.VEHICLES.filter(v => v.price === 0 || (Array.isArray(r.owned) && r.owned.indexOf(v.id) >= 0)).map(v => v.id),
+      vehicle: 'skate', levels: {}, calls: int(r.calls, CCR.DRONE_CALL.max), mute: r.mute === true,
+      seen: { launch: int(seen.launch, 9), boost: int(seen.boost, 9), steer: int(seen.steer, 9), space: int(seen.space, 9), drone: int(seen.drone, 9) }
+    };
+    if (d.owned.indexOf(r.vehicle) >= 0) d.vehicle = r.vehicle;
+    // compras: itens permanentes, transações já entregues e a compra que ficou no meio do caminho
+    const txs = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length < 200).slice(-200) : []);
+    d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
+    d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
+    for (const u of CCR.UPGRADES) d.levels[u.id] = int(levels[u.id], CCR.MAX_LEVEL);
+    return d;
+  }
+
+  class Store {
+    constructor() { this.data = clean(null); this.persistent = true; }
+    load() {
+      let raw = null;
+      try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
+      this.data = clean(raw);
+      return this.data;
+    }
+    save() {
+      try { root.localStorage.setItem(KEY, JSON.stringify(this.data)); this.persistent = true; } catch (e) { this.persistent = false; }
+      return this.persistent;
+    }
+    /* Usado para manter o progresso quando a página é trocada por uma versão nova. */
+    adopt(raw) { if (raw && clean(raw).runs >= this.data.runs) this.data = clean(raw); }
+
+    get stars() { return this.data.stars; }
+    earn(n) { n = int(n); this.data.stars += n; this.data.total += n; }
+    spend(n) { if (this.data.stars < n) return false; this.data.stars -= n; return true; }
+
+    /* Compras: devolvem true se deu certo; quem não tem estrelas não perde nada. */
+    buyVehicle(id) {
+      const v = CCR.vehicle(id), d = this.data;
+      if (v.id !== id || d.owned.indexOf(id) >= 0 || !this.spend(v.price)) return false;
+      d.owned.push(id); d.vehicle = id; this.save(); return true;
+    }
+    equip(id) { if (this.data.owned.indexOf(id) < 0) return false; this.data.vehicle = id; this.save(); return true; }
+    upgradeCost(id) { const u = CCR.UPGRADES.find(x => x.id === id), l = this.data.levels[id]; return u && l < CCR.MAX_LEVEL ? u.cost[l] : null; }
+    buyUpgrade(id) {
+      const cost = this.upgradeCost(id);
+      if (cost === null || !this.spend(cost)) return false;
+      this.data.levels[id]++; this.save(); return true;
+    }
+    buyCall() {
+      if (this.data.calls >= CCR.DRONE_CALL.max || !this.spend(CCR.DRONE_CALL.price)) return false;
+      this.data.calls++; this.save(); return true;
+    }
+
+    /* Fim de corrida: guarda estrelas e recordes. Devolve quais recordes caíram. */
+    finishRun(s) {
+      const b = this.data.best, rec = {};
+      for (const k of ['distance', 'altitude', 'combo', 'stars']) { rec[k] = s[k] > b[k]; if (rec[k]) b[k] = int(s[k]); }
+      rec.first = this.data.runs === 0;
+      this.data.runs++;
+      this.save();
+      return rec;
+    }
+  }
+  Store.KEY = KEY; Store.clean = clean;
+  CCR.Store = Store;
+})(typeof globalThis !== 'undefined' ? globalThis : window);

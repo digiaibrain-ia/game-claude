@@ -1,0 +1,64 @@
+name: Clown Chaos Rider - Android
+
+on:
+  push:
+    paths:
+      - 'clown-chaos-rider/**'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: clown-chaos-rider
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clown-chaos-rider/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Gravar a chave pública do RevenueCat
+        run: node tools/set-keys.js
+        env:
+          REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
+      - run: npx cap sync android
+      - name: Preparar a chave de assinatura
+        if: env.HAS_KEYSTORE == 'true'
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: Compilar APK de teste e AAB de produção
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+        working-directory: clown-chaos-rider/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk-de-teste
+          path: clown-chaos-rider/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: aab-${{ env.HAS_KEYSTORE == 'true' && 'assinado' || 'sem-assinatura' }}
+          path: clown-chaos-rider/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

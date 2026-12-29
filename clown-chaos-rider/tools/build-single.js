@@ -4,10 +4,10 @@
    Uso: node tools/build-single.js */
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'clown-chaos-rider.html');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const WWW = path.join(ROOT, 'www'), read = f => fs.readFileSync(path.join(WWW, f), 'utf8');
 
 function build() {
-  const css = read('style.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, f)).toString('base64')})`);
+  const css = read('style.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(WWW, f)).toString('base64')})`);
   const html = read('index.html')
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => {

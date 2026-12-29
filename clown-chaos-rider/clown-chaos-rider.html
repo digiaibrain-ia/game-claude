@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Clown Chaos Rider</title>
-<meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
+<meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#57b7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clown Chaos">
 <meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 /* style.css — a cara do circo: toldo listrado, balcão roxo e bilhetes picotados.
    Bilhete (.tk) = corpo (.tk-a) + canhoto (.tk-b): duas molduras SVG que se encontram no picote. */
@@ -48,7 +49,7 @@ button:focus-visible { outline: 4px solid #29e6ff; outline-offset: 3px; border-r
 canvas { display: block; }
 
 #ui {
-  --pt: max(10px, env(safe-area-inset-top, 0px)); --pr: max(12px, env(safe-area-inset-right, 0px)); --pb: max(12px, env(safe-area-inset-bottom, 0px)); --pl: max(12px, env(safe-area-inset-left, 0px));
+  --pt: max(10px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); --pr: max(12px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px))); --pb: max(12px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); --pl: max(12px, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
   position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: var(--pt) var(--pr) var(--pb) var(--pl); pointer-events: none; opacity: 0;
 }
 .pronto #ui { opacity: 1; }
@@ -296,6 +297,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #resumo .maior b { font-size: 27px; }
 }
 @media (orientation: landscape) and (max-width: 600px) {
+  .vip.larga small { display: none; }
   .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; }
   .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 5px 9px 3px; } #resumo div { gap: 5px; } #resumo span { font-size: 14px; } #resumo b { font-size: 15.5px; } #resumo .maior span { font-size: 15px; } #resumo .maior b { font-size: 21px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
 }
@@ -303,6 +305,41 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .painel, #oficina .painel { align-self: center; margin: 0; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden; }
   .painel .balcao, #oficina .painel .balcao { padding: 26px 16px 16px; }
   #o-lista { gap: 12px; } #garagem .quem { padding-bottom: 14px; }
+}
+
+/* ================= Loja VIP ================= */
+.vip { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px; border: 3.5px solid var(--ink); border-radius: 23px; background: var(--yellow); box-shadow: 0 4px 0 var(--ink); color: var(--ink); white-space: nowrap; }
+.vip b { font: 15px/1 var(--title); }
+#b-loja > span { display: none; }
+.vip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.vip.larga { height: auto; min-height: 50px; border-radius: 16px; justify-content: flex-start; padding: 4px 14px; }
+.vip.larga small { margin-left: auto; font-size: 13px; }
+#loja { margin: calc(-1 * var(--pt)) calc(-1 * var(--pr)) calc(-1 * var(--pb)) calc(-1 * var(--pl)); padding: var(--pt) var(--pr) var(--pb) var(--pl); background: var(--counter); color: var(--cream); pointer-events: auto; gap: 12px; }
+#loja > header { color: var(--ink); }
+#loja > header, #l-lista, .l-pe { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+#l-lista { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; }
+.pacote { flex: none; }
+.pacote .tk-a { gap: 8px; }
+.pacote .tk-a > canvas { flex: none; margin: -6px 0; }
+.pacote .txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.pacote .txt b { font-size: 17px; }
+.pacote .txt small { font-size: 13.5px; color: #6b2f63; margin-top: 2px; }
+.pacote .tk-b { width: 100px; font-size: 14px; white-space: nowrap; }
+.l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
+.l-pe p { color: var(--cream); font-size: 14px; }
+.l-pe .bt { flex: none; white-space: nowrap; }
+#l-sim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2 { font-size: 22px; }
+#l-sim .bt { color: var(--ink); }
+#l-sim #b-pagar { background: var(--yellow); }
+@media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
+@media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  #loja { gap: 6px; } #l-lista { gap: 8px; }
+  .l-pe { flex-direction: row; justify-content: center; gap: 12px; } .l-pe p { font-size: 13px; text-align: left; }
+  #l-sim .balcao { padding: 18px 16px 12px; gap: 6px; } #l-sim h2 { font-size: 19px; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
@@ -345,6 +382,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b></div>
       <!-- só aparece quando o jogo é aberto pelo link do Claude, que é quem abre a janela de compartilhar -->
       <claude-share hidden><button class="ib" aria-label="Compartilhar o jogo"><svg><use href="#i-partilha"/></svg></button></claude-share>
+      <button class="vip" id="b-loja" aria-label="Loja VIP"><span data-ic="vip" data-px="30"></span><b>Loja VIP</b></button>
       <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
     </header>
     <h1 class="logo" aria-label="Clown Chaos Rider">
@@ -423,6 +461,33 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     <div class="acoes">
       <button class="bt ico" id="b-garagem2"><span></span><small>Garagem</small></button>
       <button class="tk grande" id="b-denovo"><span class="tk-a"><b>Jogar<span id="o-denovo"> de novo</span></b></span><span class="tk-b"><svg><use href="#i-play"/></svg></span></button>
+    </div>
+  </section>
+
+  <!-- ================= Loja VIP ================= -->
+  <section id="loja" class="tela" hidden>
+    <header>
+      <button class="ib" id="b-fecha-loja" aria-label="Fechar a loja"><svg><use href="#i-voltar"/></svg></button>
+      <h2>Loja VIP</h2>
+      <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b></div>
+      <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
+    </header>
+    <div id="l-lista" class="rola"></div>
+    <div class="l-pe">
+      <button class="bt" id="b-restaurar">Restaurar Compras</button>
+      <p id="l-nota"></p>
+    </div>
+    <div id="l-sim" role="dialog" aria-modal="true" aria-labelledby="l-tit" hidden>
+      <div class="caixa">
+        <div class="toldo"></div>
+        <div class="balcao">
+          <h2 id="l-tit">Compra de teste</h2>
+          <p><b id="l-qual"></b><br><span id="l-quanto"></span></p>
+          <p>Simulação: nada é cobrado.</p>
+          <button class="bt" id="b-pagar">Simular pagamento</button>
+          <button class="bt" id="b-desistir">Cancelar</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -620,6 +685,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.droneTop = l => 18600 + 700 * l;
   /* Chamado de Drone: item de uso único comprado na oficina. */
   CCR.DRONE_CALL = { price: 100, max: 3 };
+  /* Pacote Super Drone Turbo: fração do intervalo entre passagens e chamados grátis por corrida. */
+  CCR.DRONE_PRO = { wait: 0.65, free: 1 };
 
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);
@@ -1211,6 +1278,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.rest = up('bounce') * this.veh.bounce;
       this.drag = C.DRAG * up('aero') * this.veh.drag;
       this.calls = opts.calls || 0;
+      this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
       this.first = !!opts.first;
 
       this.world.reset(opts.seed >>> 0, this.first);
@@ -1244,9 +1312,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
+    get callsLeft() { return this.calls + this.free; }
     droneWait(k) {
       const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
-      return base * (0.75 + this.world.airRnd() * 0.5);
+      return base * (this.pro ? CCR.DRONE_PRO.wait : 1) * (0.75 + this.world.airRnd() * 0.5);
     }
 
     /* ================= entradas do jogador ================= */
@@ -1341,8 +1410,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     callDrone() {
       const d = this.drone;
-      if (this.calls <= 0 || this.over || this.phase !== 'FLYING' || d.mode === 'lift' || d.mode === 'call') return false;
-      this.calls--;
+      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.free > 0) this.free--; else this.calls--;
       Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
       this.emit('drone-call');
       return true;
@@ -1735,7 +1804,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.phase === 'FLYING') {
         const still = b.touchT < 0.12 && b.speed < C.STOP_V;
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
-        const limit = this.charges > 0 || this.calls > 0 ? C.STOP_T_CHARGED : C.STOP_T;
+        const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.stopT > limit || this.t > C.MAX_TIME) this.finish();
       } else if (this.t > C.MAX_TIME) this.finish();
     }
@@ -1781,6 +1850,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       seen: { launch: int(seen.launch, 9), boost: int(seen.boost, 9), steer: int(seen.steer, 9), space: int(seen.space, 9), drone: int(seen.drone, 9) }
     };
     if (d.owned.indexOf(r.vehicle) >= 0) d.vehicle = r.vehicle;
+    // compras: itens permanentes, transações já entregues e a compra que ficou no meio do caminho
+    const txs = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length < 200).slice(-200) : []);
+    d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
+    d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
     for (const u of CCR.UPGRADES) d.levels[u.id] = int(levels[u.id], CCR.MAX_LEVEL);
     return d;
   }
@@ -1834,6 +1907,139 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
   Store.KEY = KEY; Store.clean = clean;
   CCR.Store = Store;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* store-config.js — chaves PÚBLICAS do SDK do RevenueCat (veja DEPLOY.md).
+   Vazias aqui: o build na nuvem preenche a partir dos Secrets do GitHub (tools/set-keys.js).
+   Nunca coloque aqui uma chave secreta (sk_...). */
+(function (root) {
+  'use strict';
+  root.CCR.STORE_KEYS = { android: '', ios: '' };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* store.js — Loja VIP: os três pacotes e a compra.
+   No aplicativo (Capacitor) a compra passa pelo RevenueCat, chamado pela ponte nativa, sem
+   empacotador. No navegador tudo é simulado, para testar a loja sem cobrar ninguém.
+   Regra de segurança: dentro do aplicativo NUNCA se simula; sem chave a loja fica fechada.
+   (O progresso salvo em si é o storage.js.) */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+
+  /* Preço daqui só vale na simulação: no aparelho aparece o preço cadastrado na loja. */
+  const PRODUCTS = [
+    { id: 'pack_stars_1000', icon: 'star', name: 'Baú de 1.000 Estrelas', desc: '1.000 estrelas na hora', price: 'R$ 4,90', stars: 1000, flag: null },
+    { id: 'pack_drone_pro', icon: 'drone', name: 'Super Drone Turbo + 500 Estrelas', desc: 'Drone mais vezes e 1 chamado grátis por corrida', price: 'R$ 9,90', stars: 500, flag: 'dronePro' },
+    { id: 'remove_ads', icon: 'vip', name: 'Passe Livre (Sem Anúncios)', desc: 'Premium para sempre: nenhum anúncio', price: 'R$ 14,90', stars: 0, flag: 'isPremium' }
+  ];
+  const CANCELLED = '1', ALREADY = '6', PENDING = '20';          // códigos de erro do RevenueCat
+  const SANDBOX_KEY = 'clown-chaos-rider:sandbox';               // o "recibo da loja" da simulação
+
+  class IAP {
+    /* store: o progresso salvo; ask(produto): janela de confirmação da simulação (Promise de sim/não). */
+    constructor(store, env) {
+      this.store = store; this.env = env || root;
+      this.ask = () => Promise.resolve(false); this.busy = false; this.ready = false; this.skus = {};
+    }
+    get native() { const c = this.env.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); }
+    get key() { const c = this.env.Capacitor, keys = CCR.STORE_KEYS || {}; return this.native ? keys[c.getPlatform()] || '' : ''; }
+    /* 'sandbox' no navegador, 'native' no aplicativo com chave, 'off' no aplicativo sem chave. */
+    get mode() { return !this.native ? 'sandbox' : this.key ? 'native' : 'off'; }
+    product(id) { return PRODUCTS.find(p => p.id === id); }
+    owns(id) { const p = this.product(id); return !!(p && p.flag && this.store.data[p.flag]); }
+    price(p) { const s = this.skus[p.id]; return (s && s.priceString) || (this.mode === 'sandbox' ? p.price : '—'); }
+    call(method, options) { return this.env.Capacitor.nativePromise('Purchases', method, options || {}); }
+
+    /* Liga o RevenueCat, busca os preços e acerta o que ficou pelo caminho. Pode ser chamada de novo. */
+    init() {
+      if (this.mode !== 'native' || this.ready) return Promise.resolve(this.ready);
+      if (this.starting) return this.starting;
+      const done = ok => { this.starting = null; return ok; };
+      this.starting = (this.configured ? Promise.resolve() : this.call('configure', { apiKey: this.key }).then(() => { this.configured = true; }))
+        .then(() => this.call('getProducts', { productIdentifiers: PRODUCTS.map(p => p.id), type: 'NON_SUBSCRIPTION' }))
+        .then(r => { for (const s of r.products || []) this.skus[s.identifier] = s; this.ready = Object.keys(this.skus).length > 0; return this.call('getCustomerInfo'); })
+        .then(r => { this.apply(r.customerInfo); return done(this.ready); })
+        .catch(() => done(false));
+      return this.starting;
+    }
+
+    /* Entrega um pacote. Cada transação dá estrelas uma vez só. */
+    grant(p, tx) {
+      const d = this.store.data;
+      if (d.purchases.indexOf(tx) < 0) { if (p.stars) this.store.earn(p.stars); d.purchases.push(tx); if (d.purchases.length > 200) d.purchases.shift(); }
+      if (p.flag) d[p.flag] = true;
+      if (d.pending && d.pending.id === p.id) d.pending = null;
+      this.store.save();
+    }
+    /* Itens permanentes voltam pelo histórico da conta; compra paga e não entregue (o app fechou
+       no meio) é entregue agora. */
+    apply(info) {
+      const d = this.store.data, restored = [];
+      if (!info) return restored;
+      for (const p of PRODUCTS) if (p.flag && (info.allPurchasedProductIdentifiers || []).indexOf(p.id) >= 0) { if (!d[p.flag]) restored.push(p); d[p.flag] = true; }
+      const w = d.pending, p = w && this.product(w.id);
+      if (p) {
+        const t = (info.nonSubscriptionTransactions || []).find(x => x.productIdentifier === w.id && w.had.indexOf(x.transactionIdentifier) < 0 && d.purchases.indexOf(x.transactionIdentifier) < 0);
+        if (t) this.grant(p, t.transactionIdentifier);
+      }
+      this.store.save();
+      return restored;
+    }
+
+    /* Devolve { status }: 'ok', 'cancel', 'owned', 'pending', 'off', 'busy' ou 'error'. */
+    buy(id) {
+      const p = this.product(id);
+      if (!p) return Promise.resolve({ status: 'error' });
+      if (this.busy) return Promise.resolve({ status: 'busy' });
+      if (this.owns(id)) return Promise.resolve({ status: 'owned', product: p });
+      if (this.mode === 'off') return Promise.resolve({ status: 'off' });
+      this.busy = true;
+      const done = status => { this.busy = false; return { status, product: p }; };
+      return (this.mode === 'sandbox' ? this.buySandbox(p) : this.buyNative(p)).then(done, () => done('error'));
+    }
+    buySandbox(p) {
+      return this.ask(p).then(yes => {
+        if (!yes) return 'cancel';
+        const receipt = this.receipt();
+        if (p.flag && receipt.indexOf(p.id) < 0) { receipt.push(p.id); try { this.env.localStorage.setItem(SANDBOX_KEY, JSON.stringify(receipt)); } catch (e) { /* sem disco */ } }
+        this.grant(p, 'sim-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36));
+        return 'ok';
+      });
+    }
+    receipt() { try { const r = JSON.parse(this.env.localStorage.getItem(SANDBOX_KEY)); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+    buyNative(p) {
+      const d = this.store.data, clear = () => { d.pending = null; this.store.save(); };
+      return this.init().then(ok => {
+        if (!ok || !this.skus[p.id]) return 'off';
+        // anota o que já existia: se o app morrer durante a compra, a transação nova é reconhecida
+        return this.call('getCustomerInfo').then(r => {
+          d.pending = { id: p.id, had: (r.customerInfo.nonSubscriptionTransactions || []).filter(x => x.productIdentifier === p.id).map(x => x.transactionIdentifier) }; this.store.save();
+          return this.call('purchaseStoreProduct', { product: this.skus[p.id] }).then(res => {
+            this.grant(p, res.transaction.transactionIdentifier); return 'ok';
+          }, e => {
+            const code = String((e && e.code) || ''), cancelled = code === CANCELLED || !!(e && e.data && e.data.userCancelled);
+            if (cancelled) { clear(); return 'cancel'; }
+            if (code === PENDING) return 'pending';
+            if (code === ALREADY) { clear(); return this.restore().then(() => (this.owns(p.id) ? 'owned' : 'error')); }
+            return 'error';
+          });
+        });
+      });
+    }
+
+    /* Obrigatório na App Store. Devolve { status: 'ok' | 'none' | 'off' | 'error', restored }.
+       Devolve os itens permanentes; estrelas já entregues não voltam. */
+    restore() {
+      const result = list => ({ status: list.length ? 'ok' : 'none', restored: list });
+      if (this.mode === 'off') return Promise.resolve({ status: 'off', restored: [] });
+      if (this.mode === 'sandbox') return Promise.resolve(result(this.apply({ allPurchasedProductIdentifiers: this.receipt() })));
+      return this.init().then(() => this.call('restorePurchases')).then(r => result(this.apply(r.customerInfo))).catch(() => ({ status: 'error', restored: [] }));
+    }
+  }
+  IAP.PRODUCTS = PRODUCTS; IAP.SANDBOX_KEY = SANDBOX_KEY;
+  CCR.IAP = IAP;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -3746,6 +3952,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (down && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (k === 'm' || k === 'M') { g.toggleMute(); return; }
         if ((k === 'p' || k === 'P' || k === 'Escape') && g.inRun) { g.pause(!g.paused); e.preventDefault(); return; }
+        if (k === 'Escape' && g.ui.storeOpen) { g.ui.closeStore(); return; }
         if (k === 'Escape' && (g.state === 'GARAGE' || g.state === 'SHOP')) { g.ui.back(); return; }
         if ((k === 'd' || k === 'D') && g.inRun && !g.paused) { g.run.callDrone(); return; }
       }
@@ -3782,6 +3989,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const PAINT = {
     star(c) { CCR.props.starShape(c, 32, 34, 27, false); },
     horn(c) { c.translate(32, 32); CCR.props.stamp(c, 'hornIcon', 0.5, 0.5, 0.98); },
+    vip(c) { c.beginPath(); [[8, 48], [6, 16], [21, 30], [32, 8], [43, 30], [58, 16], [56, 48]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 4.5; c.strokeStyle = INK; c.stroke(); for (const [x, y] of [[6, 16], [32, 8], [58, 16]]) { dot(c, x, y, 5.6, INK); dot(c, x, y, 3, '#ff4f9a'); } line(c, 11, 55, 53, 55, 8, INK); line(c, 12, 55, 52, 55, 3, '#ffc629'); },
     drone(c) { c.translate(32, 34); for (const [x, y, col] of [[-19, -9, '#ff4fb0'], [19, -9, '#29e6ff']]) { line(c, x, y, x, y + 8, 4, INK); line(c, x - 11, y, x + 11, y, 6.5, INK); line(c, x - 10, y, x + 10, y, 3, col); } CCR.props.stamp(c, 'drone', 0.5, 0.55, 0.27); for (const s of [-1, 1]) dot(c, s * 5 + 1, 2, 2.6, '#29e6ff'); line(c, -5, 12, -8, 24, 2.6, INK); line(c, 5, 12, 8, 24, 2.6, INK); line(c, -9, 24, 9, 24, 5, INK); line(c, -8, 24, 8, 24, 2, '#ffc629'); },
     wheels(c) { dot(c, 32, 32, 25, INK); dot(c, 32, 32, 21, '#ffc629'); dot(c, 32, 32, 14, INK); dot(c, 32, 32, 11, '#fff1d0'); for (let i = 0; i < 7; i++) dot(c, 32 + Math.cos(i / 7 * TAU) * 7.4, 32 + Math.sin(i / 7 * TAU) * 7.4, 2.6, '#8a6fa8'); dot(c, 32, 32, 3.6, INK); c.beginPath(); c.arc(32, 32, 17.4, -2.4, -1.2); c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = '#fff3b8'; c.stroke(); },
     bounce(c) {
@@ -3851,6 +4059,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // oficina
       this.tickets = CCR.UPGRADES.map(u => this.ticket(u.id, u.id, u.name, () => this.buy(u.id)));
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
+      this.buildStore();
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
     ticket(id, ic, name, fn) {
@@ -3872,6 +4081,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       e.oficina.addEventListener('click', ev => { if (g.last && root.performance.now() - this.openAt < 350) { ev.stopPropagation(); ev.preventDefault(); } }, true);
       // só mostra o contorno de foco para quem usa teclado
       root.addEventListener('keydown', () => { this.keys = true; }, true); for (const k of ['touchstart', 'mousedown']) root.addEventListener(k, () => { this.keys = false; }, true);
+      on('b-loja', () => { s.tap(); this.openStore(); }); e['b-loja2'].onclick = () => { s.tap(); this.openStore(); };
+      on('b-fecha-loja', () => { s.back(); this.closeStore(); }); on('b-restaurar', () => this.restore()); on('b-pagar', () => this.reply(true)); on('b-desistir', () => { s.back(); this.reply(false); });
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
       on('b-veiculo', () => this.ride());
       for (const b of doc.querySelectorAll('.mudo')) b.onclick = () => g.toggleMute();
@@ -3882,9 +4093,58 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     back() { const g = this.g; g.sound.back(); if (g.go('MENU')) g.idle(); }
 
+    /* ================= Loja VIP ================= */
+    buildStore() {
+      const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas e Drone Turbo</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
+      e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
+      this.packs = CCR.IAP.PRODUCTS.map(p => {
+        const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
+        a.appendChild(icon(p.icon, 44)); a.appendChild(t); b.appendChild(a); b.appendChild(s); b.onclick = () => this.purchase(p.id); e['l-lista'].appendChild(b); return { p, b, s };
+      });
+      g.iap.ask = p => new Promise(ok => { this.answer = ok; e['l-qual'].textContent = p.name; e['l-quanto'].textContent = p.price; e['l-sim'].hidden = false; if (this.keys) e['b-pagar'].focus({ preventScroll: true }); });
+    }
+    reply(yes) { const ok = this.answer; this.answer = null; this.el['l-sim'].hidden = true; if (ok) ok(yes); }
+    openStore() {
+      const g = this.g, e = this.el; if (this.storeOpen || (g.state !== 'MENU' && g.state !== 'SHOP')) return;
+      this.endCount(); this.storeOpen = true; this.under = g.state === 'MENU' ? e.menu : e.oficina; this.under.hidden = true; e.loja.hidden = false; this.refreshStore(); this.measure();
+      g.iap.init().then(() => this.refreshStore());
+    }
+    closeStore() {
+      if (!this.storeOpen) return;
+      this.reply(false); this.storeOpen = false; this.el.loja.hidden = true; if (this.under) this.under.hidden = false; this.refresh(); this.measure();
+    }
+    refreshStore() {
+      const iap = this.g.iap;
+      for (const k of this.packs) { const mine = iap.owns(k.p.id), text = mine ? 'Ativo' : iap.price(k.p); k.s.textContent = text; k.b.classList.toggle('cheio', mine); k.b.setAttribute('aria-label', `${k.p.name}. ${k.p.desc}. ${mine ? 'Você já tem' : 'Custa ' + text}`); }
+      const mode = iap.mode; this.el['l-nota'].textContent = mode === 'sandbox' ? 'Modo de teste: as compras são simuladas e nada é cobrado.' : mode === 'off' ? 'A loja ainda não está disponível neste aparelho.' : 'O pagamento é feito pela loja do seu celular.';
+      for (const n of doc.querySelectorAll('.saldo')) n.textContent = fmt(this.g.store.data.stars);
+    }
+    purchase(id) {
+      const g = this.g; g.sound.tap();
+      return g.iap.buy(id).then(r => {
+        if (r.status === 'busy') return r;
+        this.refreshStore(); this.refresh();
+        if (r.status === 'ok') { g.sound.unlockRide(); g.buzz([20, 30, 40]); this.toast(r.product.stars ? `+${fmt(r.product.stars)} estrelas! Obrigado` : 'Ativado! Obrigado'); }
+        else if (r.status === 'owned') this.toast('Você já tem este item');
+        else if (r.status === 'pending') this.toast('Pagamento em análise: o item chega quando for aprovado');
+        else if (r.status === 'off') this.toast('Loja indisponível agora. Tente mais tarde');
+        else if (r.status === 'error') this.toast('Não concluiu. Se houve cobrança, toque em Restaurar Compras');
+        return r;
+      });
+    }
+    restore() {
+      const g = this.g; g.sound.tap();
+      return g.iap.restore().then(r => {
+        this.refreshStore(); this.refresh();
+        this.toast(r.status === 'ok' ? 'Restaurado: ' + r.restored.map(p => p.name).join(', ') : r.status === 'none' ? 'Nenhuma compra nova para restaurar' : 'Não foi possível restaurar agora');
+        return r;
+      });
+    }
+
     /* ================= troca de tela ================= */
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
+      this.reply(false); this.storeOpen = false; e.loja.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
       if (state === 'SHOP') this.openShop(); else this.count = null;
@@ -3914,7 +4174,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
-      const calls = this.g.run.calls, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
+      const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);
     }
     fillGarage(d) {
@@ -4000,7 +4260,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
       }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
-      const can = r.calls > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
+      const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }
   UI.icon = icon; UI.fmt = fmt; void oval;
@@ -4039,7 +4299,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     constructor(canvas) {
       this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
       this.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      this.store = new CCR.Store(); this.sound = new CCR.Sound();
+      this.store = new CCR.Store(); this.iap = new CCR.IAP(this.store); this.sound = new CCR.Sound();
       this.parts = new CCR.Particles(); this.scene = new CCR.Scenery();
       this.rider = new CCR.sprites.Rider('palhaco', 'skate');
       this.state = 'BOOT'; this.stateT = 0; this.t = 0; this.clock = 0; this.paused = false;
@@ -4092,7 +4352,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -4106,7 +4366,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.last = null; this.wins = null; this.banked = 0; this.counting = true;
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, first: d.runs === 0 });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -4336,7 +4596,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const game = new Game(doc.getElementById('tela'));
     root.__ccr = game;
     let on = false;
-    const start = kept => { if (on) return; on = true; game.boot(kept); doc.documentElement.classList.add('pronto'); };
+    const start = kept => { if (on) return; on = true; game.boot(kept); doc.documentElement.classList.add('pronto'); game.iap.init().then(() => game.ui.refresh()); };
     // espera as fontes embutidas, mas nunca por muito tempo
     const fonts = doc.fonts && doc.fonts.load ? Promise.all([doc.fonts.load('30px Chango', 'Clown'), doc.fonts.load('800 20px Grandstander', 'Ação')]) : Promise.resolve();
     const wait = new Promise(ok => root.setTimeout(ok, 1500));

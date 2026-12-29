@@ -1,0 +1,587 @@
+/* run.js — as regras de uma corrida, do topo da ladeira até parar.
+   Junta física, mundo, cargas, drone e combos. Não desenha nem toca som: avisa o que
+   aconteceu por this.emit(evento, a, b, c), e o main.js reage com partículas, sons,
+   textos e câmera. Por isso a mesma regra roda no jogo e nos robôs de teste. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
+  const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
+  const C = CCR.CFG;
+
+  const HANG = 158;            // distância do centro do drone até o piloto pendurado
+  const GRAB = 96;             // raio para se agarrar ao trapézio
+  const LURE = 1700;           // até onde o drone percebe um risco na direção dele
+
+  class Run {
+    constructor(emit) {
+      this.emit = emit || (() => {});
+      this.body = new Body();
+      this.world = new CCR.World();
+      this.drone = {};
+      this.start({ seed: 1 });
+    }
+
+    /* opts: { seed, vehicle, levels: {wheels, horns, bounce, aero, drone}, calls, first } */
+    start(opts) {
+      const lv = Object.assign({ wheels: 0, horns: 0, bounce: 0, aero: 0, drone: 0 }, opts.levels);
+      const up = id => CCR.UPGRADES.find(u => u.id === id).value(lv[id]);
+      this.levels = lv;
+      this.veh = CCR.vehicle(opts.vehicle);
+      this.vmax = up('wheels') * this.veh.accel;
+      this.hillDrag = C.HILL_DRAG * (1 - 0.11 * lv.wheels) * this.veh.roll;
+      this.pushK = this.veh.push * (1 + 0.2 * lv.wheels);
+      this.roll = this.veh.roll * (1 - 0.1 * lv.wheels);      // rolamentos bons também rodam mais longe na pista
+      this.spring = (C.SPRING + C.SPRING_LV * lv.bounce) * this.veh.bounce;   // amortecedor devolve parte da pancada para a frente
+      this.maxCharges = up('horns');
+      this.charges = this.maxCharges;
+      this.rest = up('bounce') * this.veh.bounce;
+      this.drag = C.DRAG * up('aero') * this.veh.drag;
+      this.calls = opts.calls || 0;
+      this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
+      this.first = !!opts.first;
+
+      this.world.reset(opts.seed >>> 0, this.first);
+      this.terrain = this.world.terrain;
+      const b = this.body;
+      b.setVehicle(this.veh.id);
+      b.place(C.START_X, this.terrain.base(C.START_X) - FOOT);
+      b.wheelT = b.touchT = 0;
+
+      this.phase = 'LAUNCH';
+      this.t = 0; this.airT = 0;
+      this.started = false; this.over = false; this.stopT = 0;
+      this.holding = false; this.holdT = 0; this.meter = 0;
+      this.pushCd = 0; this.boostCd = 0; this.queued = 0;
+      this.spun = 0;                         // rotação acumulada no ar, para contar mortais
+      this.gf = 1;                           // fração da gravidade no ponto atual
+      this.combo = 0; this.comboBest = 0; this.mult = 1;
+      this.stars = 0; this.streak = 0; this.streakT = 0;
+      this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
+      this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
+      this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
+      this.mudT = 0; this.jetT = 0;
+      this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
+      this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
+      this.emit('start');
+    }
+
+    get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
+    get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
+    get grounded() { return this.body.touchT < 0.07; }
+
+    setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
+
+    get callsLeft() { return this.calls + this.free; }
+    droneWait(k) {
+      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
+      return base * (this.pro ? CCR.DRONE_PRO.wait : 1) * (0.75 + this.world.airRnd() * 0.5);
+    }
+
+    /* ================= entradas do jogador ================= */
+
+    /* Embalo: empurra na direção da ladeira. Rende menos perto da velocidade máxima. */
+    push(power) {
+      const b = this.body;
+      if (this.phase !== 'LAUNCH' || this.over) return false;
+      if (b.touchT > 0.14) { this.queued = Math.min(2, this.queued + 1); return false; }
+      const ang = this.terrain.angle(b.x), cos = Math.cos(ang), sin = Math.sin(ang);
+      const v = b.vx * cos + b.vy * sin;
+      const room = clamp(1.25 - v / (this.vmax * 1.02), 0.1, 1);
+      const dv = power * this.pushK * room;
+      b.vx += dv * cos; b.vy += dv * sin;
+      this.started = true;
+      return true;
+    }
+    tap() {
+      if (this.phase !== 'LAUNCH') return false;
+      const ok = this.push(C.PUSH);
+      this.emit('push', 0.4);
+      return ok;
+    }
+    holdStart() {
+      if (this.phase !== 'LAUNCH' || this.over) return;
+      this.holding = true; this.holdT = 0; this.meter = 0;
+    }
+    holdCancel() { this.holding = false; this.holdT = 0; this.meter = 0; }
+    /* Soltar o medidor. Na faixa certa o empurrão vale bem mais. */
+    holdEnd() {
+      if (!this.holding) return 0;
+      const m = this.meter, sweet = m >= C.METER_LO && m <= C.METER_HI;
+      this.holdCancel();
+      if (this.phase !== 'LAUNCH') return 0;
+      const ok = this.push(sweet ? 560 : 70 + 260 * m);
+      if (!ok) this.queued = 2;
+      this.emit(sweet ? 'perfect' : 'push', sweet ? 1 : 0.4 + m * 0.5);
+      return sweet ? 2 : 1;
+    }
+    /* Risco na ladeira: para a frente empurra conforme a velocidade do dedo; para cima pula. */
+    swipeHill(dx, dy, speed) {
+      if (this.phase !== 'LAUNCH' || this.over) return false;
+      if (dy < 0 && -dy > Math.abs(dx) * 1.15) return this.hop();
+      if (this.pushCd > 0) return false;
+      this.pushCd = 0.2;
+      const f = clamp(speed / 1900, 0.3, 1);
+      const ok = this.push(130 + 270 * f);
+      if (!ok) this.queued = 2;
+      this.emit('push', 0.5 + f * 0.5);
+      return true;
+    }
+    hop() {
+      const b = this.body;
+      if (b.touchT > 0.1) return false;
+      b.vy -= C.HOP * (this.veh.id === 'bmx' ? 0.92 : 1);
+      this.started = true;
+      if (Math.abs(b.vx) < 60) b.vx += 90;
+      this.emit('hop');
+      return true;
+    }
+
+    /* Turbo Buzina: um impulso exatamente na direção (dx, dy), gastando 1 carga.
+       Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
+       eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
+    boost(dx, dy) {
+      if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
+      if (this.boostCd > 0) return false;
+      const len = Math.hypot(dx, dy);
+      if (!(len > 0)) return false;
+      dx /= len; dy /= len;
+      if (this.charges <= 0) { this.boostCd = 0.25; this.emit('empty'); return false; }
+      this.charges--; this.boosts++;
+      this.boostCd = C.BOOST_CD;
+      const b = this.body, along = b.vx * dx + b.vy * dy;
+      const dv = C.BOOST * this.veh.boost + (along < 0 ? -along * 0.8 : 0);
+      b.vx += dx * dv; b.vy += dy * dv;
+      b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
+      this.stopT = 0;
+      this.emit('boost', dx, dy);
+      this.lure(dx, dy);
+      return true;
+    }
+    /* Riscar na direção do drone chama a atenção dele: ele vem buscar. Mirar compensa. */
+    lure(dx, dy) {
+      const d = this.drone, b = this.body;
+      if (d.mode !== 'cross' || d.sure) return;
+      const tx = d.x - b.x, ty = d.y + HANG - b.y, dist = Math.hypot(tx, ty);
+      if (dist > LURE || tx * dx + ty * dy < 0.72 * dist) return;
+      d.sure = true; d.t = 0; d.lag = 0.5;
+      this.emit('drone-wink', d.x, d.y);
+    }
+
+    callDrone() {
+      const d = this.drone;
+      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.free > 0) this.free--; else this.calls--;
+      Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
+      this.emit('drone-call');
+      return true;
+    }
+    /* Durante a subida, arrastar para os lados move o drone (v entre -1 e 1). */
+    steer(v) { this.drone.steer = clamp(v, -1, 1); }
+
+    /* ================= passo da simulação ================= */
+    step(dt) {
+      if (!(dt > 0)) return;
+      this.t += dt;
+      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
+      if (this.streakT <= 0) this.streak = 0;
+      this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t);
+      if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
+      if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
+      const n = Math.max(1, Math.ceil(dt / C.SUB - 1e-6)), h = dt / n;
+      for (let i = 0; i < n; i++) this.sub(h);
+      this.stepDrone(dt);
+      this.world.update(dt, this);
+      this.track(dt);
+    }
+
+    sub(h) {
+      const b = this.body, T = this.terrain, d = this.drone;
+      if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
+
+      const alt = -b.y, launch = this.phase === 'LAUNCH';
+      const spaceF = ease(C.G_FADE_LO, C.G_FADE_HI, alt);
+      this.gf = gravityAt(alt);
+      if (this.phase === 'SPACE_PINBALL') { this.spaceT += h; this.gf = lerp(this.gf, C.PULL, ease(C.PULL_LO, C.PULL_HI, this.spaceT)); }
+      let g = C.G * this.gf;
+
+      // resistência do ar: cresce com o quadrado da velocidade e some com a altitude
+      const sp = b.speed, k = this.drag * airAt(alt) * sp * h;
+      b.vx -= b.vx * k; b.vy -= b.vy * k;
+      if (this.veh.rise && b.vy < 0 && b.touchT > 0.05 && !launch) g *= 1 - this.veh.rise;
+      if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
+
+      const parked = !this.started && launch;
+      if (!parked) b.vy += g * h;
+      const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
+      if (b.vy > fall) b.vy = damp(b.vy, fall, 5, h);
+      const now = b.speed;
+      if (now > C.SPEED_MAX) { b.vx *= C.SPEED_MAX / now; b.vy *= C.SPEED_MAX / now; }
+
+      const air = b.touchT > 0.045;
+      if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
+
+      const px = b.x, y0 = b.y, wasAir = b.touchT, vBefore = b.vx > 0 ? b.speed : 0;
+      b.move(h);
+      if (this.world.field) this.hitPlanets(h);
+      const spinBefore = b.w;
+      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
+      b.collide(T, rolling ? 0.12 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
+      if (b.y > T.height(b.x) - 9) this.sank++;
+      if (air) this.spun += spinBefore * h;
+      if (b.touchT === 0) {
+        this.touchDown(wasAir);
+        if (rolling) this.keepRoll(vBefore);
+      }
+
+      this.crossEdges(px, y0);
+      if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
+      this.touchItems(h);
+
+      if (this.phase === 'FLYING' && alt > C.SPACE_ENTER) this.enterSpace();
+      else if (this.phase === 'SPACE_PINBALL' && alt < C.SPACE_LEAVE) this.leaveSpace();
+    }
+
+    /* No ar: o corpo tende a acompanhar a trajetória, e mais ainda perto do pouso. */
+    airTurn(h, alt) {
+      const b = this.body, st = this.veh.stab;
+      let target = clamp(Math.atan2(b.vy, Math.max(260, Math.abs(b.vx))) * 0.55, -0.5, 0.6), k = 5.5 * st, c = 0.55 * st;
+      if (alt < 1400 && b.vy > 60) {
+        const gap = this.terrain.height(b.x) - b.y - FOOT, tti = gap / b.vy;
+        if (tti < 0.5) { target = this.terrain.angle(b.x); k *= 4.2; c += 3.4; }
+      }
+      const spinning = Math.min(1, Math.abs(b.w) / 7);
+      b.w += (-k * Math.sin(b.a - target) * (1 - spinning * 0.75) - c * b.w) * h;
+    }
+
+    /* No chão: endireita o corpo, rola com atrito baixo e aplica as regras da ladeira. */
+    groundRun(h, g, launch) {
+      const b = this.body, T = this.terrain, ang = T.angle(b.x), cos = Math.cos(ang), sin = Math.sin(ang);
+      const d = wrap(b.a - ang), upright = Math.abs(d) < 0.7;
+      b.w += (-78 * Math.sin(d) - (upright ? 11 : 3.5) * b.w) * h;
+      let v = b.vx * cos + b.vy * sin;
+      const v0 = v;
+      if (launch) {
+        v -= v * this.hillDrag * (b.x > -1500 ? 0.22 : 1) * h;   // na reta final o embalo quase não se perde
+        if (v > this.vmax) v = damp(v, this.vmax, 2.6, h);
+        if (b.x > C.RAMP_X && b.x <= 0) {               // esteira turbo da mega-rampa
+          v -= g * sin * h;
+          if (v < C.MIN_RAMP_V) v += 1500 * h; else if (v < this.vmax) v += 260 * h;
+        } else if (b.x > C.HILL_X && v < C.MIN_HILL_V) v += 620 * h;
+        if (this.queued > 0 && this.pushCd <= 0) { this.queued--; this.push(C.PUSH); this.pushCd = 0.08; return; }
+      } else {
+        const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
+        if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
+      }
+      if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
+      b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
+    }
+
+    /* Rampa de madeira embaixo do piloto, se houver. */
+    rampUnder(x) { for (const r of this.terrain.ramps) if (x > r.x0 - 40 && x <= r.x1) return r; return null; }
+    /* Na ladeira e ao entrar rolando numa rampa, a trepidação não mata o embalo: a
+       velocidade vira rolagem. */
+    keepRoll(before) {
+      const b = this.body, ang = this.terrain.angle(b.x), cos = Math.cos(ang), sin = Math.sin(ang);
+      const v = b.vx * cos + b.vy * sin, want = before * 0.95;
+      if (v < want) { b.vx += (want - v) * cos; b.vy += (want - v) * sin; }
+    }
+
+    /* Passagem pela ponta da mega-rampa e pelo fim das rampas de madeira. */
+    crossEdges(px) {
+      const b = this.body;
+      if (this.phase === 'LAUNCH' && b.x > 0) {
+        this.started = true; this.launchV = b.speed; this.holdCancel();
+        if (b.y < -C.RAMP_H + 40) {
+          const pop = 70 * this.veh.rampPop;
+          b.vy -= pop; b.vx += pop * 0.6; b.w = -2.3 * this.veh.spin; this.spun = 0;
+        }
+        this.setPhase('FLYING');
+        this.emit('launch', b.speed);
+      }
+      for (const r of this.terrain.ramps) {
+        if (px <= r.x1 && b.x > r.x1 && b.touchT < 0.18 && b.vx > 120 && b.y > Terrain.rampY(r, r.x1) - FOOT - 60) {
+          b.vy -= 175 * this.veh.rampPop; b.vx *= 1.05; b.w = -2.4 * this.veh.spin; this.spun = 0;
+          this.emit('ramp', r.x1, b.y);
+        }
+      }
+    }
+
+    /* Primeiro toque depois de um voo: conta mortais, premia ou castiga o pouso. */
+    touchDown(airTime) {
+      const b = this.body;
+      if (airTime < 0.18 && b.hit < 260) return;
+      const turns = Math.floor((Math.abs(this.spun) + 0.9) / TAU);
+      const hit = b.hit, wheels = b.hitWheel && Math.abs(wrap(b.a - this.terrain.angle(b.x))) < 0.95;
+      this.spun = 0;
+      if (wheels && turns > 0 && airTime > 0.3) {
+        this.flips += turns;
+        b.vx *= 1 + 0.07 * turns;
+        this.gain(turns * 3, b.x, b.y - 60);
+        this.emit('flip', turns);
+      }
+      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
+      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
+    }
+
+    /* ---------- obstáculos, estrelas e recargas ---------- */
+    touchItems(h) {
+      const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
+      const lift = this.drone.mode === 'lift', reach = this.phase === 'SPACE_PINBALL' ? 190 : lift ? 150 : 118;
+      this.jetT = Math.max(0, this.jetT - h);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (!it.on) continue;
+        const dx = it.x - b.x;
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray') {
+          if (dx > 700 || dx < -700) continue;
+          const dy = it.y - b.y, d = Math.hypot(dx, dy);
+          if (it.k === 'star') {
+            if (it.free && !it.home) continue;            // ainda saltando para fora do planeta
+            if (d < reach || it.home) {                   // ímã: a estrela persegue o piloto
+              it.home = true; it.orb = null; it.free = false;
+              const sp = 780 + b.speed * 1.15, u = Math.min(1, sp * h / (d || 1));
+              it.x -= dx * u; it.y -= dy * u; it.air = true;
+            }
+            if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
+          } else if (d < (lift ? 120 : 74)) { it.on = false; it.life = 0; this.refill(it); }
+          continue;
+        }
+        if (it.k === 'ramp') continue;
+        if (dx > 420 || dx < -420) continue;
+        const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
+        switch (it.k) {
+          case 'cone':
+            if (Math.abs(dx) < it.w + 20 && feet > -40) this.smash(it, veh.smash ? 1 : 0.88, 1.6);
+            break;
+          case 'barricade':
+            if (Math.abs(dx) < it.w + 18 && feet > -52) this.smash(it, veh.smash ? 1 : 0.66, 5.5);
+            break;
+          case 'mud':
+            if (Math.abs(dx) < it.w && b.touchT < 0.05) { if (this.mudT <= 0) this.emit('mud', b.x, it.y); this.mudT = 0.06; }
+            break;
+          case 'hydrant':
+            if (Math.abs(dx) < 46 && feet > -it.h && feet < 60) {
+              const k = 1 + feet / it.h;                  // jato mais forte perto do bico
+              if (b.vy > -(420 + 620 * k)) b.vy -= (2600 + 5200 * k) * h;
+              if (this.jetT <= 0) this.emit('hydrant', it.x, b.y);
+              this.jetT = 0.35; b.touchT = Math.max(b.touchT, 0.05);
+            }
+            break;
+          case 'tramp':
+            if (Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
+              const kick = Math.min(1750, Math.max(960, Math.abs(b.vy) * 1.12)) * veh.tramp * (1 + 0.03 * this.levels.bounce);
+              b.vy = -kick; b.vx = b.vx * 1.02 + (launch ? 40 : 90);
+              b.w = -2.6 * veh.spin; it.t = 0; it.va = 1; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;
+              this.emit('tramp', it.x, it.y, kick);
+            }
+            break;
+          case 'barrel':
+            if (Math.abs(dx) < it.w + 26 && feet > -it.h - 8) {
+              it.on = false; it.life = 0;
+              b.vx = Math.max(b.vx, 160) + 430; b.vy = Math.min(b.vy, 0) * 0.5 - 960;
+              b.w = -4.2 * veh.spin; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;
+              this.emit('barrel', it.x, it.y - 30);
+            }
+            break;
+        }
+      }
+    }
+    /* Cone ou barricada: sai voando. keep é a fração da velocidade que sobra. */
+    smash(it, keep, kickSpin) {
+      const b = this.body, heavy = this.veh.smash;
+      it.on = false; it.free = true; it.air = true; it.life = 1.6; it.t = 0;
+      it.vx = b.vx * 0.9 + 120; it.vy = -360 - Math.abs(b.vx) * 0.25; it.va = 9;
+      b.vx *= keep;
+      if (!heavy) b.w += kickSpin;
+      this.emit(heavy ? 'smash' : it.k, it.x, it.y - 24);
+      if (heavy) this.gain(1, it.x, it.y - 50);
+    }
+    gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
+    pickStar(it) {
+      const n = it.v * (this.phase === 'SPACE_PINBALL' ? this.mult : 1);
+      this.stars += n;
+      this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;
+      this.emit('star', n, it.x, it.y, it.gold);
+    }
+    refill(it) {
+      // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
+      const room = this.maxCharges - this.charges, n = this.wear < 0.7 ? Math.min(room, it.v) : 0;
+      this.charges += n;
+      if (n) this.emit('refill', n, it.x, it.y, it.k);
+      else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela
+    }
+
+    /* ---------- pinball espacial ---------- */
+    hitPlanets(h) {
+      const b = this.body, P = this.world.planets;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i];
+        if (p.born < 0.3) continue;
+        const dx = p.x - b.x, dy = p.y - b.y, near = p.r + 260;
+        if (dx > near || dx < -near || dy > near || dy < -near) continue;
+        const d = Math.hypot(dx, dy);
+        if (d < near && b.vx * dx + b.vy * dy > 0) {       // atração leve só na chegada
+          const pull = 620 * (1 - (d - p.r) / 260) * h / (d || 1);
+          b.vx += dx * pull; b.vy += dy * pull;
+        }
+        // o empurrão enfraquece ao repetir o mesmo planeta e ao longo do combo: a queda de
+        // volta à Terra sempre chega
+        const tired = Math.max(0.5, Math.pow(0.84, p.hits)) * Math.max(C.TIRED_MIN, 1 - C.TIRED * this.combo);
+        const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
+        const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
+        if (!hit) continue;
+        if (Math.abs(b.vx) < 190) b.vx += (b.vx < -40 ? -1 : 1) * 150;   // evita quicar parado no mesmo topo
+        const top = 1450, v = b.speed;
+        if (v > top) { b.vx *= top / v; b.vy *= top / v; }
+        const nx = (b.x - p.x) / (p.r + FOOT), ny = (b.y - p.y) / (p.r + FOOT);
+        p.hits++; p.squash = -0.2; p.sv = 0; p.nx = nx; p.ny = ny; p.mood = 0.9; p.glow = 1;
+        this.combo++; this.visit++; this.comboBest = Math.max(this.comboBest, this.combo);
+        const m = CCR.comboMult(this.combo), up = m > this.mult;
+        this.mult = m;
+        this.world.burst(p.x + nx * (p.r + 24), p.y + ny * (p.r + 24), nx, ny, 2);
+        this.emit('planet', p, nx, ny);
+        if (up) { if (m > 2) this.world.shower(b.x, b.y, 3 + m); this.emit('mult', m); }
+      }
+    }
+    enterSpace() {
+      this.setPhase('SPACE_PINBALL'); this.spaceT = 0;
+      if (!this.world.field) this.world.lightField(this.body.x, this.body.y);
+    }
+    leaveSpace() {
+      this.setPhase('FLYING');
+      // o combo vira embalo: quem quicou bastante volta como um cometa, e com buzinas
+      const b = this.body, n = Math.min(30, this.visit), horns = Math.min(this.maxCharges - this.charges, 1 + Math.floor(n / 6));
+      b.vx = Math.max(b.vx, this.keepV * C.BACK_KEEP, C.BACK_MIN) + n * C.BACK_HIT; b.vy = Math.max(b.vy, 500);
+      this.charges += horns; this.visit = 0; this.keepV = 0;
+      this.combo = 0; this.mult = 1;
+      if (this.drone.mode === 'off') this.drone.wait = Math.max(this.drone.wait, 5);
+      this.emit('reentry', horns, n);
+    }
+
+    /* ---------- Super Drone ---------- */
+    stepDrone(dt) {
+      const d = this.drone, b = this.body;
+      d.t += dt;
+      switch (d.mode) {
+        case 'off':
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
+            d.wait -= dt;
+            if (d.wait <= 0 && b.speed > 120) this.sendDrone();
+          }
+          break;
+        case 'cross': {
+          // cruza mais devagar que o piloto, balançando; perto dele, chega um pouco para o lado certo
+          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty);
+          if (d.sure) {                                  // na primeira corrida, ou se o risco apontou para ele
+            const u = Math.min(1, d.t / d.lag);
+            d.vx = damp(d.vx, b.vx + tx * 2.6, 4 * u, dt); d.vy = damp(d.vy, b.vy + ty * 2.6, 4 * u, dt);
+          } else {
+            const pull = dist < 430 ? 1 - dist / 430 : 0;
+            const chase = clamp((b.y - 90 - HANG - d.y) * 1.1, -360, 360);         // mantém-se um pouco acima do piloto
+            d.vx = damp(d.vx, d.base + pull * (b.vx + tx * 2 - d.base), 3, dt);
+            d.vy = damp(d.vy, chase + Math.sin(d.t * 2.1) * 46 + pull * (b.vy + ty * 2), 3, dt);
+          }
+          d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
+          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
+          if (dist < GRAB) this.grab();
+          else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
+          else if (d.sure && d.t > 9) this.droneGone();
+          break;
+        }
+        case 'call': {
+          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty), k = 2.2 + d.t * 3.4;
+          d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
+          d.x += d.vx * dt; d.y += d.vy * dt;
+          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
+          if (dist < GRAB || d.t > 3) this.grab();
+          break;
+        }
+        case 'boom':
+          if (d.t > 1.6) this.droneGone();
+          break;
+      }
+    }
+    sendDrone() {
+      const d = this.drone, b = this.body, r = this.world.airRnd;
+      const ahead = clamp(b.vx, 200, 1400) * 1.1 + 760;
+      const x = b.x + ahead, floor = this.terrain.base(x) - HANG - 200;
+      Object.assign(d, { mode: 'cross', t: 0, x, y: Math.min(floor, b.y - HANG + r.range(-260, 60)), vx: 0, vy: 0, tilt: 0, power: 0.4 });
+      d.base = b.vx * 0.42; d.vx = d.base;
+      this.emit('drone-spawn');
+    }
+    droneGone() { this.drone.mode = 'off'; this.drone.sure = false; this.drone.wait = this.droneWait(1); this.emit('drone-gone'); }
+
+    grab() {
+      const d = this.drone, b = this.body;
+      d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
+      d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
+      d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
+      this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
+      this.lifts++; this.stopT = 0; this.spun = 0;
+      this.setPhase('DRONE_ASCENT');
+      this.emit('grab');
+    }
+    /* Subida: meio segundo de suspense e depois disparo vertical até o topo. */
+    liftSub(h) {
+      const d = this.drone, b = this.body;                // d.t anda em stepDrone
+      const vtop = 3700 + 260 * this.levels.drone;
+      if (d.t < 0.6) { d.vy = damp(d.vy, 60, 7, h); d.power = damp(d.power, 0.75, 4, h); }
+      else { d.vy = Math.max(-vtop, d.vy - (3000 + 300 * this.levels.drone) * h); d.power = damp(d.power, 1, 4, h); }
+      d.vx = damp(d.vx, d.steer * 620 + (d.x0 - d.x) * 0.5, 5, h);
+      d.x = Math.max(C.WALL_X + 120, d.x + d.vx * h); d.y += d.vy * h;
+      d.tilt = damp(d.tilt, clamp(d.vx / 1500, -0.4, 0.4), 6, h);
+      const sway = Math.sin(this.t * 5.2) * 0.07 - d.vx * 0.00042;
+      b.x = d.x + Math.sin(-sway) * HANG; b.y = d.y + Math.cos(sway) * HANG;
+      const low = b.y - (this.terrain.height(b.x) - FOOT - 4);
+      if (low > 0) { d.y -= low; b.y -= low; d.vy = Math.min(d.vy, 0); }
+      b.vx = d.vx; b.vy = d.vy; b.a = damp(wrap(b.a), sway * 1.4, 9, h); b.w = 0;
+      b.touchT = 1; b.wheelT = 1;
+      this.gf = gravityAt(-b.y);
+      while (d.starY > b.y - 2600 && -d.starY < d.top - 1500) { this.world.liftStar(d.x0, d.starY, d.starI++); d.starY -= 320; }
+      if (-d.y >= d.top) this.release();
+    }
+    release() {
+      const d = this.drone, b = this.body;
+      d.mode = 'boom'; d.t = 0; d.vx = 0; d.vy = 0;
+      b.vx = 240 + d.steer * 160; b.vy = -520; b.w = 5;
+      this.emit('boom', d.x, d.y);
+      this.world.field = false;
+      this.enterSpace();
+    }
+
+    /* ---------- acompanhamento e fim da corrida ---------- */
+    track(dt) {
+      const b = this.body;
+      if (!(b.x === b.x && b.y === b.y && b.vx === b.vx && b.vy === b.vy)) {      // número inválido: recomeça do chão
+        b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
+      }
+      this.maxX = Math.max(this.maxX, b.x);
+      if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
+      if (this.over) return;
+      if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
+      if (this.phase === 'FLYING') {
+        const still = b.touchT < 0.12 && b.speed < C.STOP_V;
+        this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
+        const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
+        if (this.stopT > limit || this.t > C.MAX_TIME) this.finish();
+      } else if (this.t > C.MAX_TIME) this.finish();
+    }
+    finish() {
+      if (this.over) return;
+      this.over = true;
+      if (this.drone.mode === 'cross') this.drone.sure = false;
+      this.emit('end', this.summary());
+    }
+    summary() {
+      return {
+        distance: this.distance, altitude: Math.floor(this.maxAlt), combo: this.comboBest,
+        stars: this.stars, flips: this.flips, time: this.t
+      };
+    }
+  }
+  Run.HANG = HANG;
+
+  CCR.Run = Run;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
