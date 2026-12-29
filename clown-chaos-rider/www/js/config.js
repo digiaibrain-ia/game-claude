@@ -95,7 +95,9 @@
     SLOW: 0.35, SLOW_MAX: 2,
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
-    GAS: 700, GAS_V: 900, FUEL: 6, FUEL_BACK: 1.5,
+    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL: 6, FUEL_BACK: 1.5,
+    /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
+    GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
 

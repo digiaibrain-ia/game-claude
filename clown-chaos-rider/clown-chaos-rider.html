@@ -399,7 +399,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #testador p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rec { position: fixed; right: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
+#rec { position: fixed; left: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
 #rec::after { content: " · parar"; font-weight: 700; opacity: .85; }
 #rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 #rec[hidden] { display: none; }
@@ -734,7 +734,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     SLOW: 0.35, SLOW_MAX: 2,
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
-    GAS: 700, GAS_V: 900, FUEL: 6, FUEL_BACK: 1.5,
+    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL: 6, FUEL_BACK: 1.5,
+    /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
+    GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
 
@@ -1556,7 +1558,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const F = K.ferris, c = hub(it), top = Math.PI * 1.5, q = smooth(Math.min(1, H.t / 0.14));
       const turn = ((top - H.th0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), need = turn < 0.5 ? turn + Math.PI * 2 : turn;
       H.th = H.th0 + Math.min(need, F.om * H.t); it.a = H.th;
-      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q);
+      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = Math.min(lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q), run.terrain.height(b.x) - 14);     // nunca afunda no chão, nem de passagem
       b.vx = -Math.sin(H.th) * F.om * F.r; b.vy = Math.cos(H.th) * F.om * F.r; b.a = damp(wrap(b.a), 0, 12, h);
       if (F.om * H.t >= need) { leave(run, Math.max(F.min, H.vx * F.keep), -F.up * (1 - 0.3 * run.wear)); run.emit('ferris-out', it.x, b.y); }
       return;
@@ -2236,7 +2238,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -2321,6 +2323,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.emit('push', 0.5 + f * 0.5);
       return true;
     }
+    /* Soltar o dedo depois de acelerar no chão: lança sozinho para cima e para a frente, sem gastar buzina.
+       Quanto mais tempo acelerou, mais forte (até GAS_LAUNCH.full s). */
+    gasLaunch() {
+      const L = C.GAS_LAUNCH, b = this.body;
+      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !this.grounded || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
+      const k = clamp(this.gasT / L.full, 0.45, 1) * (1 - 0.5 * this.wear);
+      b.vy -= (L.up + b.speed * L.upV) * k; b.vx += L.fwd * k; b.w -= 2.2 * this.veh.spin;
+      this.launchCd = L.cd; this.gasT = 0; this.started = true;
+      this.emit('gas-launch', k);
+      return true;
+    }
     hop() {
       const b = this.body;
       if (b.touchT > 0.1) return false;
@@ -2393,7 +2406,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!(dt > 0)) return;
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
-      if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
+      if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) this.gasT = Math.max(0, this.gasT - dt * 4);
+      this.launchCd -= dt;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
@@ -5556,6 +5570,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const p = feet(); g.rider.kick(); sound.perfect(); g.blink(CREAM, 0.22); g.punch(0.08); g.shake(0.4); g.buzz(25); seen('launch');
         parts.shout('PERFEITO!', 44, YELLOW); parts.sparks(p[0], p[1], 18, PI, 0.7, 760); parts.ring(p[0], p[1] - 20, 10, 130, 0.35, 16, YELLOW); parts.confetti(p[0], p[1] - 10, 12, -PI * 0.75, 0.5, 520);
       },
+      'gas-launch'(k) { const p = feet(); sound.hop(); g.rider.impact(300 * k, true); g.shake(0.35 * k); g.buzz(Math.round(14 * k)); parts.dust(p[0], p[1], 9, 'rgba(255,241,208,.95)'); parts.sparks(p[0], p[1], 6, -PI / 2, 0.9, 520); seen('gas'); },
       hop() { const p = feet(); sound.hop(); g.rider.impact(240, true); parts.dust(p[0], p[1], 5, 'rgba(255,241,208,.9)'); },
       launch(v) {
         const b = body(); g.rider.impact(300, true); sound.launch(v); g.shake(0.35); g.punch(0.07); g.buzz(20);
@@ -5970,7 +5985,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= TAP && f.aimT === 0) return true; return false; }
+    pressing() { for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
     /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
@@ -6015,7 +6030,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); }
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 
@@ -6414,7 +6429,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);

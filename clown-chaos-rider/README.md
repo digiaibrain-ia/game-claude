@@ -25,7 +25,7 @@ como app usa o Capacitor e o RevenueCat.
 | Ladeira: embalar | Risque para a frente, toque várias vezes ou segure e solte no verde | `→`, ou `Espaço` (toque ou segure) |
 | Ladeira: pular | Risque para cima | `↑` |
 | No ar e no espaço | Encoste e arraste para mirar (o tempo fica lento por até 2 s) e solte: gasta 1 buzina e empurra para lá. Risco curto é leve; longo é forte e continua empurrando | Setas |
-| No asfalto | Segure o dedo parado: acelera sem gastar buzina, enquanto houver fôlego. Em velocidade, atropele vacas, cercas, caixas, pregos e armadilhas | — |
+| No asfalto | Segure o dedo parado: em 0,06 s já acelera (até 1250 px/s), sem gastar buzina, enquanto houver fôlego. **Ao soltar, o palhaço é lançado sozinho** para cima e para a frente (mais forte quanto mais tempo acelerou), sem gastar buzina. Em velocidade, atropele vacas, cercas, caixas, pregos e armadilhas | — |
 | Drone passando | Risque na direção dele e ele vem buscar | Setas |
 | Subida no drone | Arraste para os lados | `←` `→` |
 | Chamar o drone | Botão redondo azul (comprado na oficina) | `D` |

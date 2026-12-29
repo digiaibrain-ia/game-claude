@@ -254,3 +254,14 @@ test('palhaço-bola: depois da pancada rola com menos atrito; a buzina desfaz a 
   const p = fly({ vehicle: 'pogo', vx: 500, alt: 700 }); p.b.vy = 0; for (let i = 0; i < 200; i++) p.run.step(DT); assert.strictEqual(p.run.ballT, 0);
 });
 
+
+test('acelerar no chão: pega rápido, passa de 1100 px/s e soltar o dedo lança sozinho sem gastar buzina', () => {
+  const f = fly({ alt: 0, x: 8000, vx: 200 }), { run, b } = f; b.place(8000, run.terrain.base(8000) - 31); b.vy = 0; for (let i = 0; i < 20; i++) run.step(DT);
+  const c0 = run.charges, v0 = b.vx; run.gas = true; for (let i = 0; i < 18; i++) run.step(DT);        // 0,3 s
+  assert(run.gassing && b.vx > v0 + 350, `acelerou pouco em 0,3 s: ${v0} -> ${b.vx}`);
+  for (let i = 0; i < 60; i++) run.step(DT); assert(b.vx > 1100, 'não chegou a 1100 px/s: ' + b.vx);
+  assert(run.grounded, 'tem de estar no chão para lançar'); const vy = b.vy; assert(run.gasLaunch(), 'não lançou'); run.gas = false;
+  assert(f.has('gas-launch') && b.vy < vy - 500, `subida ${b.vy}`); assert.strictEqual(run.charges, c0, 'gastou buzina'); assert.strictEqual(run.boosts, 0);
+  assert(!run.gasLaunch(), 'espera entre lançamentos');
+  const g2 = fly({ alt: 0, x: 8000, vx: 200 }); g2.b.place(8000, g2.run.terrain.base(8000) - 31); g2.run.gas = true; for (let i = 0; i < 10; i++) g2.run.step(DT); assert(!g2.run.gasLaunch(), 'um toque curto não lança');
+});

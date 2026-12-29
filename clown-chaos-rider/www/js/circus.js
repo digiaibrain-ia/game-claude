@@ -136,7 +136,7 @@
       const F = K.ferris, c = hub(it), top = Math.PI * 1.5, q = smooth(Math.min(1, H.t / 0.14));
       const turn = ((top - H.th0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), need = turn < 0.5 ? turn + Math.PI * 2 : turn;
       H.th = H.th0 + Math.min(need, F.om * H.t); it.a = H.th;
-      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q);
+      b.x = lerp(H.x0, c.x + Math.cos(H.th) * F.r, q); b.y = Math.min(lerp(H.y0, c.y + Math.sin(H.th) * F.r - 6, q), run.terrain.height(b.x) - 14);     // nunca afunda no chão, nem de passagem
       b.vx = -Math.sin(H.th) * F.om * F.r; b.vy = Math.cos(H.th) * F.om * F.r; b.a = damp(wrap(b.a), 0, 12, h);
       if (F.om * H.t >= need) { leave(run, Math.max(F.min, H.vx * F.keep), -F.up * (1 - 0.3 * run.wear)); run.emit('ferris-out', it.x, b.y); }
       return;

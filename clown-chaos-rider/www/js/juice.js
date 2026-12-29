@@ -23,6 +23,7 @@
         const p = feet(); g.rider.kick(); sound.perfect(); g.blink(CREAM, 0.22); g.punch(0.08); g.shake(0.4); g.buzz(25); seen('launch');
         parts.shout('PERFEITO!', 44, YELLOW); parts.sparks(p[0], p[1], 18, PI, 0.7, 760); parts.ring(p[0], p[1] - 20, 10, 130, 0.35, 16, YELLOW); parts.confetti(p[0], p[1] - 10, 12, -PI * 0.75, 0.5, 520);
       },
+      'gas-launch'(k) { const p = feet(); sound.hop(); g.rider.impact(300 * k, true); g.shake(0.35 * k); g.buzz(Math.round(14 * k)); parts.dust(p[0], p[1], 9, 'rgba(255,241,208,.95)'); parts.sparks(p[0], p[1], 6, -PI / 2, 0.9, 520); seen('gas'); },
       hop() { const p = feet(); sound.hop(); g.rider.impact(240, true); parts.dust(p[0], p[1], 5, 'rgba(255,241,208,.9)'); },
       launch(v) {
         const b = body(); g.rider.impact(300, true); sound.launch(v); g.shake(0.35); g.punch(0.07); g.buzz(20);

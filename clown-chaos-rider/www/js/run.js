@@ -56,7 +56,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -141,6 +141,17 @@
       this.emit('push', 0.5 + f * 0.5);
       return true;
     }
+    /* Soltar o dedo depois de acelerar no chão: lança sozinho para cima e para a frente, sem gastar buzina.
+       Quanto mais tempo acelerou, mais forte (até GAS_LAUNCH.full s). */
+    gasLaunch() {
+      const L = C.GAS_LAUNCH, b = this.body;
+      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !this.grounded || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
+      const k = clamp(this.gasT / L.full, 0.45, 1) * (1 - 0.5 * this.wear);
+      b.vy -= (L.up + b.speed * L.upV) * k; b.vx += L.fwd * k; b.w -= 2.2 * this.veh.spin;
+      this.launchCd = L.cd; this.gasT = 0; this.started = true;
+      this.emit('gas-launch', k);
+      return true;
+    }
     hop() {
       const b = this.body;
       if (b.touchT > 0.1) return false;
@@ -213,7 +224,8 @@
       if (!(dt > 0)) return;
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
-      if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
+      if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) this.gasT = Math.max(0, this.gasT - dt * 4);
+      this.launchCd -= dt;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
