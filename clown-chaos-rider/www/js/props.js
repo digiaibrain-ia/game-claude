@@ -103,7 +103,10 @@
     });
     bake('barrel', 64, 78, c => {
       const body = () => { c.beginPath(); c.moveTo(13, 18); c.quadraticCurveTo(5, 45, 13, 72); c.quadraticCurveTo(32, 78, 51, 72); c.quadraticCurveTo(59, 45, 51, 18); c.quadraticCurveTo(32, 12, 13, 18); c.closePath(); };
-      body(); c.fillStyle = '#e8263a'; c.fill(); c.save(); c.clip(); c.fillStyle = '#b3132e'; c.beginPath(); c.moveTo(40, 0); c.quadraticCurveTo(48, 45, 40, 80); c.lineTo(70, 80); c.lineTo(70, 0); c.fill();
+      // listras de circo, acompanhando a barriga do barril
+      body(); c.fillStyle = '#fff1d0'; c.fill(); c.save(); c.clip(); c.fillStyle = '#e8263a';
+      for (const [x0, x1, m] of [[13, 21, -5], [28, 36, 0], [43, 51, 5]]) { c.beginPath(); c.moveTo(x0, 8); c.quadraticCurveTo(x0 + m * 1.7, 45, x0, 80); c.lineTo(x1, 80); c.quadraticCurveTo(x1 + m * 1.7, 45, x1, 8); c.fill(); }
+      c.fillStyle = 'rgba(43,16,54,.18)'; c.beginPath(); c.moveTo(42, 0); c.quadraticCurveTo(50, 45, 42, 80); c.lineTo(70, 80); c.lineTo(70, 0); c.fill();
       c.fillStyle = '#ffc629'; c.fillRect(0, 26, 64, 5); c.fillRect(0, 60, 64, 5); c.restore(); body(); outline(c, 3.6);
       c.beginPath(); c.moveTo(32, 32); c.quadraticCurveTo(44, 43, 40, 51); c.quadraticCurveTo(37, 58, 31, 58); c.quadraticCurveTo(22, 57, 22, 48); c.quadraticCurveTo(24, 44, 27, 45); c.quadraticCurveTo(26, 38, 32, 32); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 2.4);
       limb(c, 32, 15, 33, 6, 42, 5, 2.6, '#fff1d0', 1.8); oval(c, 18, 38, 2.4, 8, 0.12, 'rgba(255,255,255,.5)');

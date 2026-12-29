@@ -1,0 +1,99 @@
+/* chaos-art.js — desenho das peças do caos da ladeira e dos pedaços que voam na desmontagem.
+   As partes paradas são figurinhas prontas (props.bake); aqui só se junta o que se mexe. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { TAU, clamp } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect, starPath } = CCR.sprites;
+  const { bake, stamp } = CCR.props, K = CCR.CHAOS;
+  const RED = '#ff2338', YELLOW = '#ffc629', CREAM = '#fff1d0', TEAL = '#17c3b2', PINK = '#ff4f9a', PURPLE = '#7a3df0';
+
+  /* Listras na diagonal dentro do recorte atual. */
+  function stripes(c, x, y, w, h, step, col) { c.fillStyle = col; for (let k = x - h; k < x + w; k += step * 2) { c.beginPath(); c.moveTo(k, y + h); c.lineTo(k + h, y); c.lineTo(k + h + step, y); c.lineTo(k + step, y + h); c.fill(); } }
+
+  function prepare() {
+    // cama de pregos: 132 de largura, chão em y = 52
+    bake('nails', 144, 64, c => {
+      for (const x of [20, 124]) { line(c, x, 38, x, 52, 11, INK); line(c, x, 38, x, 50, 5, '#c97b3d'); }
+      for (let i = 0; i < 11; i++) { const x = 15 + i * 10.4; c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 5, 10); c.lineTo(x + 10, 32); c.closePath(); c.fillStyle = '#e6e9f5'; c.fill(); outline(c, 2.6); line(c, x + 6, 17, x + 8, 29, 1.6, '#9aa0bd'); }
+      rrect(c, 7, 29, 130, 14, 5); c.fillStyle = PURPLE; c.fill(); c.save(); c.clip(); stripes(c, 7, 29, 130, 14, 9, YELLOW); c.restore(); rrect(c, 7, 29, 130, 14, 5); outline(c, 3.4);
+    });
+    // travesseiro com o turbante do faquir, em cima dos pregos
+    bake('turban', 54, 44, c => {
+      oval(c, 27, 28, 22, 13, 0, INK); oval(c, 27, 28, 18.8, 10, 0, PINK); oval(c, 27, 20, 17, 11, 0, INK); oval(c, 27, 20, 14, 8.2, 0, '#ff8cc2');
+      c.lineWidth = 2.2; c.strokeStyle = INK; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(27 + k * 16, 30); c.quadraticCurveTo(27, 22, 27 - k * 9, 13); c.stroke(); }
+      dot(c, 27, 25, 6, INK); dot(c, 27, 25, 3.6, TEAL); line(c, 27, 14, 33, 3, 5, INK); line(c, 27, 14, 33, 4, 2.4, YELLOW);
+    });
+    // metade da mordida da armadilha, girando em volta do canto de baixo (4, 40)
+    bake('jaw', 48, 46, c => {
+      const arc = () => { c.beginPath(); c.moveTo(4, 40); c.quadraticCurveTo(6, 8, 40, 8); c.lineTo(40, 17); c.quadraticCurveTo(16, 18, 14, 40); c.closePath(); };
+      for (const [x, y, a] of [[34, 13, 1.5], [22, 17, 1.0], [14, 26, 0.5]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-5, 0); c.lineTo(13, 0); c.lineTo(-5, 9); c.closePath(); c.fillStyle = '#fff'; c.fill(); outline(c, 2.6); c.restore(); }
+      arc(); c.fillStyle = RED; c.fill(); outline(c, 3.2);
+    });
+    bake('ticket', 132, 92, c => {
+      const g = c.createRadialGradient(66, 46, 8, 66, 46, 62); g.addColorStop(0, 'rgba(255,214,70,.75)'); g.addColorStop(1, 'rgba(255,214,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 132, 92);
+      c.translate(66, 46); c.rotate(-0.12);
+      const shape = () => { c.beginPath(); c.moveTo(-42, -23); c.lineTo(42, -23); c.lineTo(42, -8); c.arc(42, 0, 8, -Math.PI / 2, Math.PI / 2, true); c.lineTo(42, 23); c.lineTo(-42, 23); c.lineTo(-42, 8); c.arc(-42, 0, 8, Math.PI / 2, -Math.PI / 2, true); c.closePath(); };
+      shape(); c.fillStyle = '#ffc21a'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff1a8'; c.fillRect(-42, -23, 84, 9); c.fillStyle = '#e08a00'; c.fillRect(-42, 15, 84, 9); c.restore(); shape(); outline(c, 4);
+      rrect(c, -29, -16, 58, 32, 4); c.lineWidth = 2; c.strokeStyle = '#a85a00'; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
+      starPath(c, 0, 0.5, 13, 0.5); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = RED; c.fill(); for (const s of [-1, 1]) { starPath(c, s * 21, 0, 5, 0.5); c.fillStyle = '#a85a00'; c.fill(); }
+    });
+    /* pedaços do veículo */
+    bake('p-wheel', 32, 32, c => { dot(c, 16, 16, 14, INK); dot(c, 16, 16, 10, YELLOW); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; line(c, 16 - Math.cos(a) * 9, 16 - Math.sin(a) * 9, 16 + Math.cos(a) * 9, 16 + Math.sin(a) * 9, 2.2, INK); } dot(c, 16, 16, 4, RED); });
+    bake('p-nut', 20, 20, c => { c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(10 + Math.cos(i / 6 * TAU) * 8, 10 + Math.sin(i / 6 * TAU) * 8); c.closePath(); c.fillStyle = '#c9b8dc'; c.fill(); outline(c, 2.6); dot(c, 10, 10, 3, INK); });
+    bake('p-spring', 22, 38, c => { c.beginPath(); c.moveTo(11, 3); for (let i = 1; i <= 7; i++) c.lineTo(i & 1 ? 18 : 4, 3 + i * 4.4); c.lineTo(11, 36); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#e6e9f5'; c.stroke(); });
+    bake('p-board', 58, 20, c => { rrect(c, 3, 4, 52, 11, 5.5); c.fillStyle = TEAL; c.fill(); c.save(); c.clip(); c.fillStyle = PINK; c.fillRect(22, 0, 14, 20); c.restore(); rrect(c, 3, 4, 52, 11, 5.5); outline(c, 3.2); });
+    bake('p-horn', 44, 34, c => { dot(c, 11, 17, 9.5, INK); dot(c, 11, 17, 6.6, RED); c.beginPath(); c.moveTo(19, 14); c.quadraticCurveTo(31, 13, 36, 4); c.lineTo(36, 30); c.quadraticCurveTo(31, 21, 19, 20); c.closePath(); c.fillStyle = YELLOW; c.fill(); outline(c, 3); });
+  }
+
+  const MARGIN = { keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  function draw(c, it, t) {
+    c.save(); c.translate(it.x, it.y);
+    switch (it.k) {
+      case 'keg': {
+        const s = Math.sin(t * 1.9 + it.ph); c.translate(s * 5, Math.sin(t * 2.4 + it.ph) * 7); c.rotate(s * 0.05);
+        for (const x of [-20, 0, 20]) line(c, x * 0.9, -34, x * 1.7, -84, 2.6, INK);
+        c.save(); c.translate(0, -128); c.scale(0.86, 0.86); stamp(c, 'balloons', 0.5, 0.5); c.restore();
+        stamp(c, 'barrel', 0.5, 0.56, 1.05); const f = 0.7 + 0.3 * Math.sin(t * 31 + it.ph); starPath(c, 11, -43, 8 * f, 0.42, t * 5, 6); c.fillStyle = '#ffe680'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#ff7a1f'; c.stroke();
+        break;
+      }
+      case 'lona': {                      // o lado de trás fica mais alto: a lona olha para a frente
+        c.rotate(it.a); const q = it.va ? clamp(it.t * 2.6, 0, 1) : 1, sag = 5 + (1 - q) * (Math.cos(q * 19) * 26);
+        for (const [x, y] of [[-46, -62], [44, -24]]) { line(c, x, y, x - 6, 2, 9, INK); line(c, x, y, x - 6, 0, 4.4, '#c9b8dc'); } line(c, -46, -30, 40, -4, 6.5, INK); line(c, -46, -30, 40, -4, 2.8, '#c9b8dc');
+        const mx = -4 - sag * 0.4, my = -44 + sag * 1.6, cloth = () => { c.beginPath(); c.moveTo(-54, -68); c.quadraticCurveTo(mx, my, 54, -26); c.lineTo(51, -15); c.quadraticCurveTo(mx, my + 13, -57, -57); c.closePath(); };
+        cloth(); c.fillStyle = CREAM; c.fill(); c.save(); c.clip(); c.fillStyle = RED; for (let i = 0; i < 5; i++) c.fillRect(-58 + i * 24, -90, 12, 110); c.restore(); cloth(); outline(c, 3.6);
+        for (const [x, y] of [[-55, -62], [53, -20]]) { dot(c, x, y, 8, INK); dot(c, x, y, 5, YELLOW); }
+        c.globalAlpha = 0.9; for (let i = 0; i < 2; i++) { const p = (t * 1.5 + it.ph + i * 0.5) % 1; c.save(); c.translate(6 + p * 34, -74 - p * 19); c.rotate(-0.5); c.globalAlpha = (1 - p) * 0.9; c.beginPath(); c.moveTo(-6, -11); c.lineTo(6, 0); c.lineTo(-6, 11); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.8; c.strokeStyle = '#fff4e6'; c.stroke(); c.restore(); }
+        break;
+      }
+      case 'nails': {
+        c.rotate(it.a); if (it.free) { stamp(c, 'nails', 0.5, 0.5); break; }
+        const hop = it.va ? Math.max(0, Math.sin(Math.min(1, it.t * 2) * Math.PI)) * 34 : 0; stamp(c, 'nails', 0.5, 0.84);
+        c.save(); c.translate(38, -34 - hop); c.rotate(Math.sin(t * 2 + it.ph) * 0.06 + hop * 0.02); stamp(c, 'turban', 0.5, 0.86, 0.95); c.restore();
+        break;
+      }
+      case 'trap': {
+        c.rotate(it.free ? it.a : 0); const y = -K.trap.ring, shut = it.va ? clamp(it.t * 9, 0, 1) : 0;
+        if (!it.free) {
+          for (const x of [-26, 26]) { line(c, x, 6, x * 0.25, y + K.trap.r + 4, 8.5, INK); line(c, x, 4, x * 0.25, y + K.trap.r + 6, 3.8, '#fff4e6'); }
+          const got = !it.v && !it.va, r = K.trap.r;
+          c.beginPath(); c.ellipse(0, y, 25, r, 0, 0, TAU); c.lineWidth = 17; c.strokeStyle = INK; c.stroke(); c.lineWidth = 10; c.strokeStyle = got ? YELLOW : '#fff4e6'; c.stroke();
+          c.setLineDash([20, 20]); c.lineDashOffset = -t * 30; c.strokeStyle = got ? '#fff4e6' : TEAL; c.stroke(); c.setLineDash([]);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, on = (Math.floor(t * 5) + i) % 2; dot(c, Math.cos(a) * 25, y + Math.sin(a) * r, 5, INK); dot(c, Math.cos(a) * 25, y + Math.sin(a) * r, 3, on ? '#ffe680' : PINK); }
+        }
+        rrect(c, -44, -7, 88, 11, 5); c.fillStyle = PURPLE; c.fill(); outline(c, 3.2);
+        for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.translate(-38, -4); c.rotate(-0.95 + shut * 0.95); stamp(c, 'jaw', 4 / 48, 40 / 46); c.restore(); }
+        const q = Math.sin(t * 6 + it.ph) * 1.2; dot(c, 0, -13, 10 + q, INK); dot(c, 0, -13, 7 + q, RED); dot(c, -2.4, -15.6, 2, '#fff');      // nariz de palhaço como isca
+        break;
+      }
+      case 'ticket': {
+        c.translate(0, Math.sin(t * 2.6 + it.ph) * 9); const k = Math.cos(t * 2.2 + it.ph); c.save(); c.scale((k < 0 ? -1 : 1) * (0.35 + 0.65 * Math.abs(k)), 1); stamp(c, 'ticket', 0.5, 0.5, 1.15); c.restore();
+        for (let i = 0; i < 4; i++) { const a = t * 1.4 + i / 4 * TAU; starPath(c, Math.cos(a) * 66, Math.sin(a) * 42, 4 + 3 * Math.sin(t * 7 + i * 2), 0.3, 0, 4); c.fillStyle = '#fff8d0'; c.fill(); }
+        break;
+      }
+    }
+    c.restore();
+  }
+
+  CCR.chaosArt = { prepare, draw, MARGIN };
+})(typeof globalThis !== 'undefined' ? globalThis : window);

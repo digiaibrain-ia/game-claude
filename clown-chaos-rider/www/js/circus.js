@@ -113,10 +113,19 @@
     const H = run.held, b = run.body, it = H.it; H.t += h;
     b.touchT = b.wheelT = 1; b.w = 0;
     if (H.k === 'hydrant') {                                   // sobe, desce e sobe de novo na pressão da água
-      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x);
-      const top = base - Y.h - FOOT - Math.sin(H.t / Y.time * Math.PI * 3) * Y.bob;
-      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, top, q); b.a = damp(wrap(b.a), Math.sin(H.t * 17) * 0.22, 14, h);
-      it.va = Math.max(0, base - (b.y + FOOT));                // o jato termina bem nos pés
+      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x), fly = H.t - Y.plug, end = Y.time - Y.cough;
+      let up = 58, side = 0;
+      if (fly < 0) { side = Math.sin(H.t * 70) * 4 * H.t / Y.plug; b.a = damp(wrap(b.a), Math.sin(H.t * 58) * 0.16, 20, h); }        // entupido: senta em cima e treme
+      else {
+        if (!H.burst) { H.burst = true; H.a0 = wrap(b.a); run.emit('hydrant-burst', it.x, b.y); }
+        // sobe passando do ponto, balança, e a volta completa termina antes do engasgo
+        const s = Math.min(1, fly / 0.42), rise = 1 + 2.4 * Math.pow(s - 1, 3) + 1.4 * Math.pow(s - 1, 2);
+        up = lerp(58, Y.h, rise) + Math.sin(fly * 11) * Y.bob * s; side = Math.sin(fly * 9) * 12 * s;
+        b.a = H.a0 * (1 - s) + smooth(clamp(fly / (end - Y.plug), 0, 1)) * Math.PI * 2 + Math.sin(fly * 15) * 0.12;
+        if (H.t > end) { up -= Math.sin((H.t - end) / Y.cough * Math.PI * 0.62) * Y.dip; if (!H.choke) { H.choke = true; run.emit('hydrant-choke', it.x, b.y); } }
+      }
+      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q) + side; b.y = lerp(H.y0, base - up - FOOT, q);
+      it.va = fly < 0 ? 0 : Math.max(0, base - (b.y + FOOT));    // o jato termina bem nos pés
       if (H.t >= Y.time) {
         leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
         run.emit('hydrant-out', it.x, b.y);

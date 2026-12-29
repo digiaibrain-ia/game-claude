@@ -43,6 +43,8 @@
       this.cardRnd = rng(seed ^ 0xCA12D);        // cartas de evolução: sorteio à parte
       // brinquedos no céu: também com sorteio próprio
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
+      this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3;             // peças das colinas: sorteio à parte
+      const tk = rng(seed ^ 0x71C3E7); this.ticketWait = tk.chance(CCR.TICKET.chance) ? tk.range(CCR.TICKET.first[0], CCR.TICKET.first[1]) : Infinity;
       this.buildHill();
       this.extendRoad(0);
     }
@@ -139,7 +141,7 @@
             this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -240, 6, 0.11);
             break;
           }
-          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 180, 420, -800, 6, 0.12); break;
+          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 190, 840, -CCR.CIRCUS.hydrant.up, 7, 0.12); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
           case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
           case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
@@ -156,6 +158,7 @@
         const r = this.cardRnd;
         if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
       }
+      CCR.chaos.extend(this, px);
     }
     roadPiece(x) {
       const r = this.rnd, far = clamp(x / 26000, 0, 1);
@@ -180,7 +183,7 @@
           return 1240;
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
+        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 190, 420, -CCR.CIRCUS.hydrant.up, 8, 0.12); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
         case 'roda': circus.add.ferris(this, x + 420); this.starArc(x + 560, T.base(x + 560) - 620, 520, -1000, 7, 0.11); return 900;
         case 'globo': circus.add.globe(this, x + 260); this.starArc(x + 400, T.base(x + 400) - 280, 1000, -900, 8, 0.1); return 620;
         case 'feira': {                    // um trecho cheio de coisas para atropelar
@@ -360,6 +363,14 @@
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
         this.skyWait -= dt;
         if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k : 0.3; }
+      }
+      if (this.ticketWait < Infinity && !run.over && !run.held && run.phase === 'FLYING' && run.body.touchT > 0.3) {
+        this.ticketWait -= dt;
+        if (this.ticketWait <= 0) this.ticketWait = CCR.chaos.ticket(this, run) ? Infinity : 0.3;
+      }
+      if (run.phase === 'FLYING' && !run.over && !run.held && run.body.touchT > 0.2 && run.wear < 0.7) {
+        this.sosWait -= dt;
+        if (this.sosWait <= 0) this.sosWait = CCR.chaos.rescue(this, run) ? this.chaosRnd.range(CCR.CHAOS.every[0], CCR.CHAOS.every[1]) : 0.2;
       }
       const G = CCR.GIFTS.balloon;
       if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {

@@ -25,7 +25,7 @@ como app usa o Capacitor e o RevenueCat.
 | Ladeira: embalar | Risque para a frente, toque várias vezes ou segure e solte no verde | `→`, ou `Espaço` (toque ou segure) |
 | Ladeira: pular | Risque para cima | `↑` |
 | No ar e no espaço | Encoste e arraste para mirar (o tempo fica lento por até 2 s) e solte: gasta 1 buzina e empurra para lá. Risco curto é leve; longo é forte e continua empurrando | Setas |
-| No asfalto | Segure o dedo parado: acelera sem gastar buzina, enquanto houver fôlego. Em velocidade, atropele vacas, pipoca, cercas e caixas | — |
+| No asfalto | Segure o dedo parado: acelera sem gastar buzina, enquanto houver fôlego. Em velocidade, atropele vacas, cercas, caixas, pregos e armadilhas | — |
 | Drone passando | Risque na direção dele e ele vem buscar | Setas |
 | Subida no drone | Arraste para os lados | `←` `→` |
 | Chamar o drone | Botão redondo azul (comprado na oficina) | `D` |
@@ -58,13 +58,14 @@ como app usa o Capacitor e o RevenueCat.
 | `www/js/main.js` | Estados, laço de quadros, câmera e desenho |
 
 | `www/js/circus.js`, `www/js/circus-art.js` | Canhões, trapézios, aros de fogo e tendas: regras num arquivo, desenho no outro |
+| `www/js/chaos.js`, `www/js/chaos-art.js` | Pipoca, barril no balão, lona, pregos, armadilha e ingresso: regras e desenho |
 | `www/js/space.js` | Tráfego do espaço: satélite, lixo espacial e meteoro |
 | `www/js/galaxy.js` | Canhão dourado e a Galáxia (fase especial) |
 | `www/js/playlog.js` | Caderno das partidas de um jogador de verdade |
 | `www/js/constellations.js` | Desenhos de estrelas: formas, letras e palavras |
 | `www/js/autoplay.js`, `www/js/telemetry.js`, `www/js/dev.js` | Modo DEV: robô que joga; medições e otimizador; painel |
 
-`config`, `physics`, `world`, `run`, `circus`, `constellations`, `autoplay` e `telemetry` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
+`config`, `physics`, `world`, `run`, `circus`, `chaos`, `constellations`, `autoplay` e `telemetry` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
 onde os robôs de teste jogam corridas inteiras em milésimos de segundo.
 
 Os arquivos são scripts comuns, e não `import`/`export`, porque o navegador bloqueia módulos ES em páginas
@@ -82,6 +83,21 @@ quem já tinha comprado níveis mantém a força (migração automática), com 4
 
 - **Cartas:** no fim de cada corrida (2, mais 1 a cada 800 m), soltas no ar, no baú diário e na Loja VIP.
 - **Diamantes:** na Galáxia, ao completar constelações (2), no baú diário e na Loja VIP (compra simulada).
+
+## Ladeira em ondas e caos na pista
+
+Depois da rampa inicial, a pista é uma sequência de colinas largas. A descida embala; quem chega rápido ao topo decola.
+
+| Peça | O que faz |
+|---|---|
+| Hidrante | 1,5 s: treme entupido, estoura e o palhaço roda no jato, engasga e arremessa para o alto |
+| Carrinho de pipoca, barril no chão ou preso a balões | Explode ao encostar e joga para o alto. Um deles costuma aparecer perto de onde o palhaço vai cair |
+| Lona inclinada (nas descidas) | Catapulta para a frente, num arco baixo e rápido |
+| Cama de pregos, argola com armadilha (nos topos) | Freiam quem passa rolando. Saltar por cima vale estrelas e, se foi com a buzina, devolve a buzina. Passar por dentro da argola vale estrelas e uma buzina. Acelerando com o dedo no chão, dá para esmagar |
+| Ingresso Dourado | Sorteado em 40% das corridas, um no máximo: dobra as estrelas já pegas e as próximas |
+
+Pancadas fortes desmontam o veículo (menos o Pula-Pula): as peças voam, o palhaço quica e tudo se remonta.
+Os números estão em `CHAOS`, `WAVES` e `TICKET`, no `config.js`; as regras, em `chaos.js`.
 
 ## Parque na pista
 

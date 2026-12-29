@@ -186,6 +186,16 @@
 
     boing() { if (!this.ok('boing', 0.1)) return; const t = this.now(); this.spring(150, 520, t, 0.34, 0.34, 24, 0); this.tone('sine', 120, 60, t, 0.09, 0.3); }
 
+    /* Hidrante entupido: gorgolejos que sobem; depois o engasgo antes do arremesso. */
+    plug() { if (!this.ok('plug', 0.3)) return; const t = this.now(); [0, 0.08, 0.15, 0.21, 0.26, 0.3].forEach((k, i) => this.tone('sine', 130 + i * 45, 240 + i * 90, t + k, 0.07, 0.26)); this.puff('lowpass', 260, 1500, t, 0.38, 0.26, { q: 5, a: 0.2 }); }
+    choke() { if (!this.ok('choke', 0.3)) return; const t = this.now(); [0, 0.09, 0.17].forEach((k, i) => { this.puff('bandpass', 900 - i * 160, 300, t + k, 0.05, 0.42, { q: 2 }); this.tone('triangle', 300 - i * 50, 150, t + k, 0.06, 0.2); }); }
+    /* Pipoca estourando: rajada de estalinhos. */
+    corn() { if (!this.ok('corn', 0.1)) return; const t = this.now(); for (let i = 0; i < 14; i++) { const k = Math.pow(i / 14, 1.5) * 0.7, f = 700 + Math.random() * 900; this.tone('sine', f, f * 1.7, t + k, 0.03, 0.17); this.puff('bandpass', 2200, 1200, t + k, 0.02, 0.24, { q: 1.5 }); } this.puff('lowpass', 3200, 140, t, 0.4, 0.6, { a: 0.002 }); }
+    /* Veículo desmontando: molas, metal e uma buzina murcha. */
+    rattle() { if (!this.ok('rattle', 0.3)) return; const t = this.now(); this.spring(140, 420, t, 0.4, 0.26, 21, 0); [0.03, 0.1, 0.16, 0.25, 0.37, 0.52].forEach((k, i) => this.bell(900 + (i * 397) % 1300, t + k, 0.12, 0.10)); this.tone('sawtooth', 420, 150, t + 0.12, 0.36, 0.13, { lp: 1500, vib: 13, depth: 40 }); }
+    ouch() { if (!this.ok('ouch', 0.2)) return; const t = this.now(); [0, 0.13, 0.26].forEach((k, i) => this.tone('sawtooth', 560 + i * 90, 900 + i * 120, t + k, 0.1, 0.17, { lp: 2400, vib: 24, depth: 50 })); }
+    snap() { if (!this.ok('snap', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 4600, t, 0.05, 0.6, { a: 0.001 }); this.tone('square', 240, 80, t, 0.12, 0.26, { lp: 1800 }); this.spring(110, 260, t + 0.05, 0.4, 0.26, 26, 0); }
+
     /* Vaca: um "muuu" grave que abre e fecha a boca. */
     moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
 

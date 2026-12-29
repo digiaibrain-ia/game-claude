@@ -48,8 +48,9 @@
       if (x <= C.RAMP_X) return hill(x, false);
       if (x <= 0) return -C.RAMP_H * Math.pow((x - C.RAMP_X) / -C.RAMP_X, C.RAMP_POW);
       if (x < 420) return 0;
-      const e = smooth(inv(420, 2300, x)), big = 1 + inv(8000, 30000, x) * 0.7;
-      return -e * (62 * big * Math.sin(x * 0.00242 + this.p1) + 31 * Math.sin(x * 0.00556 + this.p2) + 7 * Math.sin(x * 0.0121 + this.p3));
+      // ondas largas: o comprimento passeia devagar (wander), então nenhuma colina é igual à anterior
+      const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(8000, 30000, x) * 0.3;
+      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2));
     }
 
     baseSlope(x) {

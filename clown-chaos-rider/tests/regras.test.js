@@ -11,15 +11,15 @@ function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 1500, vx: 400, vy: 0 }, o);
   const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
   run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.world.airWait = 1e9;
-  const w = run.world; while (w.items.length) w.drop(w.items.length - 1); w.cursor = 1e9; w.terrain.ramps.length = 0;
+  const w = run.world; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
   return { run, ev, w, b: run.body, has: n => ev.some(e => e[0] === n) };
 }
 /* Corrida rolando no chão em direção a uma peça colocada 260 px à frente. */
 function meet(piece, o) {
-  o = Object.assign({ speed: 700, x: 6000 }, o); const f = fly(o), { run, b, w } = f, T = w.terrain;
+  o = Object.assign({ speed: 700, x: 6000, n: 80 }, o); const f = fly(o), { run, b, w } = f, T = w.terrain;
   b.place(o.x, T.base(o.x) - FOOT); b.a = T.angle(o.x); b.vx = o.speed * Math.cos(b.a); b.vy = o.speed * Math.sin(b.a); f.piece = piece(w, o.x + 260); for (const i of w.items) i.t = 9;      // a peça já estava lá, pronta para agir
-  let before = o.speed, top = b.y, fast = 0, slow = 1e9; for (let i = 0; i < 80; i++) { if (b.x < o.x + 170) before = b.speed; run.step(DT); top = Math.min(top, b.y - T.base(b.x)); if (b.x > o.x + 260) { fast = Math.max(fast, b.speed); slow = Math.min(slow, b.speed); } }
+  let before = o.speed, top = b.y, fast = 0, slow = 1e9; for (let i = 0; i < o.n; i++) { if (b.x < o.x + 170) before = b.speed; run.step(DT); top = Math.min(top, b.y - T.base(b.x)); if (b.x > o.x + 260) { fast = Math.max(fast, b.speed); slow = Math.min(slow, b.speed); } }
   return Object.assign(f, { before, fast, slow, height: -top });
 }
 const launch = (o, act) => { const run = new CCR.Run(); run.start(Object.assign({ seed: 3 }, o)); let n = 0; while (run.phase === 'LAUNCH' && n++ < 4000) { act(run, n); run.step(DT); } return run; };
@@ -84,12 +84,12 @@ test('recargas: buzina devolve 1, spray devolve 2, e tanque cheio vira estrela',
 test('barril: mega-impulso para cima e para a frente', () => { const r = meet((w, x) => w.barrel(x)); assert(r.has('barrel')); assert(r.fast > r.before + 350, `${r.before} -> ${r.fast}`); assert(r.height > 300); assert(!r.piece.on); });
 test('cama elástica e hidrante: jogam para o alto', () => {
   const t = meet((w, x) => w.tramp(x)); assert(t.has('tramp')); assert(t.height > 330, 'cama ' + t.height);
-  const h = meet((w, x) => w.hydrant(x), { speed: 420 }); assert(h.has('hydrant') && h.has('hydrant-out')); assert(h.height > 200, 'hidrante ' + h.height);
+  const h = meet((w, x) => w.hydrant(x), { speed: 420, n: 190 }); assert(h.has('hydrant') && h.has('hydrant-out')); assert(h.height > 200, 'hidrante ' + h.height);
 });
 test('rampa e cama elástica: funcionam em qualquer subida ou descida da pista', () => {
   for (const speed of [500, 700, 1000, 1400]) for (let x = 3000; x < 24000; x += 1310) {
     const r = meet((w, k) => w.ramp(k - 150, 190, 84), { x, speed }); assert(r.has('ramp'), `rampa falhou a ${speed} px/s em x=${x}`);
-    if (speed > 1000) continue;                              // mais rápido que isso, ele salta por cima da cama nas lombadas
+    if (speed >= 1000) continue;                             // mais rápido que isso, ele salta por cima da cama nas lombadas
     const t = meet((w, k) => w.tramp(k), { x, speed }); assert(t.has('tramp'), `cama falhou a ${speed} px/s em x=${x}`);
   }
 });
@@ -116,7 +116,7 @@ test('snowboard: plana mais longe e sobe mais que os outros, até a estratosfera
 });
 test('upgrades: cada linha melhora o que promete, nível a nível', () => {
   const exit = l => launch({ levels: only('wheels', l) }, (r, n) => { if (n % 9 === 0) r.tap(); }).launchV; assert(exit(5) > exit(2) && exit(2) > exit(0) + 50);
-  const reach = l => { const { run, b } = fly({ levels: only('aero', l), alt: 2500, vx: 1500 }); while (b.touchT > 0.02) run.step(DT); return b.x; }; assert(reach(5) > reach(2) && reach(2) > reach(0));
+  const reach = l => { const { run, b } = fly({ levels: only('aero', l), alt: 2500, vx: 1500 }); while (b.y < -260) run.step(DT); return b.x; }; assert(reach(5) > reach(2) && reach(2) > reach(0), [0, 2, 5].map(reach).join());
   const bounce = l => { const { run, b } = fly({ levels: only('bounce', l), alt: 900, vx: 300 }); while (b.touchT > 0.02) run.step(DT); let top = 0; for (let i = 0; i < 90; i++) { run.step(DT); top = Math.max(top, run.terrain.height(b.x) - b.y); } return top; }; assert(bounce(5) > bounce(0) * 1.5, `${bounce(0)} -> ${bounce(5)}`);
   for (let l = 1; l <= 5; l++) { assert(CCR.droneEvery(l) < CCR.droneEvery(l - 1)); assert(CCR.droneTop(l) > CCR.droneTop(l - 1)); }
   const kick = l => { const { run, b, w } = fly({ levels: only('bounce', l), alt: 16000, vx: 0, vy: 600 }); run.phase = 'SPACE_PINBALL'; w.field = true; w.cellAt = Math.floor(b.x / 760) * 4096 + Math.floor(-b.y / 700); w.planets.push({ type: 'lua', x: b.x, y: b.y + 180, r: 110, key: 0, hits: 0, born: 1, squash: 0, sv: 0, nx: 0, ny: 0, mood: 0, glow: 0 }); let v = 0; for (let i = 0; i < 20; i++) { run.step(DT); v = Math.min(v, b.vy); } return -v; }; assert(kick(5) > kick(0) * 1.05);
@@ -178,15 +178,15 @@ test('pula-pula: quica sozinho enquanto anda, para quando o embalo acaba e rende
   const pogo = go('pogo'), bmx = go('bmx'); assert(pogo.boings >= 3, 'quicou ' + pogo.boings); assert.strictEqual(bmx.boings, 0); assert(pogo.d < bmx.d, `pula-pula ${pogo.d | 0} m x bmx ${bmx.d | 0} m`);
 });
 
-test('hidrante: boia 0,6 s no topo do jato, sobe-desce-sobe, e sai com metade da força do canhão', () => {
-  const { run, b, w, ev } = fly({ vx: 500, alt: 0 }); b.place(6000, w.terrain.base(6000) - 30); b.vx = 500; b.touchT = 0; const it = w.hydrant(6030), ys = [], t0 = [];
-  for (let i = 0; i < 90 && !ev.some(e => e[0] === 'hydrant-out'); i++) { run.step(DT); if (run.held) { ys.push(b.y); t0.push(run.held && run.held.t); assert(Math.abs(it.va - (w.terrain.base(it.x) - b.y - 30)) < 1, 'jato passou dos pés'); } }
-  const held = ys.length * DT; assert(held > 0.5 && held < 0.66, 'segurou ' + held); let turns = 0; for (let i = 11; i < ys.length - 1; i++) if ((ys[i] - ys[i - 1]) * (ys[i + 1] - ys[i]) < 0) turns++;
-  assert(turns >= 2, 'não balançou: ' + turns); assert(Math.abs(-b.vy - 0.5 * CCR.CIRCUS.cannon.speed) < 60, 'força ' + -b.vy); assert(b.vx >= 400);
+test('hidrante: treme entupido, roda uma volta no jato, engasga e joga mais alto que meio canhão, mas menos que um inteiro', () => {
+  const Y = CCR.CIRCUS.hydrant, { run, b, w, ev } = fly({ vx: 500, alt: 0 }); b.place(6000, w.terrain.base(6000) - 30); b.vx = 500; b.touchT = 0; const it = w.hydrant(6030), g = () => w.terrain.base(it.x) - b.y - 30, hs = []; let turn = 0, last = 0;
+  for (let i = 0; i < 200 && !ev.some(e => e[0] === 'hydrant-out'); i++) { run.step(DT); if (!run.held) continue; const h = g(); hs.push(h); if (run.held.t > Y.plug + 0.02) { assert(Math.abs(it.va - h) < 1, 'jato passou dos pés'); if (last) turn += Math.atan2(Math.sin(b.a - last), Math.cos(b.a - last)); last = b.a; } }
+  const held = hs.length * DT; assert(Math.abs(held - Y.time) < 0.06, 'segurou ' + held); assert(hs[15] < 70, 'subiu antes de estourar: ' + hs[15]); assert(Math.max(...hs) > Y.h); assert(hs[hs.length - 1] < Y.h - 30, 'não engasgou'); assert(turn > 5, 'não rodou: ' + turn);
+  assert.strictEqual(ev.filter(e => /hydrant-(burst|choke)/.test(e[0])).length, 2); const up = -b.vy, cannon = CCR.CIRCUS.cannon.speed; assert(up > 0.55 * cannon && up < 0.65 * cannon, 'força ' + up); assert(b.vx >= 400);
 });
 
 test('atropelar: só em velocidade; a peça voa, dá pontos em sequência e devolve fôlego', () => {
-  for (const k of ['cow', 'popcorn', 'fence', 'crates']) {
+  for (const k of ['cow', 'fence', 'crates']) {
     const slow = meet((w, x) => w[k](x), { speed: 250 }); assert(!slow.has(k) && slow.piece.on, k + ' caiu devagar');
     const f = meet((w, x) => w[k](x), { speed: 800 }); assert(f.has(k), k); assert(!f.piece.on && f.piece.free); assert(f.run.stars >= 3 && f.run.wrecks === 1 && f.run.fast !== 0);
   }
@@ -198,4 +198,45 @@ test('evolução: a força vai de 0 a 5 sem cair, o patamar rende o triplo e o c
   let last = -1, stars = 0; for (let l = 0; l <= 30; l++) { const p = CCR.power(l); assert(p > last); last = p; const n = CCR.need('wheels', l); if (n) stars += n.stars; else assert.strictEqual(l, 30); }
   assert.strictEqual(CCR.power(30), 5); assert(Math.abs((CCR.power(10) - CCR.power(9)) - 3 * (CCR.power(9) - CCR.power(8))) < 1e-9); assert(stars > 1000 && stars < 2600, 'estrelas ' + stars);
   for (let old = 0; old <= 5; old++) assert(CCR.power(CCR.migrateLevel(old)) >= old - 1e-9);
+});
+
+/* ================= caos da ladeira ================= */
+const until = (f, ok, n = 400) => { while (n-- && !ok()) f.run.step(DT); };
+/* piloto rolando ou voando perto de uma peça, num trecho sem mais nada */
+const near = (k, o) => { const f = fly({ vx: 700, alt: 0 }), { run, b, w } = f, T = w.terrain; o = Object.assign({ x: 6000, up: 0, vx: 700, vy: 0 }, o); b.place(o.x, T.base(o.x) - FOOT - o.up); b.a = T.angle(o.x); b.vx = o.vx; b.vy = o.up ? o.vy : o.vx * T.baseSlope(o.x); b.touchT = o.up ? 1 : 0; f.it = k === 'keg' ? CCR.chaos.add.keg(w, o.x + 150, b.y) : k === 'popcorn' ? w.popcorn(o.x + 150) : CCR.chaos.add[k](w, o.x + 150); f.it.t = 9; return f; };
+test('ondas: colinas largas, com subida e descida de verdade e larguras diferentes', () => {
+  for (let s = 1; s <= 6; s++) {
+    const T = new Terrain(); T.reset(s * 77); const tops = []; let lo = 1e9, hi = -1e9; for (let x = 2400; x < 40000; x += 10) { if (T.baseSlope(x) < 0 && T.baseSlope(x + 10) >= 0) tops.push(x); lo = Math.min(lo, T.base(x)); hi = Math.max(hi, T.base(x)); }
+    const gaps = tops.slice(1).map((x, i) => x - tops[i]); assert(gaps.length >= 12 && gaps.length <= 22, 'colinas ' + gaps.length); assert(Math.max(...gaps) - Math.min(...gaps) > 250, 'todas iguais'); assert(hi - lo > 230 && hi - lo < 420, 'altura ' + (hi - lo));
+  }
+});
+test('ondas: a descida embala e quem chega rápido decola no topo da subida', () => {
+  const T0 = fly({}).w.terrain; let d = 5000; while (T0.baseSlope(d) < 0.27) d += 10; const f = fly({ alt: 0 }); f.b.place(d, T0.base(d) - FOOT); f.b.a = T0.angle(d); f.b.vx = 400; f.b.vy = 400 * T0.baseSlope(d); f.b.touchT = 0; for (let i = 0; i < 30; i++) f.run.step(DT); assert(f.b.speed > 500, 'não embalou ' + f.b.speed);
+  let u = 5000; while (T0.baseSlope(u) > -0.27) u += 10; const g = fly({ alt: 0 }); g.b.place(u, T0.base(u) - FOOT); g.b.a = T0.angle(u); g.b.vx = 800; g.b.vy = 800 * T0.baseSlope(u); g.b.touchT = 0; until(g, () => g.ev.some(e => e[0] === 'crest'), 90); let top = 0; for (let i = 0; i < 50; i++) { g.run.step(DT); top = Math.max(top, T0.base(g.b.x) - g.b.y - FOOT); } assert(g.ev.some(e => e[0] === 'crest'), 'não decolou'); assert(top > 45, 'altura ' + top);
+});
+test('pipoca e barril no balão: encostou, explode e joga para o alto mesmo caindo devagar', () => {
+  for (const [k, o] of [['popcorn', { vx: 260 }], ['popcorn', { vx: 500, up: 50, vy: 200 }], ['keg', { vx: 600, up: 300, vy: 40 }]]) { const f = near(k, o); until(f, () => !f.it.on); assert(!f.it.on && !f.it.free, k + ' não explodiu'); assert(f.b.vy < -750, `${k}: ${f.b.vy}`); assert(f.ev.some(e => e[0] === k)); }
+});
+test('lona inclinada: catapulta para a frente num arco baixo', () => { const f = near('lona', { vx: 500 }); until(f, () => f.ev.some(e => e[0] === 'lona')); assert(f.b.vx > 800 && f.b.vy < -400 && f.b.vx > -f.b.vy * 1.5, `${f.b.vx} ${f.b.vy}`); });
+test('pregos e armadilha: machucam quem rola, premiam quem salta e são esmagados por quem acelera', () => {
+  for (const [k, e] of [['nails', 'ouch'], ['trap', 'snap']]) {
+    const hit = near(k); until(hit, () => hit.ev.some(q => q[0] === e), 60); assert(hit.ev.some(q => q[0] === e), k); assert(hit.b.vx < 520);
+    const gas = near(k); gas.run.gas = true; until(gas, () => !gas.it.on, 60); assert(gas.it.free && gas.run.wrecks === 1, k + ' não foi esmagado');
+    const over = near(k, { up: k === 'nails' ? 120 : 40, vy: k === 'nails' ? -150 : 0 }); over.run.charges = 2; over.run.boosts = 1; over.run.boostCd = -0.5; if (k === 'trap') over.b.y = over.w.terrain.base(6150) - 112; until(over, () => !over.it.v, 60); assert(over.ev.some(q => q[0] === 'dodge'), k + ' sem prêmio'); assert.strictEqual(over.run.charges, 3); assert.strictEqual(over.run.stars, CCR.CHAOS.prize);
+  }
+  const f = near('trap', { up: 1 }); f.b.y = f.it.y - CCR.CHAOS.trap.ring - 20; until(f, () => !f.it.v, 60); assert(f.ev.some(q => q[0] === 'hoop')); assert.strictEqual(f.run.stars, 2 * CCR.CHAOS.prize);
+});
+test('desmontagem: só em pancada forte, quica alto e nunca no pula-pula', () => {
+  const drop = (vehicle, alt) => { const f = fly({ vehicle, vx: 500, alt }); f.b.vy = 0; until(f, () => f.b.touchT === 0 || f.ev.some(e => e[0] === 'break' || e[0] === 'boing'), 400); return f; };
+  const low = drop('skate', 60), high = drop('skate', 700), pogo = drop('pogo', 700); assert(!low.ev.some(e => e[0] === 'break')); assert(high.ev.some(e => e[0] === 'break')); assert(high.b.vy < -300, 'quique ' + high.b.vy); assert(!pogo.ev.some(e => e[0] === 'break'));
+});
+test('ingresso dourado: raro, no máximo um por corrida, dobra o que já tinha e o que vem', () => {
+  let n = 0; for (let s = 1; s <= 200; s++) { const w = new CCR.World(); w.reset(s * 31, false); if (w.ticketWait < Infinity) n++; } assert(n > 55 && n < 105, 'corridas com ingresso ' + n);
+  const f = fly({ alt: 900 }), { run, b, w } = f; run.stars = 50; w.add('ticket', b.x + 20, b.y); run.step(DT); assert.strictEqual(run.stars, 100); assert.strictEqual(run.points, 2); run.gain(5, 0, 0); assert.strictEqual(run.stars, 110); run.crash(w.cow(b.x)); assert.strictEqual(run.stars, 116);
+  for (let s = 1; s <= 40; s++) { const r = play({ seed: s * 13 }, 0.6); assert(r.ended && r.run.t < 400); assert((r.ev.ticket || 0) <= 1); }
+});
+test('caos: o mundo espalha todas as peças pelas colinas, sem encavalar', () => {
+  const w = new CCR.World(), seen = {}; w.reset(11, false); for (let x = 0; x < 90000; x += 1500) { w.extendRoad(x); for (const i of w.items) if (!i.seen) { i.seen = true; seen[i.k] = (seen[i.k] || 0) + 1; } for (let i = w.items.length - 1; i >= 0; i--) if (w.items[i].x < x - 2600) { w.items[i].seen = false; w.drop(i); } }
+  for (const k of ['keg', 'lona', 'nails', 'trap', 'popcorn', 'barrel']) assert(seen[k] >= 5, `${k}: ${seen[k]}`);
+  const road = w.items.filter(i => /lona|nails|trap/.test(i.k)); for (const a of road) for (const b of w.items) if (a !== b && !b.air && b.k !== 'star' && b.k !== 'ramp') assert(Math.abs(a.x - b.x) > a.w + b.w, `${a.k} em cima de ${b.k}`);
 });

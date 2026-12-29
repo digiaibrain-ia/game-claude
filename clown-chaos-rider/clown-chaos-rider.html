@@ -867,14 +867,33 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
-    /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
-    hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
+    /* hidrante, em três atos: `plug` s entupido e tremendo, o jato sobe até `h` px do chão e o piloto roda
+       lá em cima, e nos últimos `cough` s o jato engasga (desce `dip` px) antes do arremesso */
+    hydrant: { time: 1.5, plug: 0.38, cough: 0.24, h: 190, up: 960, bob: 16, dip: 74, keep: 0.8, min: 420 },
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
     ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
     globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
+
+  /* ---------- caos da ladeira (chaos.js) ---------- */
+  CCR.CHAOS = {
+    pop: { up: 860, vx: 90, min: 300 },                              // carrinho de pipoca: explode e joga para o alto
+    keg: { r: 78, up: 940, vx: 240 },                                // barril preso a balões
+    lona: { w: 60, angle: 0.5, push: 260, keep: 1.12, min: 980, top: 1650 },   // lona inclinada: catapulta para a frente
+    nails: { w: 62, h: 24, keep: 0.62, hop: 330 },                   // cama de pregos
+    trap: { w: 30, h: 30, keep: 0.5, hop: 260, ring: 215, r: 84 },   // armadilha no chão e argola `ring` px acima
+    near: 330, prize: 4,                                             // folga (px) que conta como salto por cima e o prêmio
+    /* chance de cada peça por colina; `every`: segundos de voo entre impulsos de emergência */
+    crest: { nails: 0.32, trap: 0.3 }, down: 0.8, valley: 0.5, sky: 0.55, every: [5, 8],
+    /* pancada que desmonta o veículo e quanto dela vira quique */
+    hard: 760, bounce: 0.46, rest: 0.5
+  };
+  /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
+  CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
+  /* Ondas da pista: altura, comprimento e o quanto a descida embala e o topo faz decolar. */
+  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430 };
 
   /* ---------- posição dos brindes e brinquedos ----------
      freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =
@@ -976,8 +995,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (x <= C.RAMP_X) return hill(x, false);
       if (x <= 0) return -C.RAMP_H * Math.pow((x - C.RAMP_X) / -C.RAMP_X, C.RAMP_POW);
       if (x < 420) return 0;
-      const e = smooth(inv(420, 2300, x)), big = 1 + inv(8000, 30000, x) * 0.7;
-      return -e * (62 * big * Math.sin(x * 0.00242 + this.p1) + 31 * Math.sin(x * 0.00556 + this.p2) + 7 * Math.sin(x * 0.0121 + this.p3));
+      // ondas largas: o comprimento passeia devagar (wander), então nenhuma colina é igual à anterior
+      const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(8000, 30000, x) * 0.3;
+      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2));
     }
 
     baseSlope(x) {
@@ -1508,10 +1528,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const H = run.held, b = run.body, it = H.it; H.t += h;
     b.touchT = b.wheelT = 1; b.w = 0;
     if (H.k === 'hydrant') {                                   // sobe, desce e sobe de novo na pressão da água
-      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x);
-      const top = base - Y.h - FOOT - Math.sin(H.t / Y.time * Math.PI * 3) * Y.bob;
-      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, top, q); b.a = damp(wrap(b.a), Math.sin(H.t * 17) * 0.22, 14, h);
-      it.va = Math.max(0, base - (b.y + FOOT));                // o jato termina bem nos pés
+      const Y = K.hydrant, q = smooth(Math.min(1, H.t / 0.14)), base = run.terrain.base(it.x), fly = H.t - Y.plug, end = Y.time - Y.cough;
+      let up = 58, side = 0;
+      if (fly < 0) { side = Math.sin(H.t * 70) * 4 * H.t / Y.plug; b.a = damp(wrap(b.a), Math.sin(H.t * 58) * 0.16, 20, h); }        // entupido: senta em cima e treme
+      else {
+        if (!H.burst) { H.burst = true; H.a0 = wrap(b.a); run.emit('hydrant-burst', it.x, b.y); }
+        // sobe passando do ponto, balança, e a volta completa termina antes do engasgo
+        const s = Math.min(1, fly / 0.42), rise = 1 + 2.4 * Math.pow(s - 1, 3) + 1.4 * Math.pow(s - 1, 2);
+        up = lerp(58, Y.h, rise) + Math.sin(fly * 11) * Y.bob * s; side = Math.sin(fly * 9) * 12 * s;
+        b.a = H.a0 * (1 - s) + smooth(clamp(fly / (end - Y.plug), 0, 1)) * Math.PI * 2 + Math.sin(fly * 15) * 0.12;
+        if (H.t > end) { up -= Math.sin((H.t - end) / Y.cough * Math.PI * 0.62) * Y.dip; if (!H.choke) { H.choke = true; run.emit('hydrant-choke', it.x, b.y); } }
+      }
+      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x, q) + side; b.y = lerp(H.y0, base - up - FOOT, q);
+      it.va = fly < 0 ? 0 : Math.max(0, base - (b.y + FOOT));    // o jato termina bem nos pés
       if (H.t >= Y.time) {
         leave(run, Math.max(run.phase === 'LAUNCH' ? 840 : Y.min, H.vx * Y.keep), -Y.up * (1 - 0.3 * run.wear));
         run.emit('hydrant-out', it.x, b.y);
@@ -1583,6 +1612,119 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.circus = { KINDS, hub, orb, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
+  <script>
+/* chaos.js — o caos da ladeira: carrinho de pipoca que explode, barril preso a balões, lona
+   inclinada, cama de pregos, argola com armadilha e o Ingresso Dourado.
+   Só regras e física, sem desenho (chaos-art.js) e sem som (juice.js).
+
+   As peças seguem o relevo: perigos nos topos, lonas nas descidas, impulsos nos vales. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { clamp } = CCR.math;
+  const { FOOT } = CCR.physics;
+  const K = CCR.CHAOS, C = CCR.CFG;
+  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1 };
+
+  /* ---------- colocar no mundo ---------- */
+  const add = {
+    keg(w, x, y) { const it = w.add('keg', x, y); it.air = true; return it; },
+    lona(w, x) { return w.onRoad('lona', x, K.lona.w, 40); },
+    nails(w, x) { return w.onRoad('nails', x, K.nails.w, K.nails.h); },
+    trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); }
+  };
+  /* Há espaço livre na pista em volta de x? */
+  function clear(w, x, pad) {
+    for (const it of w.items) { if (it.air || it.k === 'star') continue; const from = it.k === 'ramp' ? it.x : it.x - it.w; if (x > from - pad && x < it.x + it.w + pad) return false; }
+    return true;
+  }
+  /* Tenta alguns pontos vizinhos; devolve o primeiro livre, ou null. */
+  function spot(w, x, pad) { for (const d of [0, 90, -90, 180, -180]) if (clear(w, x + d, pad)) return x + d; return null; }
+
+  /* Percorre o relevo novo procurando topos, descidas e vales, e sorteia uma peça para cada um. */
+  function extend(w, px) {
+    const T = w.terrain, r = w.chaosRnd, STEP = 40;
+    while (w.waveX < Math.min(w.cursor - 900, px + 3000)) {
+      const x = w.waveX, a = T.baseSlope(x), b = T.baseSlope(x + STEP); w.waveX += STEP;
+      if (a < 0 && b >= 0) {                                   // topo
+        const roll = r(), late = !w.first || x > 5000, at = spot(w, x, 130);
+        if (late && at !== null) { if (roll < K.crest.nails) add.nails(w, at); else if (roll < K.crest.nails + K.crest.trap) add.trap(w, at); }
+        if (r.chance(K.sky)) { const kx = x + r.range(280, 620); add.keg(w, kx, T.base(kx) - r.range(230, 470)); }
+      } else if (a > 0.15 && b <= a && T.baseSlope(x - STEP) < a) {      // o ponto mais inclinado da descida
+        const at = r.chance(K.down) ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) add.lona(w, at);
+      } else if (a > 0 && b <= 0) {                            // vale
+        const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); }
+      }
+    }
+  }
+  /* Impulso de emergência: quem está caindo encontra, perto de onde vai pousar, um barril no ar
+     ou um carrinho de pipoca. Fica fora da linha exata: às vezes pede um risco para alcançar. */
+  function rescue(w, run) {
+    const b = run.body, T = w.terrain, r = w.chaosRnd, g = C.G * run.gf; if (b.vy < 60 || b.vx < 260) return false;
+    let t = 0, x = b.x, y = b.y; while (t < 2.4 && y < T.base(x) - FOOT) { t += 0.05; x = b.x + b.vx * t; y = b.y + b.vy * t + 0.5 * g * t * t; }
+    if (t > 2.3 || x - b.x < 700) return false;               // só nasce fora da tela
+    if (r.chance(0.55)) { const q = t - 0.16, kx = b.x + b.vx * q; add.keg(w, kx + r.range(-40, 120), Math.min(T.base(kx) - 190, b.y + b.vy * q + 0.5 * g * q * q) - r.range(-20, 130)); return true; }
+    const at = spot(w, x + r.range(-30, 60), 90); if (at === null || at - b.x < 650) return false;
+    w.popcorn(at); return true;
+  }
+  /* Ingresso Dourado à frente do voo, um pouco fora da linha. */
+  function ticket(w, run) {
+    const b = run.body, g = C.G * run.gf, t = 1.25, x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t - 90;
+    if (y > w.terrain.base(x) - 260 || b.vx < 200) return false;
+    w.add('ticket', x, y).air = true; return true;
+  }
+
+  /* ---------- contato ---------- */
+  const spent = it => { it.on = false; it.free = false; it.life = 0; };
+  function fling(run, vx, vy, spin) {
+    const b = run.body; b.vx = vx; b.vy = vy; b.w = spin * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0;
+  }
+  /* Saltou por cima: estrelas, e a buzina de volta se foi ela que salvou. */
+  function dodge(run, it) {
+    const horn = run.boostCd > -1.3 && run.boosts > 0 && run.wear < 0.7 && run.charges < run.maxCharges;
+    if (horn) run.charges++;
+    run.gain(K.prize * run.bonus, it.x, it.y - 120); run.emit('dodge', it.x, it.y, horn);
+  }
+  function touch(run, it, dx) {
+    const b = run.body, feet = b.y + FOOT - it.y;
+    switch (it.k) {
+      case 'popcorn':
+        if (Math.abs(dx) < it.w + 20 && feet > -it.h - 6) {
+          run.crash(it); spent(it);
+          const up = K.pop.up * (1 - 0.6 * run.wear); fling(run, Math.max(b.vx + K.pop.vx, K.pop.min), Math.min(b.vy, 0) * 0.3 - up, -3);
+        }
+        break;
+      case 'keg':
+        if (Math.hypot(dx, it.y - b.y) < K.keg.r) {
+          spent(it); fling(run, Math.max(b.vx, 160) + K.keg.vx, Math.min(b.vy, 0) * 0.4 - K.keg.up * (1 - 0.5 * run.wear), -4); run.emit('keg', it.x, it.y);
+        }
+        break;
+      case 'lona':
+        if (run.wear <= 0.9 && it.t > 0.25 && Math.abs(dx) < it.w && feet > -56 && b.vx > -40) {
+          const v = clamp(b.speed * K.lona.keep + K.lona.push, K.lona.min, K.lona.top) * Math.sqrt(run.veh.tramp) * (1 - 0.35 * run.wear);
+          fling(run, Math.cos(K.lona.angle) * v, -Math.sin(K.lona.angle) * v, -1.6); it.t = 0; it.va = 1; run.emit('lona', it.x, it.y, v);
+        }
+        break;
+      case 'nails': case 'trap': {
+        if (!it.v) break;
+        const S = K[it.k];
+        if (it.k === 'trap' && Math.abs(dx) < 20 && Math.abs(b.y - (it.y - S.ring)) < S.r - 14) {      // passou por dentro da argola
+          it.v = 0; const horn = run.wear < 0.7 && run.charges < run.maxCharges; if (horn) run.charges++;
+          run.gain(2 * K.prize * run.bonus, it.x, it.y - S.ring); run.emit('hoop', it.x, it.y - S.ring, horn); break;
+        }
+        if (Math.abs(dx) < S.w + 16 && feet > -S.h) {
+          if (run.gassing && b.vx > C.CRASH_V) { run.crash(it); break; }                               // acelerando, atropela
+          it.v = 0; it.t = 0; it.va = 1; b.vx *= run.veh.smash ? 1 : S.keep; b.vy = -S.hop * (1 - 0.5 * run.wear); b.touchT = b.wheelT = 0.2; b.w += 2.5;
+          run.emit(it.k === 'nails' ? 'ouch' : 'snap', it.x, it.y); break;
+        }
+        if (dx < -S.w - 16) { it.v = 0; if (b.vx > 0 && b.touchT > 0.1 && feet > -K.near) dodge(run, it); }
+      }
+    }
+  }
+
+  CCR.chaos = { KINDS, add, touch, extend, rescue, ticket };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
 <script>
 /* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas,
    brinquedos de circo, planetas e constelações.
@@ -1629,6 +1771,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.cardRnd = rng(seed ^ 0xCA12D);        // cartas de evolução: sorteio à parte
       // brinquedos no céu: também com sorteio próprio
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
+      this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3;             // peças das colinas: sorteio à parte
+      const tk = rng(seed ^ 0x71C3E7); this.ticketWait = tk.chance(CCR.TICKET.chance) ? tk.range(CCR.TICKET.first[0], CCR.TICKET.first[1]) : Infinity;
       this.buildHill();
       this.extendRoad(0);
     }
@@ -1725,7 +1869,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             this.starArc(q.x1, Terrain.rampY(q, q.x1) - 34, 760, -240, 6, 0.11);
             break;
           }
-          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 180, 420, -800, 6, 0.12); break;
+          case 'hidrante': this.hydrant(x + 40); this.starArc(x + 40, this.terrain.base(x + 40) - 190, 840, -CCR.CIRCUS.hydrant.up, 7, 0.12); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
           case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
           case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
@@ -1742,6 +1886,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const r = this.cardRnd;
         if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
       }
+      CCR.chaos.extend(this, px);
     }
     roadPiece(x) {
       const r = this.rnd, far = clamp(x / 26000, 0, 1);
@@ -1766,7 +1911,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           return 1240;
         }
         case 'cama': this.tramp(x + 60); this.starColumn(x + 110, 190, 6, 80); if (r.chance(0.65)) this.refill(x + 110, T.base(x + 110) - 720, r.chance(0.3)); return 720;
-        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 180, 420, -800, 7, 0.11); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
+        case 'hidrante': this.hydrant(x + 60); this.starArc(x + 60, T.base(x + 60) - 190, 420, -CCR.CIRCUS.hydrant.up, 8, 0.12); if (r.chance(0.6)) this.refill(x + 340, T.base(x + 340) - 470, false); return 760;
         case 'roda': circus.add.ferris(this, x + 420); this.starArc(x + 560, T.base(x + 560) - 620, 520, -1000, 7, 0.11); return 900;
         case 'globo': circus.add.globe(this, x + 260); this.starArc(x + 400, T.base(x + 400) - 280, 1000, -900, 8, 0.1); return 620;
         case 'feira': {                    // um trecho cheio de coisas para atropelar
@@ -1947,6 +2092,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.skyWait -= dt;
         if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k : 0.3; }
       }
+      if (this.ticketWait < Infinity && !run.over && !run.held && run.phase === 'FLYING' && run.body.touchT > 0.3) {
+        this.ticketWait -= dt;
+        if (this.ticketWait <= 0) this.ticketWait = CCR.chaos.ticket(this, run) ? Infinity : 0.3;
+      }
+      if (run.phase === 'FLYING' && !run.over && !run.held && run.body.touchT > 0.2 && run.wear < 0.7) {
+        this.sosWait -= dt;
+        if (this.sosWait <= 0) this.sosWait = CCR.chaos.rescue(this, run) ? this.chaosRnd.range(CCR.CHAOS.every[0], CCR.CHAOS.every[1]) : 0.2;
+      }
       const G = CCR.GIFTS.balloon;
       if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {
         this.giftWait -= dt;
@@ -2057,7 +2210,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0;
+      this.mudT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -2071,7 +2224,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
     get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
-    get points() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
+    get points() { return this.bonus * this.ticket; }
+    get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && this.grounded; }
@@ -2204,7 +2358,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     step(dt) {
       if (!(dt > 0)) return;
       this.t += dt;
-      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt;
+      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt;
       if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
@@ -2266,6 +2420,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       }
 
       this.crossEdges(px, y0);
+      if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
       this.touchItems(h);
 
@@ -2304,6 +2459,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
+        if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
         if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += C.GAS * (1 - this.wear) * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
@@ -2340,6 +2496,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       }
     }
 
+    /* Topo de colina: quem sobe rápido sai voando no ponto em que a subida começa a aliviar. */
+    crest() {
+      const b = this.body, T = this.terrain, W = CCR.WAVES;
+      if (this.phase !== 'FLYING' || this.over || this.crestCd > 0 || this.wear > 0.7 || b.vx < W.min || this.gassing) return;
+      // com uma peça logo adiante ele continua no chão: senão pularia sozinho por cima de tudo o que está nos topos
+      for (const it of this.world.items) if (it.on && !it.air && it.k !== 'star' && it.x > b.x && it.x - b.x < 420) return;
+      const s = T.baseSlope(b.x); if (s > -0.1 || T.baseSlope(b.x + 70) < s + 0.03) return;
+      b.vy -= (W.pop + W.lift * b.vx) * this.veh.rampPop * (1 - this.wear); b.touchT = b.wheelT = 0.05; b.w -= 0.8 * this.veh.spin; this.crestCd = 0.8;
+      this.emit('crest', b.x, b.y + FOOT);
+    }
+
     /* Primeiro toque depois de um voo: conta mortais, premia ou castiga o pouso. */
     touchDown(airTime) {
       const b = this.body;
@@ -2354,7 +2521,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.emit('flip', turns);
       }
       if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
-      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
+      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
+    }
+
+    /* Pancada forte: o veículo se desmonta (só na tela) e o piloto quica como uma bola. */
+    fallApart(hit) {
+      const b = this.body, H = CCR.CHAOS;
+      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0) return;
+      this.breakCd = 0.6;
+      const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
+      this.emit('break', b.hitX, b.y + FOOT, hit);
     }
 
     /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
@@ -2374,7 +2550,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card' || it.k === 'ticket') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -2386,12 +2562,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' || it.k === 'ticket' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else if (it.k === 'ticket') this.takeTicket(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp' || this.held) continue;
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
+        if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
         if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
@@ -2401,7 +2578,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           case 'barricade':
             if (Math.abs(dx) < it.w + 18 && feet > -52) this.smash(it, veh.smash ? 1 : 0.66, 5.5);
             break;
-          case 'cow': case 'popcorn': case 'fence': case 'crates':
+          case 'cow': case 'fence': case 'crates':
             if (Math.abs(dx) < it.w + 18 && feet > -it.h && b.vx > C.CRASH_V) this.crash(it);
             break;
           case 'mud':
@@ -2447,10 +2624,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       b.vx *= this.veh.smash ? 1 : 0.95;
       this.wreck = this.wreckT > 0 ? this.wreck + 1 : 1; this.wreckT = 3; this.wrecks++;
       this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_BACK);
-      this.gain(3 * Math.min(5, this.wreck) * this.points, it.x, it.y - 70);
+      this.gain(3 * Math.min(5, this.wreck) * this.bonus, it.x, it.y - 70);
       this.emit(it.k, it.x, it.y - 34, this.wreck);
     }
-    gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
+    gain(n, x, y) { n *= this.ticket; this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
       const n = it.v * this.points;
       this.stars += n;
@@ -2466,9 +2643,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
       if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
       if (con.got < con.pts.length) return;
-      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus; this.loot.gems += 2;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus * this.ticket; this.loot.gems += 2;
       this.world.shower(this.body.x, this.body.y, 6);
-      this.emit('constel', con, con.bonus);
+      this.emit('constel', con, con.bonus * this.ticket);
     }
     refill(it) {
       // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
@@ -2483,12 +2660,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const u = CCR.UPGRADES[it.tint % CCR.UPGRADES.length], c = this.loot.cards;
       c[u.id] = (c[u.id] || 0) + 1; this.emit('card', it.x, it.y, u.name);
     }
+    /* Ingresso Dourado: dobra o que já foi pego e o que ainda vem. */
+    takeTicket(it) {
+      const n = this.stars * (CCR.TICKET.mult - 1); this.ticket = CCR.TICKET.mult; this.stars += n;
+      this.emit('ticket', it.x, it.y, n);
+    }
     openGift(it) {
       const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
       let kind = 'stars', n = G.stars;
       if (roll < 0.45 && room > 0 && this.wear < 0.7) { kind = 'horns'; n = Math.min(room, G.horns); this.charges += n; }
       else if (roll < 0.6 && this.calls < CCR.DRONE_CALL.max) { kind = 'call'; n = 1; this.calls++; }
-      else this.stars += n;
+      else { n *= this.ticket; this.stars += n; }
       this.emit('gift', kind, n, it);
     }
 
@@ -2692,7 +2874,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const C = CCR.CFG;
   /* Quanto vale alcançar cada coisa e a que distância conta como alcançada (px). */
   const WORTH = {
-    cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46],
+    cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46], keg: [9, 74], popcorn: [8, 56], lona: [7, 56], ticket: [40, 84],
     gem: [8, 90], sat: [9, 80], junk: [4, 60], meteor: [3, 70],
     horn: [6, 66], spray: [10, 66], gift: [11, 80], star: [0.45, 100]
   };
@@ -2738,6 +2920,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const run = this.run, b = run.body; if (run.held) { this.stuck = 0; return; }
       if (run.sos > 0) { if (run.sos < 2.3) run.rescue(); return; }       // o robô pede socorro depois de um instante
       if (run.galaxy) { this.think -= dt; if (this.think > 0) return; this.think = 0.45; let best = null; for (const it of run.world.items) if (it.on && !it.home && (it.k === 'star' || it.k === 'gem') && it.x > b.x + 120 && (!best || it.x < best.x)) best = it; if (best) run.boost(best.x - b.x, best.y - b.y); return; }
+      // prego ou armadilha logo à frente, rolando: buzina para saltar por cima
+      if (b.touchT < 0.1 && run.charges > 1 && this.r() < this.skill) for (const it of run.world.items) if (it.on && it.v && (it.k === 'nails' || it.k === 'trap') && it.x - b.x > 60 && it.x - b.x < 90 + b.vx * 0.3) { if (run.boost(0.6, -0.8)) this.think = 0.4; return; }
       // quase parando no chão: não espera, sai do lugar
       this.stuck = b.touchT < 0.12 && b.speed < P.slow ? this.stuck + dt : 0;
       if (this.stuck > P.wait && run.charges > 0) { if (run.boost(1, -0.75)) { this.stuck = 0; this.think = 0.35; } return; }
@@ -2809,7 +2993,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
@@ -3437,6 +3621,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     boing() { if (!this.ok('boing', 0.1)) return; const t = this.now(); this.spring(150, 520, t, 0.34, 0.34, 24, 0); this.tone('sine', 120, 60, t, 0.09, 0.3); }
 
+    /* Hidrante entupido: gorgolejos que sobem; depois o engasgo antes do arremesso. */
+    plug() { if (!this.ok('plug', 0.3)) return; const t = this.now(); [0, 0.08, 0.15, 0.21, 0.26, 0.3].forEach((k, i) => this.tone('sine', 130 + i * 45, 240 + i * 90, t + k, 0.07, 0.26)); this.puff('lowpass', 260, 1500, t, 0.38, 0.26, { q: 5, a: 0.2 }); }
+    choke() { if (!this.ok('choke', 0.3)) return; const t = this.now(); [0, 0.09, 0.17].forEach((k, i) => { this.puff('bandpass', 900 - i * 160, 300, t + k, 0.05, 0.42, { q: 2 }); this.tone('triangle', 300 - i * 50, 150, t + k, 0.06, 0.2); }); }
+    /* Pipoca estourando: rajada de estalinhos. */
+    corn() { if (!this.ok('corn', 0.1)) return; const t = this.now(); for (let i = 0; i < 14; i++) { const k = Math.pow(i / 14, 1.5) * 0.7, f = 700 + Math.random() * 900; this.tone('sine', f, f * 1.7, t + k, 0.03, 0.17); this.puff('bandpass', 2200, 1200, t + k, 0.02, 0.24, { q: 1.5 }); } this.puff('lowpass', 3200, 140, t, 0.4, 0.6, { a: 0.002 }); }
+    /* Veículo desmontando: molas, metal e uma buzina murcha. */
+    rattle() { if (!this.ok('rattle', 0.3)) return; const t = this.now(); this.spring(140, 420, t, 0.4, 0.26, 21, 0); [0.03, 0.1, 0.16, 0.25, 0.37, 0.52].forEach((k, i) => this.bell(900 + (i * 397) % 1300, t + k, 0.12, 0.10)); this.tone('sawtooth', 420, 150, t + 0.12, 0.36, 0.13, { lp: 1500, vib: 13, depth: 40 }); }
+    ouch() { if (!this.ok('ouch', 0.2)) return; const t = this.now(); [0, 0.13, 0.26].forEach((k, i) => this.tone('sawtooth', 560 + i * 90, 900 + i * 120, t + k, 0.1, 0.17, { lp: 2400, vib: 24, depth: 50 })); }
+    snap() { if (!this.ok('snap', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 4600, t, 0.05, 0.6, { a: 0.001 }); this.tone('square', 240, 80, t, 0.12, 0.26, { lp: 1800 }); this.spring(110, 260, t + 0.05, 0.4, 0.26, 26, 0); }
+
     /* Vaca: um "muuu" grave que abre e fecha a boca. */
     moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
 
@@ -3623,7 +3817,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     reset() {
       this.t = Math.random() * 10; this.squat = 0; this.squatV = 0; this.hat = 0; this.hatV = 0;
       this.wheel = 0; this.crank = 0; this.kickT = 9; this.honkT = 9; this.hx = 1; this.hy = 0;
-      this.coil = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
+      this.coil = 0; this.lost = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
       this.fx = 0; this.fy = 1; this.pvx = 0; this.pvy = 0; this.flame = 0; this.tilt = 0; this.wx = 0; this.wy = 0; this.effort = 0;
       const R = RIG[this.veh];
       this.arms.forEach((j, i) => j.set(R.hands[i][0], R.hands[i][1]));
@@ -3633,6 +3827,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     /* Reações disparadas pelos eventos do jogo. */
     kick() { this.kickT = 0; }
+    /* O veículo se desmontou: some por `t` segundos e volta com um estalo (ou logo que tocar o chão). */
+    scatter(t) { this.lost = t; this.squatV += 380; this.hatV -= 260; }
     boing() { this.coil = 1; this.squatV += 260; }
     honk(dx, dy) { this.honkT = 0; this.hx = dx; this.hy = dy; }
     impact(v, wheels) {
@@ -3668,6 +3864,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.cheer = damp(this.cheer, s.mode === 'end' && s.win ? 1 : 0, 9, dt);
       this.oops = Math.max(0, this.oops - dt); this.dizzy = Math.max(0, this.dizzy - dt);
       if (s.mode === 'end' && !s.win) this.dizzy = Math.max(this.dizzy, 0.4);
+      this.lost = Math.max(0, (air && s.mode === 'air' ? this.lost : Math.min(this.lost, 0.2)) - dt);
       this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
@@ -3745,9 +3942,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
       if (girl) this.tail(c, 1, headX + 12, headY - 6, L.hairB, L.hairB2);
       this.arm(c, 1, neckX - 3, neckY + 4, L);
-      if (bmx) this.bike(c); else if (uni) this.uni(c); else if (pogo) this.pogo(c, this.coil);
+      const back = this.lost > 0.2 ? 0 : 1 - this.lost / 0.2 + Math.sin(this.lost / 0.2 * Math.PI) * 0.5;       // remontando: passa do tamanho e assenta
+      const ride = fn => { if (back <= 0.05) return; if (this.lost <= 0) { fn(); return; } c.save(); c.translate(0, 20); c.scale(back, back); c.translate(0, -20); fn(); c.restore(); };
+      if (bmx) ride(() => this.bike(c)); else if (uni) ride(() => this.uni(c)); else if (pogo) this.pogo(c, this.coil);
       this.leg(c, 1, hipX + 2, hipY + 3, feet[1], L, girl, true);
-      if (!pedal && !pogo && this.veh !== 'patins') this.board(c, dk, dkA);
+      if (!pedal && !pogo && this.veh !== 'patins') ride(() => this.board(c, dk, dkA));
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);
@@ -4181,7 +4380,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     });
     bake('barrel', 64, 78, c => {
       const body = () => { c.beginPath(); c.moveTo(13, 18); c.quadraticCurveTo(5, 45, 13, 72); c.quadraticCurveTo(32, 78, 51, 72); c.quadraticCurveTo(59, 45, 51, 18); c.quadraticCurveTo(32, 12, 13, 18); c.closePath(); };
-      body(); c.fillStyle = '#e8263a'; c.fill(); c.save(); c.clip(); c.fillStyle = '#b3132e'; c.beginPath(); c.moveTo(40, 0); c.quadraticCurveTo(48, 45, 40, 80); c.lineTo(70, 80); c.lineTo(70, 0); c.fill();
+      // listras de circo, acompanhando a barriga do barril
+      body(); c.fillStyle = '#fff1d0'; c.fill(); c.save(); c.clip(); c.fillStyle = '#e8263a';
+      for (const [x0, x1, m] of [[13, 21, -5], [28, 36, 0], [43, 51, 5]]) { c.beginPath(); c.moveTo(x0, 8); c.quadraticCurveTo(x0 + m * 1.7, 45, x0, 80); c.lineTo(x1, 80); c.quadraticCurveTo(x1 + m * 1.7, 45, x1, 8); c.fill(); }
+      c.fillStyle = 'rgba(43,16,54,.18)'; c.beginPath(); c.moveTo(42, 0); c.quadraticCurveTo(50, 45, 42, 80); c.lineTo(70, 80); c.lineTo(70, 0); c.fill();
       c.fillStyle = '#ffc629'; c.fillRect(0, 26, 64, 5); c.fillRect(0, 60, 64, 5); c.restore(); body(); outline(c, 3.6);
       c.beginPath(); c.moveTo(32, 32); c.quadraticCurveTo(44, 43, 40, 51); c.quadraticCurveTo(37, 58, 31, 58); c.quadraticCurveTo(22, 57, 22, 48); c.quadraticCurveTo(24, 44, 27, 45); c.quadraticCurveTo(26, 38, 32, 32); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 2.4);
       limb(c, 32, 15, 33, 6, 42, 5, 2.6, '#fff1d0', 1.8); oval(c, 18, 38, 2.4, 8, 0.12, 'rgba(255,255,255,.5)');
@@ -4624,6 +4826,107 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.circusArt = { prepare, draw, galaxy, constel, balloon, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
+  <script>
+/* chaos-art.js — desenho das peças do caos da ladeira e dos pedaços que voam na desmontagem.
+   As partes paradas são figurinhas prontas (props.bake); aqui só se junta o que se mexe. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { TAU, clamp } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect, starPath } = CCR.sprites;
+  const { bake, stamp } = CCR.props, K = CCR.CHAOS;
+  const RED = '#ff2338', YELLOW = '#ffc629', CREAM = '#fff1d0', TEAL = '#17c3b2', PINK = '#ff4f9a', PURPLE = '#7a3df0';
+
+  /* Listras na diagonal dentro do recorte atual. */
+  function stripes(c, x, y, w, h, step, col) { c.fillStyle = col; for (let k = x - h; k < x + w; k += step * 2) { c.beginPath(); c.moveTo(k, y + h); c.lineTo(k + h, y); c.lineTo(k + h + step, y); c.lineTo(k + step, y + h); c.fill(); } }
+
+  function prepare() {
+    // cama de pregos: 132 de largura, chão em y = 52
+    bake('nails', 144, 64, c => {
+      for (const x of [20, 124]) { line(c, x, 38, x, 52, 11, INK); line(c, x, 38, x, 50, 5, '#c97b3d'); }
+      for (let i = 0; i < 11; i++) { const x = 15 + i * 10.4; c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 5, 10); c.lineTo(x + 10, 32); c.closePath(); c.fillStyle = '#e6e9f5'; c.fill(); outline(c, 2.6); line(c, x + 6, 17, x + 8, 29, 1.6, '#9aa0bd'); }
+      rrect(c, 7, 29, 130, 14, 5); c.fillStyle = PURPLE; c.fill(); c.save(); c.clip(); stripes(c, 7, 29, 130, 14, 9, YELLOW); c.restore(); rrect(c, 7, 29, 130, 14, 5); outline(c, 3.4);
+    });
+    // travesseiro com o turbante do faquir, em cima dos pregos
+    bake('turban', 54, 44, c => {
+      oval(c, 27, 28, 22, 13, 0, INK); oval(c, 27, 28, 18.8, 10, 0, PINK); oval(c, 27, 20, 17, 11, 0, INK); oval(c, 27, 20, 14, 8.2, 0, '#ff8cc2');
+      c.lineWidth = 2.2; c.strokeStyle = INK; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(27 + k * 16, 30); c.quadraticCurveTo(27, 22, 27 - k * 9, 13); c.stroke(); }
+      dot(c, 27, 25, 6, INK); dot(c, 27, 25, 3.6, TEAL); line(c, 27, 14, 33, 3, 5, INK); line(c, 27, 14, 33, 4, 2.4, YELLOW);
+    });
+    // metade da mordida da armadilha, girando em volta do canto de baixo (4, 40)
+    bake('jaw', 48, 46, c => {
+      const arc = () => { c.beginPath(); c.moveTo(4, 40); c.quadraticCurveTo(6, 8, 40, 8); c.lineTo(40, 17); c.quadraticCurveTo(16, 18, 14, 40); c.closePath(); };
+      for (const [x, y, a] of [[34, 13, 1.5], [22, 17, 1.0], [14, 26, 0.5]]) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-5, 0); c.lineTo(13, 0); c.lineTo(-5, 9); c.closePath(); c.fillStyle = '#fff'; c.fill(); outline(c, 2.6); c.restore(); }
+      arc(); c.fillStyle = RED; c.fill(); outline(c, 3.2);
+    });
+    bake('ticket', 132, 92, c => {
+      const g = c.createRadialGradient(66, 46, 8, 66, 46, 62); g.addColorStop(0, 'rgba(255,214,70,.75)'); g.addColorStop(1, 'rgba(255,214,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 132, 92);
+      c.translate(66, 46); c.rotate(-0.12);
+      const shape = () => { c.beginPath(); c.moveTo(-42, -23); c.lineTo(42, -23); c.lineTo(42, -8); c.arc(42, 0, 8, -Math.PI / 2, Math.PI / 2, true); c.lineTo(42, 23); c.lineTo(-42, 23); c.lineTo(-42, 8); c.arc(-42, 0, 8, Math.PI / 2, -Math.PI / 2, true); c.closePath(); };
+      shape(); c.fillStyle = '#ffc21a'; c.fill(); c.save(); c.clip(); c.fillStyle = '#fff1a8'; c.fillRect(-42, -23, 84, 9); c.fillStyle = '#e08a00'; c.fillRect(-42, 15, 84, 9); c.restore(); shape(); outline(c, 4);
+      rrect(c, -29, -16, 58, 32, 4); c.lineWidth = 2; c.strokeStyle = '#a85a00'; c.setLineDash([5, 4]); c.stroke(); c.setLineDash([]);
+      starPath(c, 0, 0.5, 13, 0.5); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = RED; c.fill(); for (const s of [-1, 1]) { starPath(c, s * 21, 0, 5, 0.5); c.fillStyle = '#a85a00'; c.fill(); }
+    });
+    /* pedaços do veículo */
+    bake('p-wheel', 32, 32, c => { dot(c, 16, 16, 14, INK); dot(c, 16, 16, 10, YELLOW); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; line(c, 16 - Math.cos(a) * 9, 16 - Math.sin(a) * 9, 16 + Math.cos(a) * 9, 16 + Math.sin(a) * 9, 2.2, INK); } dot(c, 16, 16, 4, RED); });
+    bake('p-nut', 20, 20, c => { c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(10 + Math.cos(i / 6 * TAU) * 8, 10 + Math.sin(i / 6 * TAU) * 8); c.closePath(); c.fillStyle = '#c9b8dc'; c.fill(); outline(c, 2.6); dot(c, 10, 10, 3, INK); });
+    bake('p-spring', 22, 38, c => { c.beginPath(); c.moveTo(11, 3); for (let i = 1; i <= 7; i++) c.lineTo(i & 1 ? 18 : 4, 3 + i * 4.4); c.lineTo(11, 36); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#e6e9f5'; c.stroke(); });
+    bake('p-board', 58, 20, c => { rrect(c, 3, 4, 52, 11, 5.5); c.fillStyle = TEAL; c.fill(); c.save(); c.clip(); c.fillStyle = PINK; c.fillRect(22, 0, 14, 20); c.restore(); rrect(c, 3, 4, 52, 11, 5.5); outline(c, 3.2); });
+    bake('p-horn', 44, 34, c => { dot(c, 11, 17, 9.5, INK); dot(c, 11, 17, 6.6, RED); c.beginPath(); c.moveTo(19, 14); c.quadraticCurveTo(31, 13, 36, 4); c.lineTo(36, 30); c.quadraticCurveTo(31, 21, 19, 20); c.closePath(); c.fillStyle = YELLOW; c.fill(); outline(c, 3); });
+  }
+
+  const MARGIN = { keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  function draw(c, it, t) {
+    c.save(); c.translate(it.x, it.y);
+    switch (it.k) {
+      case 'keg': {
+        const s = Math.sin(t * 1.9 + it.ph); c.translate(s * 5, Math.sin(t * 2.4 + it.ph) * 7); c.rotate(s * 0.05);
+        for (const x of [-20, 0, 20]) line(c, x * 0.9, -34, x * 1.7, -84, 2.6, INK);
+        c.save(); c.translate(0, -128); c.scale(0.86, 0.86); stamp(c, 'balloons', 0.5, 0.5); c.restore();
+        stamp(c, 'barrel', 0.5, 0.56, 1.05); const f = 0.7 + 0.3 * Math.sin(t * 31 + it.ph); starPath(c, 11, -43, 8 * f, 0.42, t * 5, 6); c.fillStyle = '#ffe680'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#ff7a1f'; c.stroke();
+        break;
+      }
+      case 'lona': {                      // o lado de trás fica mais alto: a lona olha para a frente
+        c.rotate(it.a); const q = it.va ? clamp(it.t * 2.6, 0, 1) : 1, sag = 5 + (1 - q) * (Math.cos(q * 19) * 26);
+        for (const [x, y] of [[-46, -62], [44, -24]]) { line(c, x, y, x - 6, 2, 9, INK); line(c, x, y, x - 6, 0, 4.4, '#c9b8dc'); } line(c, -46, -30, 40, -4, 6.5, INK); line(c, -46, -30, 40, -4, 2.8, '#c9b8dc');
+        const mx = -4 - sag * 0.4, my = -44 + sag * 1.6, cloth = () => { c.beginPath(); c.moveTo(-54, -68); c.quadraticCurveTo(mx, my, 54, -26); c.lineTo(51, -15); c.quadraticCurveTo(mx, my + 13, -57, -57); c.closePath(); };
+        cloth(); c.fillStyle = CREAM; c.fill(); c.save(); c.clip(); c.fillStyle = RED; for (let i = 0; i < 5; i++) c.fillRect(-58 + i * 24, -90, 12, 110); c.restore(); cloth(); outline(c, 3.6);
+        for (const [x, y] of [[-55, -62], [53, -20]]) { dot(c, x, y, 8, INK); dot(c, x, y, 5, YELLOW); }
+        c.globalAlpha = 0.9; for (let i = 0; i < 2; i++) { const p = (t * 1.5 + it.ph + i * 0.5) % 1; c.save(); c.translate(6 + p * 34, -74 - p * 19); c.rotate(-0.5); c.globalAlpha = (1 - p) * 0.9; c.beginPath(); c.moveTo(-6, -11); c.lineTo(6, 0); c.lineTo(-6, 11); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.8; c.strokeStyle = '#fff4e6'; c.stroke(); c.restore(); }
+        break;
+      }
+      case 'nails': {
+        c.rotate(it.a); if (it.free) { stamp(c, 'nails', 0.5, 0.5); break; }
+        const hop = it.va ? Math.max(0, Math.sin(Math.min(1, it.t * 2) * Math.PI)) * 34 : 0; stamp(c, 'nails', 0.5, 0.84);
+        c.save(); c.translate(38, -34 - hop); c.rotate(Math.sin(t * 2 + it.ph) * 0.06 + hop * 0.02); stamp(c, 'turban', 0.5, 0.86, 0.95); c.restore();
+        break;
+      }
+      case 'trap': {
+        c.rotate(it.free ? it.a : 0); const y = -K.trap.ring, shut = it.va ? clamp(it.t * 9, 0, 1) : 0;
+        if (!it.free) {
+          for (const x of [-26, 26]) { line(c, x, 6, x * 0.25, y + K.trap.r + 4, 8.5, INK); line(c, x, 4, x * 0.25, y + K.trap.r + 6, 3.8, '#fff4e6'); }
+          const got = !it.v && !it.va, r = K.trap.r;
+          c.beginPath(); c.ellipse(0, y, 25, r, 0, 0, TAU); c.lineWidth = 17; c.strokeStyle = INK; c.stroke(); c.lineWidth = 10; c.strokeStyle = got ? YELLOW : '#fff4e6'; c.stroke();
+          c.setLineDash([20, 20]); c.lineDashOffset = -t * 30; c.strokeStyle = got ? '#fff4e6' : TEAL; c.stroke(); c.setLineDash([]);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, on = (Math.floor(t * 5) + i) % 2; dot(c, Math.cos(a) * 25, y + Math.sin(a) * r, 5, INK); dot(c, Math.cos(a) * 25, y + Math.sin(a) * r, 3, on ? '#ffe680' : PINK); }
+        }
+        rrect(c, -44, -7, 88, 11, 5); c.fillStyle = PURPLE; c.fill(); outline(c, 3.2);
+        for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.translate(-38, -4); c.rotate(-0.95 + shut * 0.95); stamp(c, 'jaw', 4 / 48, 40 / 46); c.restore(); }
+        const q = Math.sin(t * 6 + it.ph) * 1.2; dot(c, 0, -13, 10 + q, INK); dot(c, 0, -13, 7 + q, RED); dot(c, -2.4, -15.6, 2, '#fff');      // nariz de palhaço como isca
+        break;
+      }
+      case 'ticket': {
+        c.translate(0, Math.sin(t * 2.6 + it.ph) * 9); const k = Math.cos(t * 2.2 + it.ph); c.save(); c.scale((k < 0 ? -1 : 1) * (0.35 + 0.65 * Math.abs(k)), 1); stamp(c, 'ticket', 0.5, 0.5, 1.15); c.restore();
+        for (let i = 0; i < 4; i++) { const a = t * 1.4 + i / 4 * TAU; starPath(c, Math.cos(a) * 66, Math.sin(a) * 42, 4 + 3 * Math.sin(t * 7 + i * 2), 0.3, 0, 4); c.fillStyle = '#fff8d0'; c.fill(); }
+        break;
+      }
+    }
+    c.restore();
+  }
+
+  CCR.chaosArt = { prepare, draw, MARGIN };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
 <script>
 /* particles.js — partículas e textos flutuantes.
    Os objetos são criados uma única vez e reaproveitados em rodízio: por mais longa que
@@ -4649,6 +4952,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.nextText = 0; this.total = null;
       this.density = 1;               // cai sozinha em aparelhos lentos
       this.zoom = 1;
+      this.ground = null;             // altura do chão em x: os pedaços do veículo e as pipocas quicam nela
     }
     clear() { for (const p of this.list) p.on = false; for (const t of this.texts) t.on = false; }
     count() { let n = 0; for (const p of this.list) if (p.on) n++; return n; }
@@ -4688,6 +4992,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     fire(x, y, vx, vy, size) { this.add('fire', x, y, vx + rnd(-60, 60), vy + rnd(-60, 60), rnd(0.2, 0.42), size * rnd(0.7, 1.1), 1, '#ffb02b', -120, 2); }
     twinkle(x, y, count, reach, col) {
       for (let i = this.n(count); i--;) { const a = rnd(0, TAU), v = rnd(30, reach); this.add('twinkle', x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.35, 0.8), rnd(4, 9), 0, col || pick(['#ffe680', '#ffffff', '#9ff0ff', '#ffb8df']), 0, 2.2, true); }
+    }
+    /* Pedaços do veículo: saltam girando e quicam na pista. names: figurinhas de chaos-art.js */
+    pieces(x, y, names, vx, power) {
+      for (const k of names) { const p = this.add('part', x, y - 14, vx * rnd(0.45, 1.15) + rnd(-260, 260), -power * rnd(0.55, 1.1), rnd(1.5, 2.2), rnd(0.95, 1.3), 1, k, 1250, 0.15, true); p.va = rnd(8, 20) * (Math.random() < 0.5 ? -1 : 1); }
+    }
+    corn(x, y, count, speed) {
+      for (let i = this.n(count); i--;) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), v = speed * rnd(0.35, 1); this.add('corn', x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.9, 1.7), rnd(6, 10), 0, pick(['#fff4d6', '#ffe9a0', '#ffffff']), 1050, 0.7, true); }
     }
     boom(x, y, size) {
       this.ring(x, y, 20 * size, 210 * size, 0.42, 26 * size, '#fff4e6'); this.ring(x, y, 10 * size, 150 * size, 0.34, 40 * size, '#ff7a1f');
@@ -4732,6 +5043,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (!p.on) continue;
         p.t += dt; if (p.t >= p.life) { p.on = false; continue; }
         if (p.d) { const k = Math.exp(-p.d * dt); p.vx *= k; p.vy *= k; }
+        if ((p.k === 'part' || p.k === 'corn') && this.ground && p.vy > 0) {
+          const y = this.ground(p.x) - (p.k === 'part' ? 12 : 5); if (p.y > y) { p.y = y; p.vy *= p.k === 'part' ? -0.58 : -0.4; p.vx *= 0.8; p.va *= -0.7; }
+        }
         p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.k === 'ring' ? 0 : p.va * dt;
       }
       for (const t of this.texts) if (t.on) { t.t += dt; if (t.t >= t.life) t.on = false; }
@@ -4748,6 +5062,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             const cs = Math.cos(p.a), sn = Math.sin(p.a); c.beginPath(); c.moveTo(p.x - cs * w - sn * h, p.y - sn * w + cs * h); c.lineTo(p.x + cs * w - sn * h, p.y + sn * w + cs * h); c.lineTo(p.x + cs * w + sn * h, p.y + sn * w - cs * h); c.lineTo(p.x - cs * w + sn * h, p.y - sn * w - cs * h); c.fill();
             break;
           }
+          case 'part': c.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1; c.save(); c.translate(p.x, p.y); c.rotate(p.a); CCR.props.stamp(c, p.col, 0.5, 0.5, p.s * clamp(0.62 / this.zoom, 1, 1.8)); c.restore(); break;
+          case 'corn': { c.globalAlpha = q > 0.8 ? (1 - q) * 5 : 1; const r = p.s * 0.62; c.fillStyle = INK; c.beginPath(); for (let i = 0; i < 3; i++) { const a = p.a + i * 2.1, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; c.moveTo(x + r + 2.2, y); c.arc(x, y, r + 2.2, 0, TAU); } c.fill(); c.fillStyle = p.col; c.beginPath(); for (let i = 0; i < 3; i++) { const a = p.a + i * 2.1, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill(); break; }
           case 'smoke': c.globalAlpha = (1 - q) * 0.8; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, s, 0, TAU); c.fill(); break;
           case 'fire': c.globalAlpha = 1 - q * 0.5; c.fillStyle = q < 0.25 ? '#fff3b8' : q < 0.55 ? '#ffb02b' : '#ff5a1f'; c.beginPath(); c.arc(p.x, p.y, Math.max(0.5, s), 0, TAU); c.fill(); break;
           case 'spark': c.globalAlpha = 1 - q; c.strokeStyle = p.col; c.lineWidth = p.s; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032); c.stroke(); break;
@@ -5198,11 +5514,38 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },
       'globe-out'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); parts.sparks(x, y, 26, -PI / 4, 1.4, 900); parts.ring(x, y, 40, 220, 0.4, 16, YELLOW); },
       cow(x, y, n) { sound.moo(); sound.crash(); g.freeze(45); g.shake(0.4); g.buzz([20, 30, 20]); parts.shout(n > 1 ? `MUUU! x${n}` : 'MUUU!', 40, CREAM, 1); parts.sparks(x, y, 10, -PI / 2, 2, 560); parts.dust(x, y + 30, 8, 'rgba(255,241,208,.9)'); },
-      popcorn(x, y, n) { sound.crash(); sound.refill(); g.freeze(35); g.shake(0.35); g.buzz(18); parts.confetti(x, y - 20, 34, -PI / 2, 1.4, 700); parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 32, YELLOW, 0.9); },
+      popcorn(x, y, n) {
+        sound.corn(); g.freeze(55); g.shake(0.6); g.punch(0.09); g.buzz([25, 20, 35]); g.rider.impact(700, true); parts.corn(x, y - 10, 34, 980); parts.confetti(x, y - 20, 20, -PI / 2, 1.3, 860); parts.ring(x, y, 20, 190, 0.38, 20, YELLOW); parts.smoke(x, y, 7, -PI / 2, 1.4, 320, [CREAM, '#ffe9a0'], 30);
+        parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 42, YELLOW, 1);
+      },
+      keg(x, y) {
+        g.freeze(70); g.slowmo(0.18); g.rider.impact(800, false); sound.barrel(); g.shake(0.85); g.punch(0.13); g.blink('#ffe9a8', 0.4); g.buzz([30, 30, 50]);
+        parts.shout('KABUM!', 52, RED, 1.1); parts.boom(x, y, 1.1); parts.confetti(x, y, 32, -PI / 2, 1.7, 940); parts.corn(x, y, 10, 760);
+      },
+      lona(x, y) { sound.tramp(1500); sound.fling(); g.rider.impact(560, true); g.freeze(35); g.shake(0.35); g.punch(-0.06); g.buzz(22); parts.shout('ZUUUM!', 42, TEAL, 0.9); parts.ring(x, y - 40, 16, 150, 0.32, 16, CREAM); parts.confetti(x, y - 40, 18, -0.5, 0.4, 1000); parts.smoke(x - 20, y - 20, 6, PI, 0.5, 340, [CREAM, '#ffd9a0'], 24); },
+      ouch(x, y) { const b = body(); sound.ouch(); g.rider.impact(620, false); g.freeze(60); g.shake(0.4); g.buzz([15, 15, 15, 15, 15]); parts.shout('AI! AI! AI!', 40, RED, 1); parts.sparks(b.x, y - 20, 10, -PI / 2, 1.2, 520); parts.confetti(b.x, y - 24, 8, -PI / 2, 0.9, 420); },
+      snap(x, y) { sound.snap(); g.rider.impact(700, false); g.freeze(70); g.shake(0.5); g.buzz([40, 20, 20]); parts.shout('NHAC!', 46, RED, 1); parts.sparks(x, y - 16, 14, -PI / 2, 1.3, 620); parts.pieces(x, y, ['p-nut', 'p-spring'], body().vx, 620); },
+      nails(x, y, n) { sound.crash(); g.freeze(30); g.shake(0.4); g.buzz(18); parts.sparks(x, y, 18, -PI / 2, 1.8, 760); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU!', 32, '#ffb36b', 0.8); },
+      trap(x, y, n) { sound.crash(); sound.snap(); g.freeze(30); g.shake(0.4); g.buzz(18); parts.pieces(x, y, ['p-spring', 'p-nut', 'p-nut'], 500, 700); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU!', 32, '#ffb36b', 0.8); },
+      dodge(x, y, horn) { const b = body(); sound.flip(1); parts.shout(horn ? 'POR UM FIO! +1 BUZINA' : 'POR UM FIO!', 32, TEAL, 1); parts.twinkle(b.x, b.y, 10, 300, TEAL); if (horn) g.ui.nudge('horns'); },
+      hoop(x, y, horn) { sound.link(1); g.punch(0.06); g.buzz(20); parts.ring(x, y, 40, 210, 0.4, 18, YELLOW); parts.confetti(x, y, 24, -PI / 2, 2.4, 720); parts.shout(horn ? 'NA ARGOLA! +1 BUZINA' : 'NA ARGOLA!', 34, YELLOW, 1); if (horn) g.ui.nudge('horns'); },
+      ticket(x, y, n) {
+        const b = body(); sound.constel(); g.freeze(90); g.slowmo(0.35); g.blink('#ffd94a', 0.5); g.punch(0.12); g.buzz([30, 30, 30, 30, 60]); parts.ring(x, y, 20, 260, 0.5, 26, YELLOW); parts.confetti(x, y, 44, -PI / 2, PI, 900); parts.firework(x, y - 60, 210, '#ffd94a');
+        parts.shout('INGRESSO DOURADO!', 40, YELLOW, 1.9); g.later(0.35, () => parts.shout('TODAS AS ESTRELAS 2x!', 28, CREAM, 1.7)); if (n > 0) parts.tally(n, b.x, b.y, YELLOW); g.ui.nudge('mult');
+      },
+      crest(x, y) { parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); g.rider.impact(200, true); },
+      break(x, y, hit) {
+        const v = g.run.veh.id, W = v === 'monociclo' ? ['p-wheel'] : ['p-wheel', 'p-wheel'], b = body();
+        if (v !== 'patins') g.rider.scatter(0.85);
+        parts.pieces(x, y, W.concat(v === 'skate' || v === 'snowboard' ? ['p-board'] : [], ['p-horn', 'p-nut', 'p-nut', 'p-spring']), b.vx, 520 + hit * 0.35); parts.confetti(x, y - 10, 18, -PI / 2, 1.3, 700);
+        sound.rattle(); g.freeze(40); g.buzz([20, 20, 20]); if (hit <= 900) parts.shout('CRÁS!', 40, '#ffb36b', 0.8);
+      },
       fence(x, y, n) { sound.crash(); g.freeze(25); g.shake(0.3); g.buzz(14); parts.sparks(x, y, 12, -PI / 2, 1.8, 620); parts.dust(x, y + 30, 10, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
       crates(x, y, n) { sound.crash(); g.freeze(30); g.shake(0.35); g.buzz(16); parts.confetti(x, y, 14, -PI / 2, 1.6, 520); parts.dust(x, y + 30, 12, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
-      'hydrant-in'() { g.shake(0.2); g.buzz(15); },
-      'hydrant-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.05); parts.shout('CHUÁÁ!', 36, TEAL, 1); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
+      'hydrant-in'() { sound.plug(); g.rider.impact(420, false); g.shake(0.2); g.buzz([12, 30, 12, 30, 12]); parts.shout('GLUB… GLUB…', 32, '#c9f1ff', 0.8); },
+      'hydrant-burst'(x, y) { const b = body(); sound.hydrant(); g.rider.honk(0, -1); g.rider.impact(500, true); g.shake(0.45); g.punch(0.07); g.buzz(35); parts.shout('CHUÁÁ!', 44, TEAL, 0.9); parts.water(x, y + 40, 26, -PI / 2, 1.2, 900); parts.ring(b.x, y + 34, 12, 120, 0.32, 14, '#c9f1ff'); },
+      'hydrant-choke'(x, y) { sound.choke(); g.rider.impact(300, false); parts.text('cof! cof!', x + 40, y - 50, 24, '#c9f1ff', 0.4); },
+      'hydrant-out'(x, y) { sound.fling(); sound.boing(); g.freeze(40); g.shake(0.55); g.punch(0.1); g.buzz([20, 20, 40]); parts.shout('PTUUU!', 48, TEAL, 1); parts.water(x, y + 34, 24, -PI / 2, 0.9, 1100); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
       boing(x, y) { sound.boing(); g.rider.boing(); parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); parts.ring(x, y - 6, 8, 60, 0.22, 7, CREAM); g.shake(0.12); },
       land(hit, wheels, x) {
         const k = clamp(hit / 1200, 0, 1), y = g.run.terrain.height(x); g.rider.impact(hit, wheels); sound.land(hit, wheels); g.shake(0.15 + 0.6 * k); if (hit > 420) g.punch(0.03 + 0.07 * k);
@@ -5210,7 +5553,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (hit > 900) { g.freeze(45); g.buzz(18); parts.ring(x, y, 10, 150, 0.32, 13, CREAM); if (wheels) parts.shout('MEGA BOUNCE!', 42, TEAL); }
       },
       mud(x, y) { sound.mud(); parts.mud(x, y - 6, 16); parts.text('Eca!', x, y - 90, 24, '#e0a877', 0.7); g.shake(0.2); },
-      hydrant(x, y) { sound.hydrant(); parts.water(x, y + 20, 18, -PI / 2, 0.9, 760); },
+      hydrant(x, y) { parts.water(x, y + 20, 8, -PI / 2, 1.3, 360); },
       tramp(x, y, kick) {
         const mega = kick > 1250; g.rider.impact(700, true); sound.tramp(kick); g.freeze(mega ? 60 : 35); g.shake(mega ? 0.5 : 0.3); g.punch(0.08); g.buzz(18);
         parts.shout(mega ? 'MEGA BOUNCE!' : 'BOING!', 44, TEAL); parts.ring(x, y - 26, 20, 190, 0.4, 18, TEAL); parts.confetti(x, y - 30, 16, -PI / 2, 0.7, 760);
@@ -5309,6 +5652,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
         }
         if (g.run.held && g.run.held.k === 'globe' && Math.random() < dt * 90) { const p = feet(); parts.sparks(p[0], p[1], 2, Math.random() * PI * 2, 0.8, 520); }
+        if (r.held && r.held.k === 'hydrant' && waterT <= 0) {      // esguicha pelos lados enquanto está entupido, e chove lá de cima depois
+          waterT = 0.03; const H = r.held;
+          if (!H.burst) { const y = r.terrain.base(H.it.x) - 34; parts.water(H.it.x + 20, y, 1, 0, 0.35, 420); parts.water(H.it.x - 20, y, 1, PI, 0.35, 420); } else parts.water(b.x, b.y + 32, 2, -PI / 2, 1.5, 420);
+        }
         const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
         if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }
@@ -5985,7 +6332,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola'
   };
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);
@@ -6275,7 +6622,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   'use strict';
   const CCR = root.CCR, doc = root.document;
   const { clamp, lerp, damp, ease, TAU } = CCR.math;
-  const { props, circusArt } = CCR, C = CCR.CFG;
+  const { props, circusArt, chaosArt } = CCR, C = CCR.CFG;
 
   /* Para onde cada estado pode ir. Qualquer outra troca é recusada. */
   const NEXT = {
@@ -6299,7 +6646,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
       this.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.store = new CCR.Store(); this.iap = new CCR.IAP(this.store); this.sound = new CCR.Sound();
-      this.parts = new CCR.Particles(); this.scene = new CCR.Scenery();
+      this.parts = new CCR.Particles(); this.parts.ground = x => this.run.terrain.base(x); this.scene = new CCR.Scenery();
       this.rider = new CCR.sprites.Rider('palhaco', 'skate');
       this.state = 'BOOT'; this.stateT = 0; this.t = 0; this.clock = 0; this.paused = false;
       this.counting = false; this.banked = 0; this.last = null; this.endT = 0; this.wins = null;
@@ -6325,7 +6672,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (kept && kept.save) this.store.adopt(kept.save);
       this.sound.setMuted(this.store.data.mute);
       this.resize();
-      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); this.scene.prepare();
+      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); chaosArt.prepare(); this.scene.prepare();
       this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) this.dev = new CCR.Dev(this);
       this.idle(); this.go('MENU');
@@ -6509,17 +6856,24 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         ox = -(s.x + s.w / 2 - v.w / 2) / z; oy = -22 - feet / z - (s.y + s.h * 0.54 - v.h / 2) / z; rate = 7;
         m.k = damp(m.k, 0, 9, dt);
       } else {
-        const sp = b.speed, alt = -b.y - 30; let f, ax;
+        const sp = b.speed, alt = -b.y - 30, gap = Math.max(0, m.gy - b.y); let f, ax;
         switch (this.state) {
           case 'LAUNCH': f = 1 - 0.40 * ease(60, 1250, sp); break;
           case 'DRONE_ASCENT': { const near = v.tall ? 1.5 : 1.02; f = d.t < 0.62 ? near : lerp(near, 0.60, ease(0.62, 1.9, d.t)); rate = d.t < 0.62 ? 7 : 3; break; }
-          case 'SPACE_PINBALL': f = v.tall ? 0.56 : 0.50; break;
-          default: f = 1 - (v.tall ? 0.54 : 0.58) * clamp(0.55 * ease(350, 1700, sp) + 0.68 * ease(120, 1400, alt), 0, 1);
+          case 'SPACE_PINBALL': f = v.tall ? 0.53 : 0.47; break;
+          default: {
+            // salto médio: o zoom é o maior que ainda deixa o contorno das colinas embaixo; acima
+            // disso para de afastar, e só volta a abrir, devagar, na subida para o espaço
+            const need = (v.tall ? 0.57 : 0.62) * v.h / (gap + 60) / z0, lo = v.tall ? 0.46 : 0.37;
+            f = clamp(Math.min(1 - (v.tall ? 0.30 : 0.36) * ease(350, 1700, sp), need), lo, 1);
+            f = lerp(f, Math.min(f, lo - (v.tall ? 0.05 : 0.02)), ease(2600, 9500, alt));
+          }
         }
         z = z0 * f * (this.slow > 0 ? 1.12 : 1);
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
+        if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.3) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
         if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
         m.k = damp(m.k, 1, 6, dt);
       }
@@ -6573,10 +6927,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'card' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
         if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
-        const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
-        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
+        const m = circusArt.MARGIN[it.k] || chaosArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
+        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t); else props.item(c, it, t);
       }
       if (this.dev) this.dev.draw(c, v);
       this.shadow(c, T, b); this.ribbon(c);

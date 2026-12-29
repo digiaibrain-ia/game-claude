@@ -61,11 +61,38 @@
       'globe-in'() { sound.flame(); g.shake(0.3); g.buzz([30, 40, 30, 40, 30]); parts.shout('GLOBO DA MORTE!', 30, TEAL, 1); },
       'globe-out'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); parts.sparks(x, y, 26, -PI / 4, 1.4, 900); parts.ring(x, y, 40, 220, 0.4, 16, YELLOW); },
       cow(x, y, n) { sound.moo(); sound.crash(); g.freeze(45); g.shake(0.4); g.buzz([20, 30, 20]); parts.shout(n > 1 ? `MUUU! x${n}` : 'MUUU!', 40, CREAM, 1); parts.sparks(x, y, 10, -PI / 2, 2, 560); parts.dust(x, y + 30, 8, 'rgba(255,241,208,.9)'); },
-      popcorn(x, y, n) { sound.crash(); sound.refill(); g.freeze(35); g.shake(0.35); g.buzz(18); parts.confetti(x, y - 20, 34, -PI / 2, 1.4, 700); parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 32, YELLOW, 0.9); },
+      popcorn(x, y, n) {
+        sound.corn(); g.freeze(55); g.shake(0.6); g.punch(0.09); g.buzz([25, 20, 35]); g.rider.impact(700, true); parts.corn(x, y - 10, 34, 980); parts.confetti(x, y - 20, 20, -PI / 2, 1.3, 860); parts.ring(x, y, 20, 190, 0.38, 20, YELLOW); parts.smoke(x, y, 7, -PI / 2, 1.4, 320, [CREAM, '#ffe9a0'], 30);
+        parts.shout(n > 1 ? `PIPOCA! x${n}` : 'PIPOCA!', 42, YELLOW, 1);
+      },
+      keg(x, y) {
+        g.freeze(70); g.slowmo(0.18); g.rider.impact(800, false); sound.barrel(); g.shake(0.85); g.punch(0.13); g.blink('#ffe9a8', 0.4); g.buzz([30, 30, 50]);
+        parts.shout('KABUM!', 52, RED, 1.1); parts.boom(x, y, 1.1); parts.confetti(x, y, 32, -PI / 2, 1.7, 940); parts.corn(x, y, 10, 760);
+      },
+      lona(x, y) { sound.tramp(1500); sound.fling(); g.rider.impact(560, true); g.freeze(35); g.shake(0.35); g.punch(-0.06); g.buzz(22); parts.shout('ZUUUM!', 42, TEAL, 0.9); parts.ring(x, y - 40, 16, 150, 0.32, 16, CREAM); parts.confetti(x, y - 40, 18, -0.5, 0.4, 1000); parts.smoke(x - 20, y - 20, 6, PI, 0.5, 340, [CREAM, '#ffd9a0'], 24); },
+      ouch(x, y) { const b = body(); sound.ouch(); g.rider.impact(620, false); g.freeze(60); g.shake(0.4); g.buzz([15, 15, 15, 15, 15]); parts.shout('AI! AI! AI!', 40, RED, 1); parts.sparks(b.x, y - 20, 10, -PI / 2, 1.2, 520); parts.confetti(b.x, y - 24, 8, -PI / 2, 0.9, 420); },
+      snap(x, y) { sound.snap(); g.rider.impact(700, false); g.freeze(70); g.shake(0.5); g.buzz([40, 20, 20]); parts.shout('NHAC!', 46, RED, 1); parts.sparks(x, y - 16, 14, -PI / 2, 1.3, 620); parts.pieces(x, y, ['p-nut', 'p-spring'], body().vx, 620); },
+      nails(x, y, n) { sound.crash(); g.freeze(30); g.shake(0.4); g.buzz(18); parts.sparks(x, y, 18, -PI / 2, 1.8, 760); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU!', 32, '#ffb36b', 0.8); },
+      trap(x, y, n) { sound.crash(); sound.snap(); g.freeze(30); g.shake(0.4); g.buzz(18); parts.pieces(x, y, ['p-spring', 'p-nut', 'p-nut'], 500, 700); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU!', 32, '#ffb36b', 0.8); },
+      dodge(x, y, horn) { const b = body(); sound.flip(1); parts.shout(horn ? 'POR UM FIO! +1 BUZINA' : 'POR UM FIO!', 32, TEAL, 1); parts.twinkle(b.x, b.y, 10, 300, TEAL); if (horn) g.ui.nudge('horns'); },
+      hoop(x, y, horn) { sound.link(1); g.punch(0.06); g.buzz(20); parts.ring(x, y, 40, 210, 0.4, 18, YELLOW); parts.confetti(x, y, 24, -PI / 2, 2.4, 720); parts.shout(horn ? 'NA ARGOLA! +1 BUZINA' : 'NA ARGOLA!', 34, YELLOW, 1); if (horn) g.ui.nudge('horns'); },
+      ticket(x, y, n) {
+        const b = body(); sound.constel(); g.freeze(90); g.slowmo(0.35); g.blink('#ffd94a', 0.5); g.punch(0.12); g.buzz([30, 30, 30, 30, 60]); parts.ring(x, y, 20, 260, 0.5, 26, YELLOW); parts.confetti(x, y, 44, -PI / 2, PI, 900); parts.firework(x, y - 60, 210, '#ffd94a');
+        parts.shout('INGRESSO DOURADO!', 40, YELLOW, 1.9); g.later(0.35, () => parts.shout('TODAS AS ESTRELAS 2x!', 28, CREAM, 1.7)); if (n > 0) parts.tally(n, b.x, b.y, YELLOW); g.ui.nudge('mult');
+      },
+      crest(x, y) { parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); g.rider.impact(200, true); },
+      break(x, y, hit) {
+        const v = g.run.veh.id, W = v === 'monociclo' ? ['p-wheel'] : ['p-wheel', 'p-wheel'], b = body();
+        if (v !== 'patins') g.rider.scatter(0.85);
+        parts.pieces(x, y, W.concat(v === 'skate' || v === 'snowboard' ? ['p-board'] : [], ['p-horn', 'p-nut', 'p-nut', 'p-spring']), b.vx, 520 + hit * 0.35); parts.confetti(x, y - 10, 18, -PI / 2, 1.3, 700);
+        sound.rattle(); g.freeze(40); g.buzz([20, 20, 20]); if (hit <= 900) parts.shout('CRÁS!', 40, '#ffb36b', 0.8);
+      },
       fence(x, y, n) { sound.crash(); g.freeze(25); g.shake(0.3); g.buzz(14); parts.sparks(x, y, 12, -PI / 2, 1.8, 620); parts.dust(x, y + 30, 10, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
       crates(x, y, n) { sound.crash(); g.freeze(30); g.shake(0.35); g.buzz(16); parts.confetti(x, y, 14, -PI / 2, 1.6, 520); parts.dust(x, y + 30, 12, 'rgba(233,190,130,.9)'); if (n > 1) parts.shout(`CRAC! x${n}`, 30, '#ffb36b', 0.8); },
-      'hydrant-in'() { g.shake(0.2); g.buzz(15); },
-      'hydrant-out'(x, y) { sound.fling(); g.shake(0.35); g.punch(0.05); parts.shout('CHUÁÁ!', 36, TEAL, 1); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
+      'hydrant-in'() { sound.plug(); g.rider.impact(420, false); g.shake(0.2); g.buzz([12, 30, 12, 30, 12]); parts.shout('GLUB… GLUB…', 32, '#c9f1ff', 0.8); },
+      'hydrant-burst'(x, y) { const b = body(); sound.hydrant(); g.rider.honk(0, -1); g.rider.impact(500, true); g.shake(0.45); g.punch(0.07); g.buzz(35); parts.shout('CHUÁÁ!', 44, TEAL, 0.9); parts.water(x, y + 40, 26, -PI / 2, 1.2, 900); parts.ring(b.x, y + 34, 12, 120, 0.32, 14, '#c9f1ff'); },
+      'hydrant-choke'(x, y) { sound.choke(); g.rider.impact(300, false); parts.text('cof! cof!', x + 40, y - 50, 24, '#c9f1ff', 0.4); },
+      'hydrant-out'(x, y) { sound.fling(); sound.boing(); g.freeze(40); g.shake(0.55); g.punch(0.1); g.buzz([20, 20, 40]); parts.shout('PTUUU!', 48, TEAL, 1); parts.water(x, y + 34, 24, -PI / 2, 0.9, 1100); parts.ring(x, y + 30, 14, 130, 0.35, 14, '#c9f1ff'); parts.sparks(x, y + 30, 16, -PI / 2, 0.9, 640); },
       boing(x, y) { sound.boing(); g.rider.boing(); parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); parts.ring(x, y - 6, 8, 60, 0.22, 7, CREAM); g.shake(0.12); },
       land(hit, wheels, x) {
         const k = clamp(hit / 1200, 0, 1), y = g.run.terrain.height(x); g.rider.impact(hit, wheels); sound.land(hit, wheels); g.shake(0.15 + 0.6 * k); if (hit > 420) g.punch(0.03 + 0.07 * k);
@@ -73,7 +100,7 @@
         if (hit > 900) { g.freeze(45); g.buzz(18); parts.ring(x, y, 10, 150, 0.32, 13, CREAM); if (wheels) parts.shout('MEGA BOUNCE!', 42, TEAL); }
       },
       mud(x, y) { sound.mud(); parts.mud(x, y - 6, 16); parts.text('Eca!', x, y - 90, 24, '#e0a877', 0.7); g.shake(0.2); },
-      hydrant(x, y) { sound.hydrant(); parts.water(x, y + 20, 18, -PI / 2, 0.9, 760); },
+      hydrant(x, y) { parts.water(x, y + 20, 8, -PI / 2, 1.3, 360); },
       tramp(x, y, kick) {
         const mega = kick > 1250; g.rider.impact(700, true); sound.tramp(kick); g.freeze(mega ? 60 : 35); g.shake(mega ? 0.5 : 0.3); g.punch(0.08); g.buzz(18);
         parts.shout(mega ? 'MEGA BOUNCE!' : 'BOING!', 44, TEAL); parts.ring(x, y - 26, 20, 190, 0.4, 18, TEAL); parts.confetti(x, y - 30, 16, -PI / 2, 0.7, 760);
@@ -172,6 +199,10 @@
           if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
         }
         if (g.run.held && g.run.held.k === 'globe' && Math.random() < dt * 90) { const p = feet(); parts.sparks(p[0], p[1], 2, Math.random() * PI * 2, 0.8, 520); }
+        if (r.held && r.held.k === 'hydrant' && waterT <= 0) {      // esguicha pelos lados enquanto está entupido, e chove lá de cima depois
+          waterT = 0.03; const H = r.held;
+          if (!H.burst) { const y = r.terrain.base(H.it.x) - 34; parts.water(H.it.x + 20, y, 1, 0, 0.35, 420); parts.water(H.it.x - 20, y, 1, PI, 0.35, 420); } else parts.water(b.x, b.y + 32, 2, -PI / 2, 1.5, 420);
+        }
         const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
         if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }

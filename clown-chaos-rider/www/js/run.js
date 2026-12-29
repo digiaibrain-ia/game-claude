@@ -64,7 +64,7 @@
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0;
+      this.mudT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -78,7 +78,8 @@
     get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
     get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
-    get points() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
+    get points() { return this.bonus * this.ticket; }
+    get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && this.grounded; }
@@ -211,7 +212,7 @@
     step(dt) {
       if (!(dt > 0)) return;
       this.t += dt;
-      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt;
+      this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt;
       if (this.gassing) this.fuel = Math.max(0, this.fuel - dt);
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
@@ -273,6 +274,7 @@
       }
 
       this.crossEdges(px, y0);
+      if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
       this.touchItems(h);
 
@@ -311,6 +313,7 @@
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * h);
+        if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
         if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += C.GAS * (1 - this.wear) * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
@@ -347,6 +350,17 @@
       }
     }
 
+    /* Topo de colina: quem sobe rápido sai voando no ponto em que a subida começa a aliviar. */
+    crest() {
+      const b = this.body, T = this.terrain, W = CCR.WAVES;
+      if (this.phase !== 'FLYING' || this.over || this.crestCd > 0 || this.wear > 0.7 || b.vx < W.min || this.gassing) return;
+      // com uma peça logo adiante ele continua no chão: senão pularia sozinho por cima de tudo o que está nos topos
+      for (const it of this.world.items) if (it.on && !it.air && it.k !== 'star' && it.x > b.x && it.x - b.x < 420) return;
+      const s = T.baseSlope(b.x); if (s > -0.1 || T.baseSlope(b.x + 70) < s + 0.03) return;
+      b.vy -= (W.pop + W.lift * b.vx) * this.veh.rampPop * (1 - this.wear); b.touchT = b.wheelT = 0.05; b.w -= 0.8 * this.veh.spin; this.crestCd = 0.8;
+      this.emit('crest', b.x, b.y + FOOT);
+    }
+
     /* Primeiro toque depois de um voo: conta mortais, premia ou castiga o pouso. */
     touchDown(airTime) {
       const b = this.body;
@@ -361,7 +375,16 @@
         this.emit('flip', turns);
       }
       if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
-      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); }
+      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
+    }
+
+    /* Pancada forte: o veículo se desmonta (só na tela) e o piloto quica como uma bola. */
+    fallApart(hit) {
+      const b = this.body, H = CCR.CHAOS;
+      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0) return;
+      this.breakCd = 0.6;
+      const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
+      this.emit('break', b.hitX, b.y + FOOT, hit);
     }
 
     /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
@@ -381,7 +404,7 @@
         const it = items[i];
         if (!it.on) continue;
         const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card') {
+        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card' || it.k === 'ticket') {
           if (dx > 700 || dx < -700) continue;
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
@@ -393,12 +416,13 @@
               it.x -= dx * u; it.y -= dy * u; it.air = true;
             }
             if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else this.refill(it); }
+          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' || it.k === 'ticket' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else if (it.k === 'ticket') this.takeTicket(it); else this.refill(it); }
           continue;
         }
         if (it.k === 'ramp' || this.held) continue;
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
+        if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
         if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
@@ -408,7 +432,7 @@
           case 'barricade':
             if (Math.abs(dx) < it.w + 18 && feet > -52) this.smash(it, veh.smash ? 1 : 0.66, 5.5);
             break;
-          case 'cow': case 'popcorn': case 'fence': case 'crates':
+          case 'cow': case 'fence': case 'crates':
             if (Math.abs(dx) < it.w + 18 && feet > -it.h && b.vx > C.CRASH_V) this.crash(it);
             break;
           case 'mud':
@@ -454,10 +478,10 @@
       b.vx *= this.veh.smash ? 1 : 0.95;
       this.wreck = this.wreckT > 0 ? this.wreck + 1 : 1; this.wreckT = 3; this.wrecks++;
       this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_BACK);
-      this.gain(3 * Math.min(5, this.wreck) * this.points, it.x, it.y - 70);
+      this.gain(3 * Math.min(5, this.wreck) * this.bonus, it.x, it.y - 70);
       this.emit(it.k, it.x, it.y - 34, this.wreck);
     }
-    gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
+    gain(n, x, y) { n *= this.ticket; this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
       const n = it.v * this.points;
       this.stars += n;
@@ -473,9 +497,9 @@
       // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
       if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
       if (con.got < con.pts.length) return;
-      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus; this.loot.gems += 2;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus * this.ticket; this.loot.gems += 2;
       this.world.shower(this.body.x, this.body.y, 6);
-      this.emit('constel', con, con.bonus);
+      this.emit('constel', con, con.bonus * this.ticket);
     }
     refill(it) {
       // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
@@ -490,12 +514,17 @@
       const u = CCR.UPGRADES[it.tint % CCR.UPGRADES.length], c = this.loot.cards;
       c[u.id] = (c[u.id] || 0) + 1; this.emit('card', it.x, it.y, u.name);
     }
+    /* Ingresso Dourado: dobra o que já foi pego e o que ainda vem. */
+    takeTicket(it) {
+      const n = this.stars * (CCR.TICKET.mult - 1); this.ticket = CCR.TICKET.mult; this.stars += n;
+      this.emit('ticket', it.x, it.y, n);
+    }
     openGift(it) {
       const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
       let kind = 'stars', n = G.stars;
       if (roll < 0.45 && room > 0 && this.wear < 0.7) { kind = 'horns'; n = Math.min(room, G.horns); this.charges += n; }
       else if (roll < 0.6 && this.calls < CCR.DRONE_CALL.max) { kind = 'call'; n = 1; this.calls++; }
-      else this.stars += n;
+      else { n *= this.ticket; this.stars += n; }
       this.emit('gift', kind, n, it);
     }
 

@@ -22,6 +22,7 @@
       this.nextText = 0; this.total = null;
       this.density = 1;               // cai sozinha em aparelhos lentos
       this.zoom = 1;
+      this.ground = null;             // altura do chão em x: os pedaços do veículo e as pipocas quicam nela
     }
     clear() { for (const p of this.list) p.on = false; for (const t of this.texts) t.on = false; }
     count() { let n = 0; for (const p of this.list) if (p.on) n++; return n; }
@@ -61,6 +62,13 @@
     fire(x, y, vx, vy, size) { this.add('fire', x, y, vx + rnd(-60, 60), vy + rnd(-60, 60), rnd(0.2, 0.42), size * rnd(0.7, 1.1), 1, '#ffb02b', -120, 2); }
     twinkle(x, y, count, reach, col) {
       for (let i = this.n(count); i--;) { const a = rnd(0, TAU), v = rnd(30, reach); this.add('twinkle', x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.35, 0.8), rnd(4, 9), 0, col || pick(['#ffe680', '#ffffff', '#9ff0ff', '#ffb8df']), 0, 2.2, true); }
+    }
+    /* Pedaços do veículo: saltam girando e quicam na pista. names: figurinhas de chaos-art.js */
+    pieces(x, y, names, vx, power) {
+      for (const k of names) { const p = this.add('part', x, y - 14, vx * rnd(0.45, 1.15) + rnd(-260, 260), -power * rnd(0.55, 1.1), rnd(1.5, 2.2), rnd(0.95, 1.3), 1, k, 1250, 0.15, true); p.va = rnd(8, 20) * (Math.random() < 0.5 ? -1 : 1); }
+    }
+    corn(x, y, count, speed) {
+      for (let i = this.n(count); i--;) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), v = speed * rnd(0.35, 1); this.add('corn', x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.9, 1.7), rnd(6, 10), 0, pick(['#fff4d6', '#ffe9a0', '#ffffff']), 1050, 0.7, true); }
     }
     boom(x, y, size) {
       this.ring(x, y, 20 * size, 210 * size, 0.42, 26 * size, '#fff4e6'); this.ring(x, y, 10 * size, 150 * size, 0.34, 40 * size, '#ff7a1f');
@@ -105,6 +113,9 @@
         if (!p.on) continue;
         p.t += dt; if (p.t >= p.life) { p.on = false; continue; }
         if (p.d) { const k = Math.exp(-p.d * dt); p.vx *= k; p.vy *= k; }
+        if ((p.k === 'part' || p.k === 'corn') && this.ground && p.vy > 0) {
+          const y = this.ground(p.x) - (p.k === 'part' ? 12 : 5); if (p.y > y) { p.y = y; p.vy *= p.k === 'part' ? -0.58 : -0.4; p.vx *= 0.8; p.va *= -0.7; }
+        }
         p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.k === 'ring' ? 0 : p.va * dt;
       }
       for (const t of this.texts) if (t.on) { t.t += dt; if (t.t >= t.life) t.on = false; }
@@ -121,6 +132,8 @@
             const cs = Math.cos(p.a), sn = Math.sin(p.a); c.beginPath(); c.moveTo(p.x - cs * w - sn * h, p.y - sn * w + cs * h); c.lineTo(p.x + cs * w - sn * h, p.y + sn * w + cs * h); c.lineTo(p.x + cs * w + sn * h, p.y + sn * w - cs * h); c.lineTo(p.x - cs * w + sn * h, p.y - sn * w - cs * h); c.fill();
             break;
           }
+          case 'part': c.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1; c.save(); c.translate(p.x, p.y); c.rotate(p.a); CCR.props.stamp(c, p.col, 0.5, 0.5, p.s * clamp(0.62 / this.zoom, 1, 1.8)); c.restore(); break;
+          case 'corn': { c.globalAlpha = q > 0.8 ? (1 - q) * 5 : 1; const r = p.s * 0.62; c.fillStyle = INK; c.beginPath(); for (let i = 0; i < 3; i++) { const a = p.a + i * 2.1, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; c.moveTo(x + r + 2.2, y); c.arc(x, y, r + 2.2, 0, TAU); } c.fill(); c.fillStyle = p.col; c.beginPath(); for (let i = 0; i < 3; i++) { const a = p.a + i * 2.1, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.fill(); break; }
           case 'smoke': c.globalAlpha = (1 - q) * 0.8; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, s, 0, TAU); c.fill(); break;
           case 'fire': c.globalAlpha = 1 - q * 0.5; c.fillStyle = q < 0.25 ? '#fff3b8' : q < 0.55 ? '#ffb02b' : '#ff5a1f'; c.beginPath(); c.arc(p.x, p.y, Math.max(0.5, s), 0, TAU); c.fill(); break;
           case 'spark': c.globalAlpha = 1 - q; c.strokeStyle = p.col; c.lineWidth = p.s; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.032, p.y - p.vy * 0.032); c.stroke(); break;

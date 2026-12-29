@@ -72,7 +72,7 @@ test('toque: no ar, arrastar deixa o tempo lento (até 2 s) e só soltar dispara
 });
 test('toque: no chão, dedo parado acelera sem gastar buzina, com fôlego limitado', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g);
-  await g.page.evaluate(() => { const r = __ccr.run, w = r.world; r.drone.wait = 1e9; r.goldDone = true; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = 1e9; w.terrain.ramps.length = 0; r.body.place(8000, w.terrain.base(8000) - 31); r.body.vx = 200; r.body.vy = 0; __ticks(20); });
+  await g.page.evaluate(() => { const r = __ccr.run, w = r.world; r.drone.wait = 1e9; r.goldDone = true; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0; r.body.place(8000, w.terrain.base(8000) - 31); r.body.vx = 200; r.body.vy = 0; __ticks(20); });
   const before = await g.page.evaluate(() => [__ccr.run.body.vx, __ccr.run.charges]); await g.touch('touchStart', [[200, 500]]);
   const mid = await g.page.evaluate(() => { __ticks(90); const r = __ccr.run; return [r.body.vx, r.charges, r.fuel]; }); assert(mid[0] > before[0] + 250, `vx ${before[0]} -> ${mid[0]}`); assert.strictEqual(mid[1], before[1]); assert(mid[2] < 5);
   assert.strictEqual(await g.page.evaluate(() => { __ticks(600); return __ccr.run.fuel; }), 0); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.boosts), 0); assert.deepStrictEqual(g.errors, []);
@@ -238,3 +238,13 @@ test('ao vivo: com o laço de quadros de verdade, riscos de verdade levam da lad
   assert.strictEqual(await state(g.page), 'FLYING'); await g.page.waitForTimeout(250); const boosts = () => g.page.evaluate(() => __ccr.run.boosts), n = await boosts(); await g.swipe(120, 500, 220, 420, 5); await g.page.waitForTimeout(80); assert.strictEqual(await boosts(), n + 1);
   const ran = await g.page.evaluate(() => new Promise(ok => { const t = __ccr.t; let n = 0; const f = () => { if (++n < 20) requestAnimationFrame(f); else ok(__ccr.t - t); }; requestAnimationFrame(f); })); assert(ran > 0.1, 'o laço parou'); assert.deepStrictEqual(g.errors, []);
 }, { solo: true });
+
+test('câmera: nos saltos médios o contorno das colinas continua na tela e o zoom só abre de vez perto do espaço', async () => {
+  const g = await open({ w: 393, h: 780, save: JSON.stringify({ runs: 3 }) }); await flying(g);
+  const r = await g.page.evaluate(() => {
+    const out = [], r = __ccr.run, w = r.world, v = __ccr.view; r.drone.wait = 1e9; r.goldDone = true; w.airWait = w.skyWait = w.sosWait = w.ticketWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = 1e9;
+    for (const alt of [300, 600, 1000, 6000, 10500]) { let vis = 0; for (let i = 0; i < 150; i++) { r.body.place(8000 + i * 10, -alt); r.body.vx = 600; r.body.vy = 0; r.body.touchT = 1; __ticks(1); } const T = w.terrain; for (let x = v.left; x < v.right; x += 20) if (T.base(x) < v.bottom) vis++; out.push([vis * 20 / (v.right - v.left), v.z / v.z0, (r.body.y - v.top) / (v.bottom - v.top)]); } return out;
+  });
+  for (let i = 0; i < 3; i++) assert(r[i][0] > 0.9, 'chão fora da tela: ' + r[i]); for (const q of r) assert(q[2] > 0.15 && q[2] < 0.8, 'piloto fora do quadro: ' + q);
+  assert(r[0][1] >= r[1][1] && r[1][1] >= r[2][1] && r[2][1] > r[4][1], JSON.stringify(r)); assert.deepStrictEqual(g.errors, []);
+});

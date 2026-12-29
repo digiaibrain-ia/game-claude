@@ -100,7 +100,7 @@
     reset() {
       this.t = Math.random() * 10; this.squat = 0; this.squatV = 0; this.hat = 0; this.hatV = 0;
       this.wheel = 0; this.crank = 0; this.kickT = 9; this.honkT = 9; this.hx = 1; this.hy = 0;
-      this.coil = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
+      this.coil = 0; this.lost = 0; this.dizzy = 0; this.oops = 0; this.blink = 2; this.mouth = 0.2; this.cheer = 0; this.hang = 0; this.air = 0;
       this.fx = 0; this.fy = 1; this.pvx = 0; this.pvy = 0; this.flame = 0; this.tilt = 0; this.wx = 0; this.wy = 0; this.effort = 0;
       const R = RIG[this.veh];
       this.arms.forEach((j, i) => j.set(R.hands[i][0], R.hands[i][1]));
@@ -110,6 +110,8 @@
     }
     /* Reações disparadas pelos eventos do jogo. */
     kick() { this.kickT = 0; }
+    /* O veículo se desmontou: some por `t` segundos e volta com um estalo (ou logo que tocar o chão). */
+    scatter(t) { this.lost = t; this.squatV += 380; this.hatV -= 260; }
     boing() { this.coil = 1; this.squatV += 260; }
     honk(dx, dy) { this.honkT = 0; this.hx = dx; this.hy = dy; }
     impact(v, wheels) {
@@ -145,6 +147,7 @@
       this.cheer = damp(this.cheer, s.mode === 'end' && s.win ? 1 : 0, 9, dt);
       this.oops = Math.max(0, this.oops - dt); this.dizzy = Math.max(0, this.dizzy - dt);
       if (s.mode === 'end' && !s.win) this.dizzy = Math.max(this.dizzy, 0.4);
+      this.lost = Math.max(0, (air && s.mode === 'air' ? this.lost : Math.min(this.lost, 0.2)) - dt);
       this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
@@ -222,9 +225,11 @@
 
       if (girl) this.tail(c, 1, headX + 12, headY - 6, L.hairB, L.hairB2);
       this.arm(c, 1, neckX - 3, neckY + 4, L);
-      if (bmx) this.bike(c); else if (uni) this.uni(c); else if (pogo) this.pogo(c, this.coil);
+      const back = this.lost > 0.2 ? 0 : 1 - this.lost / 0.2 + Math.sin(this.lost / 0.2 * Math.PI) * 0.5;       // remontando: passa do tamanho e assenta
+      const ride = fn => { if (back <= 0.05) return; if (this.lost <= 0) { fn(); return; } c.save(); c.translate(0, 20); c.scale(back, back); c.translate(0, -20); fn(); c.restore(); };
+      if (bmx) ride(() => this.bike(c)); else if (uni) ride(() => this.uni(c)); else if (pogo) this.pogo(c, this.coil);
       this.leg(c, 1, hipX + 2, hipY + 3, feet[1], L, girl, true);
-      if (!pedal && !pogo && this.veh !== 'patins') this.board(c, dk, dkA);
+      if (!pedal && !pogo && this.veh !== 'patins') ride(() => this.board(c, dk, dkA));
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);

@@ -167,3 +167,23 @@ Um commit por módulo.
 6. **Oficina:** cartas + estrelas nos níveis comuns, diamantes nos níveis 10, 20 e 30. Níveis já comprados são preservados.
 
 **Fora:** pagamento de verdade dos pacotes novos (só simulação), servidor para receber logs.
+
+## Marco: ladeira em ondas e caos contínuo
+
+**Objetivo:** corrida sempre em movimento, com pista ondulada, peças que salvam quem está caindo e quedas engraçadas.
+
+**Critérios de aceite**
+1. **Hidrante:** 1,5 s em três atos (treme entupido, o jato estoura e o piloto roda lá em cima, o jato engasga) e um
+   arremesso mais alto que antes (960 px/s contra 800), ainda bem abaixo do canhão.
+2. **Ondas:** depois da rampa inicial, colinas e vales largos e suaves, sem quina, com largura variável. Descida
+   embala; quem chega rápido ao topo de uma subida decola sozinho.
+3. **Caos na pista:** carrinho de pipoca explode ao encostar e joga para o alto; barris listrados no chão e presos a
+   balões; lona inclinada nas descidas, que catapulta para a frente; cama de pregos e argola com armadilha nos topos.
+   Saltar por cima dá estrelas (e devolve a buzina se foi ela que salvou); acelerar no chão atropela os dois.
+4. **Desmontagem:** pancada forte solta rodas, buzina e parafusos, que quicam pela pista; o piloto quica e o veículo se
+   remonta. Não acontece no Pula-Pula.
+5. **Câmera:** o contorno das colinas continua na tela em saltos médios; só afasta de vez na subida para o espaço.
+6. **Ingresso Dourado:** raro, no máximo um por corrida, dobra as estrelas já pegas e as próximas.
+7. Toda corrida continua terminando sozinha; controles, veículos, Oficina e painel DEV sem mudança.
+
+**Fora:** novos veículos, novas compras, mudança nos controles.

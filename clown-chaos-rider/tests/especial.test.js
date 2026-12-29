@@ -5,7 +5,7 @@ const DT = 1 / 60, { FOOT } = CCR.physics;
 
 /* Uma corrida já no asfalto, parada, pronta para acabar. */
 function stalled(t) {
-  const ev = [], run = new CCR.Run((e, ...a) => ev.push(e)); run.start({ seed: 9 }); const w = run.world; run.phase = 'FLYING'; run.started = true; run.t = t; run.goldDone = true; run.drone.wait = 1e9; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = 1e9; w.terrain.ramps.length = 0; run.charges = 0;
+  const ev = [], run = new CCR.Run((e, ...a) => ev.push(e)); run.start({ seed: 9 }); const w = run.world; run.phase = 'FLYING'; run.started = true; run.t = t; run.goldDone = true; run.drone.wait = 1e9; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0; run.charges = 0;
   run.body.place(6000, w.terrain.base(6000) - FOOT); ev.length = 0;
   return { run, ev, until: (f, max) => { let n = 0; while (!f() && n++ < (max || 1200)) { run.body.vx = run.over || run.sos > 0 || !run.drone.rescue ? 0 : run.body.vx; run.step(DT); } return f(); } };
 }

@@ -229,14 +229,33 @@
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
-    /* hidrante: boia `time` s a `h` px do chão e é jogado para o alto com metade da força do canhão */
-    hydrant: { time: 0.6, h: 150, up: 800, bob: 20, keep: 0.8, min: 420 },
+    /* hidrante, em três atos: `plug` s entupido e tremendo, o jato sobe até `h` px do chão e o piloto roda
+       lá em cima, e nos últimos `cough` s o jato engasga (desce `dip` px) antes do arremesso */
+    hydrant: { time: 1.5, plug: 0.38, cough: 0.24, h: 190, up: 960, bob: 16, dip: 74, keep: 0.8, min: 420 },
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
     ferris: { r: 230, lift: 36, om: 2.6, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
     globe: { r: 128, om: 12, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
+
+  /* ---------- caos da ladeira (chaos.js) ---------- */
+  CCR.CHAOS = {
+    pop: { up: 860, vx: 90, min: 300 },                              // carrinho de pipoca: explode e joga para o alto
+    keg: { r: 78, up: 940, vx: 240 },                                // barril preso a balões
+    lona: { w: 60, angle: 0.5, push: 260, keep: 1.12, min: 980, top: 1650 },   // lona inclinada: catapulta para a frente
+    nails: { w: 62, h: 24, keep: 0.62, hop: 330 },                   // cama de pregos
+    trap: { w: 30, h: 30, keep: 0.5, hop: 260, ring: 215, r: 84 },   // armadilha no chão e argola `ring` px acima
+    near: 330, prize: 4,                                             // folga (px) que conta como salto por cima e o prêmio
+    /* chance de cada peça por colina; `every`: segundos de voo entre impulsos de emergência */
+    crest: { nails: 0.32, trap: 0.3 }, down: 0.8, valley: 0.5, sky: 0.55, every: [5, 8],
+    /* pancada que desmonta o veículo e quanto dela vira quique */
+    hard: 760, bounce: 0.46, rest: 0.5
+  };
+  /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
+  CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
+  /* Ondas da pista: altura, comprimento e o quanto a descida embala e o topo faz decolar. */
+  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430 };
 
   /* ---------- posição dos brindes e brinquedos ----------
      freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =

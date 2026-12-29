@@ -6,7 +6,7 @@
   'use strict';
   const CCR = root.CCR, doc = root.document;
   const { clamp, lerp, damp, ease, TAU } = CCR.math;
-  const { props, circusArt } = CCR, C = CCR.CFG;
+  const { props, circusArt, chaosArt } = CCR, C = CCR.CFG;
 
   /* Para onde cada estado pode ir. Qualquer outra troca é recusada. */
   const NEXT = {
@@ -30,7 +30,7 @@
       this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
       this.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.store = new CCR.Store(); this.iap = new CCR.IAP(this.store); this.sound = new CCR.Sound();
-      this.parts = new CCR.Particles(); this.scene = new CCR.Scenery();
+      this.parts = new CCR.Particles(); this.parts.ground = x => this.run.terrain.base(x); this.scene = new CCR.Scenery();
       this.rider = new CCR.sprites.Rider('palhaco', 'skate');
       this.state = 'BOOT'; this.stateT = 0; this.t = 0; this.clock = 0; this.paused = false;
       this.counting = false; this.banked = 0; this.last = null; this.endT = 0; this.wins = null;
@@ -56,7 +56,7 @@
       if (kept && kept.save) this.store.adopt(kept.save);
       this.sound.setMuted(this.store.data.mute);
       this.resize();
-      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); this.scene.prepare();
+      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); chaosArt.prepare(); this.scene.prepare();
       this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) this.dev = new CCR.Dev(this);
       this.idle(); this.go('MENU');
@@ -240,17 +240,24 @@
         ox = -(s.x + s.w / 2 - v.w / 2) / z; oy = -22 - feet / z - (s.y + s.h * 0.54 - v.h / 2) / z; rate = 7;
         m.k = damp(m.k, 0, 9, dt);
       } else {
-        const sp = b.speed, alt = -b.y - 30; let f, ax;
+        const sp = b.speed, alt = -b.y - 30, gap = Math.max(0, m.gy - b.y); let f, ax;
         switch (this.state) {
           case 'LAUNCH': f = 1 - 0.40 * ease(60, 1250, sp); break;
           case 'DRONE_ASCENT': { const near = v.tall ? 1.5 : 1.02; f = d.t < 0.62 ? near : lerp(near, 0.60, ease(0.62, 1.9, d.t)); rate = d.t < 0.62 ? 7 : 3; break; }
-          case 'SPACE_PINBALL': f = v.tall ? 0.56 : 0.50; break;
-          default: f = 1 - (v.tall ? 0.54 : 0.58) * clamp(0.55 * ease(350, 1700, sp) + 0.68 * ease(120, 1400, alt), 0, 1);
+          case 'SPACE_PINBALL': f = v.tall ? 0.53 : 0.47; break;
+          default: {
+            // salto médio: o zoom é o maior que ainda deixa o contorno das colinas embaixo; acima
+            // disso para de afastar, e só volta a abrir, devagar, na subida para o espaço
+            const need = (v.tall ? 0.57 : 0.62) * v.h / (gap + 60) / z0, lo = v.tall ? 0.46 : 0.37;
+            f = clamp(Math.min(1 - (v.tall ? 0.30 : 0.36) * ease(350, 1700, sp), need), lo, 1);
+            f = lerp(f, Math.min(f, lo - (v.tall ? 0.05 : 0.02)), ease(2600, 9500, alt));
+          }
         }
         z = z0 * f * (this.slow > 0 ? 1.12 : 1);
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
+        if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.3) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
         if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
         m.k = damp(m.k, 1, 6, dt);
       }
@@ -304,10 +311,10 @@
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'card' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
         if (H && H.it === it && (H.k === 'cannon' || H.k === 'trapeze')) continue;   // em uso, vão junto do piloto
-        const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
-        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
+        const m = circusArt.MARGIN[it.k] || chaosArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
+        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t); else props.item(c, it, t);
       }
       if (this.dev) this.dev.draw(c, v);
       this.shadow(c, T, b); this.ribbon(c);
