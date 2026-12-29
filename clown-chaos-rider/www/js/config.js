@@ -69,6 +69,8 @@
 
     /* Turbo Buzina */
     BOOST: 640, BOOST_CD: 0.15,
+    /* força do risco: do curto ao longo. Acima do normal (1), o empurrão continua depois do tranco */
+    SWIPE_MIN: 0.7, SWIPE_MAX: 1.5, THRUST: 0.7, THRUST_T: 0.4,
 
     /* amortecedor: fração da pancada devolvida para a frente (base, por nível) e cansaço a cada pouso */
     SPRING: 0.04, SPRING_LV: 0.03, TIRE: 0.965,

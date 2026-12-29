@@ -9,7 +9,7 @@
 
   const HINTS = {
     launch: { text: ['Risque o dedo para a frente', 'ou toque várias vezes seguidas'], path: [-0.24, 0.02, 0.24, -0.02] },
-    boost: { text: ['Risque em qualquer direção:', 'a buzina empurra para lá'], path: [-0.15, 0.05, 0.16, -0.11] },
+    boost: { text: ['Risque em qualquer direção:', 'risco longo, impulso forte'], path: [-0.15, 0.05, 0.16, -0.11] },
     drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
     space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] }
@@ -28,6 +28,7 @@
         this.altimeter(c, v, r);
         if (r.holding && r.holdT > 0.1) this.meter(c, v, r);
         this.arrow(c, v, r, t);
+        this.sling(c, r);
         this.tip(c, v, r);
       }
       if (r.galaxy) this.countdown(c, v, r.galaxy.t);
@@ -40,6 +41,16 @@
       const q = 1 - g3(this.g.iris), R = 70 + q * Math.hypot(v.w, v.h); c.beginPath(); c.rect(0, 0, v.w, v.h); c.arc(v.sx(r.body.x), v.sy(r.body.y), R, 0, TAU, true); c.fillStyle = INK; c.fill();
     }
 
+    /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
+    sling(c, r) {
+      const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.q > 0.66 ? '#ff2338' : s.q > 0.33 ? '#ff8a1f' : '#ffc629';
+      c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+      c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
+      c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
+      c.restore();
+    }
     /* Tempo que resta na Galáxia. */
     countdown(c, v, left) {
       const w = Math.min(270, v.w * 0.86), x = v.w / 2 - w / 2, y = v.tall ? v.h * 0.21 : 66;

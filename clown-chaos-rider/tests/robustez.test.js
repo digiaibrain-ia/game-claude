@@ -29,4 +29,4 @@ else test('caos: 400 corridas ao acaso nunca afundam, nunca travam e sempre term
   const parts = await Promise.all([0, 1, 2, 3].map(i => new Promise((ok, no) => { const p = fork(__filename, ['--caos', 1 + i * 100, 101 + i * 100]); let got; p.on('message', m => { got = m; }); p.on('exit', c => (got ? ok(got) : no(new Error('processo caiu: ' + c)))); })));
   const all = parts.reduce((a, b) => ({ n: a.n + b.n, bad: a.bad.concat(b.bad), long: a.long + b.long, lifts: a.lifts + b.lifts, hits: a.hits + b.hits, far: Math.max(a.far, b.far) }));
   assert.strictEqual(all.n, 400); assert.deepStrictEqual(all.bad, []); assert.strictEqual(all.long, 0, 'corridas cortadas pelo limite de tempo'); assert(all.lifts > 60 && all.hits > 200, `passou pouco pelo espaço: ${all.lifts} caronas, ${all.hits} batidas`);
-});
+}, { solo: true });

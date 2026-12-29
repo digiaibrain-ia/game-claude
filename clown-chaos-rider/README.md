@@ -24,7 +24,7 @@ como app usa o Capacitor e o RevenueCat.
 |---|---|---|
 | Ladeira: embalar | Risque para a frente, toque várias vezes ou segure e solte no verde | `→`, ou `Espaço` (toque ou segure) |
 | Ladeira: pular | Risque para cima | `↑` |
-| No ar e no espaço | Risque em qualquer direção: gasta 1 buzina e empurra para lá | Setas |
+| No ar e no espaço | Risque em qualquer direção: gasta 1 buzina e empurra para lá. Risco curto é leve; longo é forte e continua empurrando | Setas |
 | Drone passando | Risque na direção dele e ele vem buscar | Setas |
 | Subida no drone | Arraste para os lados | `←` `→` |
 | Chamar o drone | Botão redondo azul (comprado na oficina) | `D` |

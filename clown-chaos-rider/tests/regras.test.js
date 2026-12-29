@@ -165,3 +165,10 @@ test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));
 });
+
+test('risco: quanto mais longo, mais forte, e o empurrão continua um instante', () => {
+  const go = k => { const { run, b } = fly({ vx: 0, alt: 3000 }); run.boost(1, 0, k); const hit = b.vx; for (let i = 0; i < 12; i++) run.step(DT); return [hit, b.vx]; };
+  const [fraco, normal, forte] = [0.7, 1, 1.5].map(go);
+  assert(fraco[0] < normal[0] && normal[0] < forte[0] && forte[0] > fraco[0] * 1.9, `${fraco[0]} ${normal[0]} ${forte[0]}`);
+  assert(forte[1] > forte[0] + 80, 'não continuou empurrando: ' + forte);
+});

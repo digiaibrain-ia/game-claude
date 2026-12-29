@@ -1,20 +1,20 @@
 /* input.js — dedo, mouse e teclado viram gestos do jogo.
 
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
-             frente empurra conforme a velocidade do dedo; riscar para cima pula.
-   No ar:    riscar em qualquer direção gasta 1 carga e impulsiona naquele ângulo exato.
+             frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
+   No ar:    riscar em qualquer direção gasta 1 carga e impulsiona naquele ângulo exato;
+             quanto mais longo o risco, mais forte.
    No drone: arrastar para os lados pilota.
 
-   O impulso sai assim que o risco passa de FLICK pixels, sem esperar o dedo levantar: o
-   jogo responde na hora. Cada dedo é seguido pelo seu número, então dá para usar os dois
+   O impulso sai quando o dedo levanta, ou na hora em que o risco chega à força máxima. Cada dedo é seguido pelo seu número, então dá para usar os dois
    polegares. */
 (function (root) {
   'use strict';
-  const CCR = root.CCR, doc = root.document;
+  const CCR = root.CCR, doc = root.document, C = CCR.CFG;
   const TAP = 0.18;                    // até aqui é toque; acima disso, estava segurando (s)
   const DRAG = 26;                     // distância que transforma toque em risco na ladeira (px)
-  const FLICK = 38, FLICK_MIN = 18;    // risco no ar: dispara ao passar de 38 px, ou ao soltar a partir de 18
-  const MEMORY = 0.32;                 // um risco vale o caminho dos últimos 0,32 s: dedo parado não conta
+  const FLICK_MIN = 18;               // menor risco no ar que vale (px)
+  const MEMORY = 0.32;                 // na ladeira, a velocidade do dedo é a dos últimos 0,32 s
 
   class Input {
     constructor(game) {
@@ -42,7 +42,24 @@
     /* Voo e espaço usam o mesmo gesto; um dedo que já estava na tela recomeça do zero ao
        mudar de fase, para o empurrão da ladeira não virar impulso sem querer. */
     mode() { const s = this.g.state; return s === 'SPACE_PINBALL' ? 'FLYING' : s; }
-    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.path = [[t, x, y]]; }
+    /* Comprimento de um risco de força máxima: acompanha o tamanho da tela. */
+    get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
+    /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
+    aim() {
+      for (const f of this.fingers.values()) {
+        if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode()) continue;
+        const d = Math.hypot(f.x - f.x0, f.y - f.y0);
+        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
+      }
+      return null;
+    }
+    fire(f, x, y, t) {
+      const g = this.g, a = f.path[0], dx = x - f.x0, dy = y - f.y0, d = Math.hypot(dx, dy);      // o risco inteiro, desde que o dedo encostou
+      f.fired = true;
+      if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
+      else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))));
+    }
+    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.path = [[t, x, y]]; }
 
     down(id, x, y, t) {
       const g = this.g, f = { id }; this.fresh(f, x, y, t); this.fingers.set(id, f);
@@ -56,9 +73,11 @@
       f.x = x; f.y = y; f.path.push([t, x, y]); while (f.path.length > 2 && t - f.path[0][0] > MEMORY) f.path.shift();
       if (f.mode === 'DRONE_ASCENT') { g.run.steer((x - f.x0) / Math.max(70, g.view.w * 0.16)); return; }
       if (f.fired) return;
-      const a = f.path[0], dx = x - a[1], dy = y - a[2], d = Math.hypot(dx, dy);
-      if (f.mode === 'LAUNCH' && d > DRAG) { f.fired = true; g.run.holdCancel(); g.run.swipeHill(dx, dy, d / Math.max(0.016, t - a[0])); }
-      else if (f.mode === 'FLYING' && d > FLICK) { f.fired = true; g.run.boost(dx, dy); }
+      const d = Math.hypot(x - f.x0, y - f.y0);
+      if (f.mode === 'LAUNCH') {
+        if (d > DRAG && !f.swipe) { f.swipe = true; g.run.holdCancel(); }
+        if (f.swipe && d >= this.full) this.fire(f, x, y, t);
+      } else if (f.mode === 'FLYING' && d >= this.full) this.fire(f, x, y, t);
     }
     up(id, x, y, t) {
       const g = this.g, f = this.fingers.get(id); if (!f) return;
@@ -66,8 +85,9 @@
       if (g.paused || !g.inRun) return;
       if (f.mode === 'DRONE_ASCENT') { g.run.steer(0); return; }
       if (f.fired || f.mode !== this.mode()) return;
-      if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { const a = f.path[0], dx = x - a[1], dy = y - a[2]; if (Math.hypot(dx, dy) > FLICK_MIN) g.run.boost(dx, dy); }
+      if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
+      else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); }
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 

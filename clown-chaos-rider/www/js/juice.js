@@ -31,9 +31,9 @@
       ramp(x, y) { sound.ramp(); g.punch(0.04); parts.dust(x, y + 24, 8, 'rgba(255,241,208,.9)'); parts.sparks(x, y + 26, 8, PI, 0.6, 520); },
 
       /* ---------- Turbo Buzina ---------- */
-      boost(dx, dy) {
-        const b = body(), back = Math.atan2(-dy, -dx); g.rider.honk(dx, dy); sound.boost(dx, dy); g.shake(0.26); g.punch(-0.035); g.buzz(14); seen('boost');
-        parts.confetti(b.x - dx * 18, b.y - dy * 18, 24, back, 0.55, 820, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, 11, back, 0.38, 520, SMOKE, 34); parts.ring(b.x, b.y, 14, 118, 0.3, 14, CREAM);
+      boost(dx, dy, k = 1) {
+        const b = body(), back = Math.atan2(-dy, -dx); g.rider.honk(dx, dy); sound.boost(dx, dy); g.shake(0.3 * k); g.punch(-0.045 * k); g.buzz(Math.round(16 * k)); seen('boost');
+        parts.confetti(b.x - dx * 18, b.y - dy * 18, Math.round(24 * k), back, 0.55, 820 * k, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, Math.round(11 * k), back, 0.38, 520 * k, SMOKE, 34); parts.ring(b.x, b.y, 14, 118 * k, 0.3, 14, CREAM);
       },
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
@@ -155,6 +155,8 @@
         const d = r.drone;
         if (d.mode === 'lift' && d.t > 0.6) { for (const s of [-150, 150]) if (Math.random() < dt * 45) parts.fire(d.x + s, d.y + 20, 0, d.vy * 0.35 + 500, 22); if (Math.random() < dt * 14) parts.add('spark', d.x + (Math.random() - 0.5) * 900, d.y - 900, 0, d.vy * -0.1, 0.4, 3, 0, 'rgba(255,255,255,.8)', 0, 0); }
         if (g.state === 'SPACE_PINBALL' && Math.random() < dt * 22) parts.twinkle(b.x, b.y, 1, 60);
+        const run = g.run;                                  // jato enquanto o impulso longo ainda empurra
+        if (run.thrustT > 0 && !run.held && Math.random() < dt * 45) { const back = Math.atan2(-run.ty, -run.tx); parts.smoke(b.x + Math.cos(back) * 30, b.y + Math.sin(back) * 30, 1, back, 0.3, 360, SMOKE, 24); }
       }
     };
   };

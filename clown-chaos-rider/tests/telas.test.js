@@ -54,10 +54,17 @@ test('toque: no ar, o impulso sai no ângulo do dedo e gasta 1 carga por risco',
   }
   const n = await g.page.evaluate(() => __ccr.run.charges); await g.tap(200, 400); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), n, 'um toque parado não gasta carga');
 });
+test('toque: risco longo empurra mais que o curto e mostra a mira', async () => {
+  const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
+  const go = async len => { await g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 0; r.body.vy = 0; }); await g.swipe(60, 400, 60 + len, 400, 6); return g.page.evaluate(() => __ccr.run.body.vx); };
+  const curto = await go(40), longo = await go(240); assert(longo > curto * 1.6, `curto ${curto}, longo ${longo}`);
+  await g.page.evaluate(() => { __ccr.run.boostCd = 0; }); await g.touch('touchStart', [[60, 400]]); await g.touch('touchMove', [[150, 380]]);
+  const aim = await g.page.evaluate(() => { __ccr.draw(); const s = __ccr.input.aim(); return s && s.q; }); assert(aim > 0.2 && aim < 0.9, 'mira ' + aim); await g.touch('touchEnd', []); assert.deepStrictEqual(g.errors, []);
+});
 test('toque: dois polegares, um risco cada; dedo que vinha da ladeira não dispara a buzina', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g); await g.page.evaluate(() => { __ccr.run.body.place(6000, -3000); __ccr.run.refill = () => {}; });
-  await g.touch('touchStart', [[90, 600, 1]]); await g.touch('touchStart', [[90, 600, 1], [300, 600, 2]]); await g.touch('touchMove', [[90, 540, 1], [300, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 4); await g.page.evaluate(() => { __ccr.run.boostCd = 0; });
-  await g.touch('touchMove', [[90, 500, 1], [360, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 3); await g.touch('touchEnd', []);
+  await g.touch('touchStart', [[90, 600, 1]]); await g.touch('touchStart', [[90, 600, 1], [300, 600, 2]]); await g.touch('touchMove', [[90, 390, 1], [300, 600, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 4); await g.page.evaluate(() => { __ccr.run.boostCd = 0; });
+  await g.touch('touchMove', [[90, 390, 1], [300, 390, 2]]); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 3); await g.touch('touchEnd', []);
   await g.page.evaluate(() => { __ccr.play(); __until((x, r) => r.body.x > -500); }); await g.touch('touchStart', [[100, 500]]); await g.page.evaluate(() => { __until(x => x.state === 'FLYING'); __ccr.run.drone.wait = 1e9; }); await g.touch('touchMove', [[130, 500]]); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 5);
 });
 test('toque: no drone, arrastar pilota e soltar volta ao centro', async () => {

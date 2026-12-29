@@ -55,6 +55,7 @@
       this.started = false; this.over = false; this.stopT = 0;
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
+      this.thrustT = 0; this.tx = this.ty = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -149,7 +150,8 @@
     /* Turbo Buzina: um impulso exatamente na direção (dx, dy), gastando 1 carga.
        Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
-    boost(dx, dy) {
+    boost(dx, dy, power) {
+      const k = power > 0 ? clamp(power, C.SWIPE_MIN, C.SWIPE_MAX) : 1;     // sem força informada (teclado, robô): normal
       if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
       if (this.held) { if (this.held.k !== 'trapeze' || this.held.t < 0.15 || this.charges <= 0) return false; circus.letGo(this); }   // riscar no trapézio solta antes da hora
@@ -162,11 +164,13 @@
       this.boosts++;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
-      const dv = C.BOOST * this.veh.boost + (along < 0 ? -along * 0.8 : 0);
+      const kick = C.BOOST * this.veh.boost * k, dv = kick + (along < 0 ? -along * 0.8 : 0);
       b.vx += dx * dv; b.vy += dy * dv;
+      const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
+      this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
-      this.emit('boost', dx, dy);
+      this.emit('boost', dx, dy, k);
       this.lure(dx, dy);
       return true;
     }
@@ -220,6 +224,10 @@
 
     sub(h) {
       const b = this.body, T = this.terrain, d = this.drone;
+      if (this.thrustT > 0) {                                      // o resto do impulso, aos poucos
+        this.thrustT -= h;
+        if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
+      }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
       if (this.held) { this.gf = gravityAt(-b.y); circus.hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
