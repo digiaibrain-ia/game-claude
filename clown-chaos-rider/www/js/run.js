@@ -226,7 +226,7 @@
       if (!(dt > 0)) return;
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
-      if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) this.gasT = Math.max(0, this.gasT - dt * 4);
+      if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
       this.launchCd -= dt;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }

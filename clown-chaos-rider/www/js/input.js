@@ -51,7 +51,7 @@
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
+    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
     /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {

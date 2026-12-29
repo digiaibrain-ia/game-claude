@@ -179,3 +179,4 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Planetas:** cada quique abre ou fecha a direção ao acaso (até 0,7 rad) e, com 60% de chance (menos quando o combo cansa), joga o palhaço para cima mesmo que ele tenha batido por baixo.
 - **Gravação:** vem ligada. Uma bolinha vermelha no canto do botão DEV mostra que está gravando; só o botão do painel liga e desliga.
 - **Fim de corrida:** com as rodinhas gastas, engatinhar devagar também conta como parado.
+- **Botão Gás:** círculo transparente no canto inferior esquerdo, como o de um controle. Segure para acelerar, solte para lançar. O anel mostra o fôlego (fica laranja abaixo de 34%). Com o dedo solto o fôlego volta a 0,45 s por segundo.

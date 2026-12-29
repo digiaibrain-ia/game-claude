@@ -265,3 +265,9 @@ test('acelerar no chão: pega rápido, passa de 1100 px/s e soltar o dedo lança
   assert(!run.gasLaunch(), 'espera entre lançamentos');
   const g2 = fly({ alt: 0, x: 8000, vx: 200 }); g2.b.place(8000, g2.run.terrain.base(8000) - 31); g2.run.gas = true; for (let i = 0; i < 10; i++) g2.run.step(DT); assert(!g2.run.gasLaunch(), 'um toque curto não lança');
 });
+
+test('fôlego: volta aos poucos quando o dedo está solto e não passa do máximo', () => {
+  const { run } = fly({ alt: 0 }); run.fuel = 1; for (let i = 0; i < 120; i++) run.step(DT); assert(run.fuel > 1.7 && run.fuel < 2.2, 'fôlego ' + run.fuel);
+  for (let i = 0; i < 60 * 30; i++) run.step(DT); assert(run.fuel <= CCR.CFG.FUEL + 1e-9);
+  run.fuel = 0; run.gas = true; for (let i = 0; i < 120; i++) run.step(DT); assert.strictEqual(run.fuel, 0, 'com o dedo segurado e vazio não volta');
+});

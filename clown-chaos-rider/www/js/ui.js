@@ -2,7 +2,7 @@
    Tudo o que se compra é um bilhete de circo: o canhoto traz o preço e é rasgado na compra. */
 (function (root) {
   'use strict';
-  const CCR = root.CCR, doc = root.document;
+  const CCR = root.CCR, doc = root.document, C = CCR.CFG;
   const { TAU, clamp } = CCR.math;
   const { INK, dot, line, outline, rrect, oval } = CCR.sprites;
   const fmt = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -123,6 +123,12 @@
       const call = ev => { ev.preventDefault(); ev.stopPropagation(); if (!g.paused && g.run.callDrone()) this.refresh(); };
       const sos = ev => { ev.preventDefault(); ev.stopPropagation(); if (!g.paused) g.run.rescue(); };
       e['b-sos'].addEventListener('touchstart', sos, { passive: false }); e['b-sos'].addEventListener('mousedown', sos); e['b-sos'].addEventListener('keydown', ev => { if (ev.key === 'Enter') sos(ev); });
+      /* acelerar: o botão transparente segura o gás; soltar lança */
+      const gasOn = ev => { ev.preventDefault(); ev.stopPropagation(); if (!g.paused) g.input.gasBtn = true; };
+      const gasOff = () => { if (!g.input.gasBtn) return; g.input.gasBtn = false; if (!g.paused && g.inRun) g.run.gasLaunch(); };
+      e['b-gas'].addEventListener('touchstart', gasOn, { passive: false }); e['b-gas'].addEventListener('mousedown', gasOn);
+      for (const k of ['touchend', 'touchcancel']) e['b-gas'].addEventListener(k, ev => { ev.preventDefault(); gasOff(); }, { passive: false });
+      root.addEventListener('mouseup', gasOff); root.addEventListener('blur', () => { g.input.gasBtn = false; });
       e['b-drone'].addEventListener('touchstart', call, { passive: false }); e['b-drone'].addEventListener('mousedown', call); e['b-drone'].addEventListener('keydown', ev => { if (ev.key === 'Enter') call(ev); });
     }
     back() { const g = this.g; g.sound.back(); if (g.go('MENU')) g.idle(); }
@@ -343,6 +349,9 @@
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
       }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
+      const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
+      if (gb.hidden === gasOk) gb.hidden = !gasOk;
+      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gas); }
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

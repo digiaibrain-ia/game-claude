@@ -248,3 +248,12 @@ test('câmera: nos saltos médios o contorno das colinas continua na tela e o zo
   for (let i = 0; i < 3; i++) assert(r[i][0] > 0.85, 'chão fora da tela: ' + r[i]); for (const q of r) assert(q[2] > 0.15 && q[2] < 0.8, 'piloto fora do quadro: ' + q);
   assert(r[0][1] >= r[1][1] && r[1][1] >= r[2][1] && r[2][1] > r[4][1], JSON.stringify(r)); assert.deepStrictEqual(g.errors, []);
 });
+test('botão de acelerar: transparente, segura o gás, mostra o fôlego e só aparece na corrida', async () => {
+  const g = await open({ save: JSON.stringify({ runs: 3 }), w: 844, h: 390 }), p = g.page; assert(await p.locator('#b-gas').isHidden(), 'no menu fica escondido');
+  await flying(g); await p.evaluate(() => { const r = __ccr.run; r.goldDone = true; r.world.airWait = r.world.skyWait = 1e9; });
+  assert(await p.locator('#b-gas').isVisible()); const b = await p.locator('#b-gas').boundingBox(); assert(b.width >= 44 && b.height >= 44);
+  assert(Number(await p.$eval('#b-gas', e => getComputedStyle(e).opacity)) < 1, 'transparente quando solto');
+  await g.touch('touchStart', [[b.x + 40, b.y + 40]]); assert(await p.evaluate(() => { __ticks(30); return __ccr.run.gas; }), 'o botão não segurou o gás');
+  await p.evaluate(() => { __ticks(30); }); assert(Number(await p.$eval('#b-gas', e => e.style.getPropertyValue('--f'))) < 100 || await p.evaluate(() => __ccr.run.fuel) >= 6, 'o anel acompanha o fôlego');
+  await g.touch('touchEnd', []); assert.strictEqual(await p.evaluate(() => { __ticks(2); return __ccr.run.gas; }), false); assert.deepStrictEqual(g.errors, []);
+});
