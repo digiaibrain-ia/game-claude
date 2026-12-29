@@ -16,19 +16,29 @@ imagem. Abre por `index.html` ou pelo arquivo único `clown-chaos-rider.html`.
 3. **Voo:** cada risco gasta 1 carga e aplica um impulso exatamente no ângulo do risco.
    Buzinas e latas de spray no ar devolvem cargas.
 4. **Pista:** rampa de madeira, hidrante, cama elástica, barril explosivo (câmera lenta de
-   0,3 s), cone, barricada e lama, cada um com efeito próprio.
+   0,3 s), cone, barricada e lama, cada um com efeito próprio. Quem entra rolando numa rampa
+   sempre sai pela ponta.
 5. **Drone:** cruza o céu de tempos em tempos ou vem pelo botão "Chamado de Drone"; leva o
-   personagem ao espaço, explode em fogos e o solta.
+   personagem ao espaço, explode em fogos e o solta. Riscar na direção dele faz ele vir
+   buscar. Na primeira corrida ele sempre pega o jogador, para todo mundo conhecer o espaço.
 6. **Espaço:** Lua, Marte, Saturno e Júpiter rebatem com onda de choque; combo multiplica
    as estrelas por 2, 3 e 5.
 7. **Progressão:** 2 personagens livres; 4 veículos (0, 150, 400, 900 estrelas) com física
    diferente de verdade; 5 linhas de upgrade com 5 níveis; tudo salvo no aparelho.
-8. **Tela:** retrato e paisagem, sem rolagem nem zoom acidental; toque com `touchstart`,
+8. **Tela:** retrato e paisagem, de 320x568 a 1366x768, sem rolagem nem zoom acidental;
+   nenhum texto cortado ou coberto; botões com 44 px ou mais; toque com `touchstart`,
    `touchmove` e `touchend`; som com botão de mudo sempre visível.
-9. **Robustez:** o personagem nunca fica abaixo do chão; toda corrida termina; 100 reinícios
-   seguidos não acumulam memória; save corrompido não quebra o jogo.
-10. **Desempenho:** alvo de 60 FPS, com resolução que se ajusta sozinha se o aparelho não
-    acompanhar.
+9. **Robustez:** o personagem nunca fica abaixo do chão; toda corrida termina (depois de
+   75 s as rodinhas esquentam e rendem cada vez menos); 100 reinícios seguidos não acumulam
+   memória; save corrompido não quebra o jogo; bater o dedo na tela no fim da corrida não
+   compra nada sem querer.
+10. **Desempenho:** alvo de 60 FPS, com resolução que se ajusta sozinha em poucos segundos se
+    o aparelho não acompanhar.
+11. **Som:** todos os efeitos audíveis em alto-falante de celular, sem estourar; a buzina
+    escorrega de tom, e rodinhas e drone mudam de tom com a velocidade.
+
+Cada critério tem teste em `tests/`. Falta o que só uma pessoa confirma: jogar num celular de
+verdade e ouvir os sons.
 
 ## Fora do escopo
 

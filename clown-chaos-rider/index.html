@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clown Chaos Rider</title>
-<meta name="claude:search" content="Jogo de lançamento para celular: um palhaço ou uma palhaça desce a ladeira de skate, voa com a Turbo Buzina, pega carona num Super Drone e quica em planetas como num pinball. Tem garagem de veículos, oficina de melhorias e progresso salvo no aparelho.">
+<meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#57b7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@
   <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/></symbol>
   <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="m15.6 9.4 5.2 5.2m0-5.2-5.2 5.2"/></symbol>
+  <symbol id="i-partilha" viewBox="0 0 24 24"><path d="M12 14.500V4.200M8 7.600l4-3.800 4 3.800M6.500 11.500v7.500h11v-7.500"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L18.5 12z" fill="currentColor"/></symbol>
 </svg>
 
@@ -45,6 +46,8 @@
   <section id="menu" class="tela" hidden>
     <header>
       <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b></div>
+      <!-- só aparece quando o jogo é aberto pelo link do Claude, que é quem abre a janela de compartilhar -->
+      <claude-share hidden><button class="ib" aria-label="Compartilhar o jogo"><svg><use href="#i-partilha"/></svg></button></claude-share>
       <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
     </header>
     <h1 class="logo" aria-label="Clown Chaos Rider">

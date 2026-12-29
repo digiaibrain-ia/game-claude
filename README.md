@@ -70,4 +70,8 @@ dentro da página.
 - `docs/AUDITORIA_CLIENTE.md` — "nunca confie no cliente" e chaves.
 - `docs/BUGS_ENCONTRADOS.md` — bugs anotados: abertos e corrigidos.
 
-`star-dodge/` é um protótipo antigo e independente.
+## Outros jogos neste repositório
+Cada pasta é independente, com seus próprios arquivos e testes.
+- `clown-chaos-rider/` — lançamento, voo e pinball espacial, tema circo. Completo; veja o README da pasta.
+- `rampa-voadora/` — protótipo de lançamento em papel quadriculado, parado na Fase B.
+- `star-dodge/` — protótipo antigo.

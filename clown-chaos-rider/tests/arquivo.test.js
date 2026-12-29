@@ -9,6 +9,13 @@ test('arquivo único: abre, joga até o fim e salva, sem rede e sem erro', async
   const g = await open({ file: 'clown-chaos-rider.html' }), s = await g.page.evaluate(async () => { await document.fonts.ready; const G = __ccr; G.play(); __until(x => x.state === 'SPACE_PINBALL'); G.draw(); __until(x => x.state === 'SHOP', 60000); G.draw(); return { st: G.state, runs: G.store.data.runs, f: [document.fonts.check('30px Chango'), document.fonts.check('800 20px Grandstander')], saved: !!localStorage.getItem('clown-chaos-rider:v1') }; });
   assert.deepStrictEqual(s, { st: 'SHOP', runs: 1, f: [true, true], saved: true }); assert.deepStrictEqual(g.errors, []); assert.deepStrictEqual(g.ctx.blocked, []);
 });
+test('fontes: todo caractere usado nos textos existe nas fontes embutidas', async () => {
+  let t = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[^]*?-->|<svg[^]*?<\/svg>|<script[^]*?<\/script>/g, '').replace(/<[^>]+>/g, '');
+  for (const f of files) for (const m of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '').matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)) t += (m[1] || '') + (m[2] || '') + (m[3] || '');
+  // um caractere que falta na fonte muda de largura conforme a fonte reserva
+  const used = Array.from(new Set(t)).filter(c => c > ' ').join(''), g = await open(); assert(used.length > 80);
+  assert.deepStrictEqual(await g.page.evaluate(async used => { await document.fonts.ready; const c = document.createElement('canvas').getContext('2d'); let miss = ''; for (const f of ['400 100px Chango', '800 100px Grandstander']) for (const ch of used) { c.font = f + ', serif'; const a = c.measureText(ch).width; c.font = f + ', monospace'; if (Math.abs(a - c.measureText(ch).width) > 0.01) miss += ch; } return miss; }, used), '');
+});
 test('primeira corrida: todo mundo chega ao espaço, até sem saber jogar', async () => {
   const { play } = require('./robo'); for (let s = 1; s <= 20; s++) for (const skill of [0, 0.4]) { const r = play({ seed: s * 91, first: true }, skill); assert(r.run.lifts >= 1 && r.sum.altitude > 1200, `semente ${s}, habilidade ${skill}: altitude ${r.sum.altitude}`); }
 });

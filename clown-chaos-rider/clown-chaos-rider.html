@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clown Chaos Rider</title>
-<meta name="claude:search" content="Jogo de lançamento para celular: um palhaço ou uma palhaça desce a ladeira de skate, voa com a Turbo Buzina, pega carona num Super Drone e quica em planetas como num pinball. Tem garagem de veículos, oficina de melhorias e progresso salvo no aparelho.">
+<meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#57b7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,6 +93,7 @@ canvas { display: block; }
 .cofre { flex: none; display: flex; align-items: center; gap: 5px; height: 46px; padding: 0 14px 0 7px; border: 3.5px solid var(--ink); border-radius: 23px; background: var(--cream); font: 20px/1 var(--title); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 header h2 { flex: 1; min-width: 0; }
+#menu .cofre { margin-right: auto; }
 h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--contorno); text-align: center; }
 
 .quem { display: flex; gap: 10px; justify-content: center; }
@@ -152,7 +153,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .item .txt { flex: 1; min-width: 0; margin: -9px -5px -9px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; align-items: center; }
 .item b { grid-column: 1 / 3; font-size: 16px; line-height: 1.1; }
 .item small { font-size: 14px; line-height: 1.1; color: #6b2f63; white-space: nowrap; }
-.item .tk-b { width: 84px; font-size: 18px; }
+.seta { width: 13px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.item .tk-b { --n: 18px; --s: 24px; width: 84px; font-size: var(--n); }
+.item .tk-b canvas { width: var(--s) !important; height: var(--s) !important; }
+.item .tk-b[data-n="3"] { --n: 17px; --s: 21px; gap: 3px; }
+.item .tk-b[data-n="4"] { --n: 15px; --s: 18px; gap: 1px; }
 .item .fim { font: 800 16px/1 Grandstander, sans-serif; }
 .furos { display: flex; gap: 3px; }
 .furos i { width: 11px; height: 11px; border-radius: 50%; background: #e2c9b4; }
@@ -164,26 +169,26 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .ico { flex: none; width: 78px; flex-direction: column; padding: 0; }
 .ico small { font-size: 13.5px; line-height: 1; margin-top: -4px; }
 .ico canvas { margin-top: -7px; }
-.acoes .tk.grande .tk-a b { font-size: min(24px, 5.4vw); margin-left: -8px; margin-right: -8px; }
+.acoes .tk.grande .tk-a b { font-size: min(24px, 5.1vw); margin-left: -8px; margin-right: -8px; }
 .acoes .tk.grande .tk-b { width: 70px; }
 #oficina:not(.fim) .acoes .tk.grande .tk-a b { font-size: 30px; }
 
-#resumo { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 2px 10px; margin: 0 0 12px; padding: 10px 14px 11px; border: 3.5px solid var(--ink); border-radius: 18px; background: var(--cream); box-shadow: 0 5px 0 var(--ink); }
-#resumo div { position: relative; display: flex; flex-direction: column; min-width: 0; }
-#resumo span { font-size: 14px; color: #6b2f63; white-space: nowrap; }
-#resumo b { font: 21px/1.15 var(--title); white-space: nowrap; }
+/* resumo em linhas, como um recibo: nome, carimbo e valor nunca se encontram */
+#resumo { display: flex; flex-direction: column; margin: 0 0 12px; padding: 10px 14px 9px; border: 3.5px solid var(--ink); border-radius: 18px; background: var(--cream); box-shadow: 0 5px 0 var(--ink); }
+#resumo div { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+#resumo span { font-size: 16px; line-height: 1; color: #6b2f63; white-space: nowrap; }
+#resumo b { order: 2; margin-left: auto; font: 20px/1 var(--title); white-space: nowrap; }
 #resumo i { font-style: normal; }
-#resumo .maior { grid-column: 1 / 4; flex-direction: row; align-items: baseline; justify-content: space-between; border-bottom: 3px dashed var(--ink); padding-bottom: 5px; margin-bottom: 5px; }
+#resumo .maior { border-bottom: 3px dashed var(--ink); padding-bottom: 6px; margin-bottom: 4px; }
 #resumo .maior span { font-size: 17px; }
-#resumo .maior b { font-size: 38px; line-height: 1; }
-#resumo em { align-self: flex-start; margin: 1px 0 0 -3px; padding: 2px 8px 1px; border: 2.5px solid var(--ink); border-radius: 8px; background: var(--red); color: #fff; font: 800 14px/1.1 Grandstander, sans-serif; transform: rotate(-3deg); animation: carimbo .22s cubic-bezier(.2, 1.5, .5, 1); }
-#resumo.rec div:not(.maior) em[hidden] { display: block !important; visibility: hidden; animation: none; }
+#resumo .maior b { font-size: 38px; }
+#resumo em { order: 1; padding: 2px 7px 1px; border: 2.5px solid var(--ink); border-radius: 8px; background: var(--red); color: #fff; font: 800 13px/1.1 Grandstander, sans-serif; transform: rotate(-3deg); animation: carimbo .22s cubic-bezier(.2, 1.5, .5, 1); }
 @keyframes carimbo { 0% { transform: rotate(-14deg) scale(2.6); opacity: 0; } }
 
 /* ================= painel da corrida ================= */
 #hud { position: relative; color: var(--cream); text-shadow: var(--contorno); }
 .placar { position: absolute; left: 0; top: 0; }
-.dist { font: 40px/1 var(--title); display: flex; align-items: baseline; gap: 4px; }
+.dist { font: min(40px, 10.6vw)/1 var(--title); display: flex; align-items: baseline; gap: 4px; }
 .dist i { font: 800 22px/1 Grandstander, sans-serif; font-style: normal; }
 .alt { font-size: 17px; margin-top: 4px; }
 .est { display: flex; align-items: center; gap: 5px; margin-top: 3px; font: 22px/1 var(--title); }
@@ -228,12 +233,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .item .tk-b > *, .item .txt { margin-top: -11px; margin-bottom: -11px; }
   .item .tk-a > canvas { margin-top: -12px; margin-bottom: -12px; }
   #o-lista { gap: 7px; }
-  #resumo { margin-bottom: 9px; padding: 7px 12px 8px; }
+  #resumo { margin-bottom: 9px; padding: 7px 12px 5px; } #resumo div { min-height: 23px; }
   #g-ficha p { min-height: 0; }
 }
-@media (max-width: 400px) { h2 { font-size: 19px; } .item .tk-b { width: 77px; gap: 2px; } .item .tk-b canvas { width: 21px !important; height: 21px !important; } .item small { font-size: 13px; } .furos { gap: 2px; } .furos i { width: 10px; height: 10px; } }
+@media (max-width: 400px) { h2 { font-size: 19px; } .item .tk-b { --s: 21px; width: 77px; gap: 2px; } .item .tk-b[data-n="3"] { --n: 16px; --s: 19px; gap: 2px; } .item .tk-b[data-n="4"] { --n: 14px; --s: 17px; } .item small { font-size: 13px; } .furos { gap: 2px; } .furos i { width: 10px; height: 10px; } }
 @media (max-width: 379px) { #o-denovo { display: none; } h2 { font-size: 15.5px; } .cofre { padding: 0 10px 0 4px; gap: 3px; } .saldo.longo { font-size: 14.5px; } #resumo .maior b { font-size: 33px; } }
-@media (max-width: 350px) { .item .tk-a > canvas { display: none; } #resumo b { font-size: 17px; } #resumo span { font-size: 13px; } .bt { padding: 0 12px; font-size: 17px; } .ico { padding: 0; width: 72px; } h2 { font-size: 13px; } header { gap: 6px; } .cofre { padding: 0 8px 0 3px; font-size: 18px; gap: 1px; } .cofre canvas { width: 23px !important; height: 23px !important; } .saldo.longo { font-size: 13.5px; } #resumo .maior b { font-size: 28px; } }
+@media (max-width: 350px) { .item .tk-a > canvas { display: none; } #resumo span { font-size: 15px; } #resumo b { font-size: 18px; } .bt { padding: 0 12px; font-size: 17px; } .ico { padding: 0; width: 72px; } h2 { font-size: 13px; } header { gap: 6px; } .cofre { padding: 0 8px 0 3px; font-size: 18px; gap: 1px; } .cofre canvas { width: 23px !important; height: 23px !important; } .saldo.longo { font-size: 13.5px; } #resumo .maior b { font-size: 28px; } }
 @media (min-width: 620px) and (orientation: portrait) {
   .painel, .acoes, #resumo { width: 100%; max-width: 600px; align-self: center; margin-left: 0; margin-right: 0; }
   #oficina .acoes { max-width: 600px; }
@@ -261,7 +266,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .moto { height: 66px; padding: 2px 2px 5px; } .moto small { font-size: 13px; } .moto canvas { width: 44px !important; height: 44px !important; margin-top: -3px; }
   #g-ficha { padding: 8px 2px 6px; } #g-ficha p { margin: 2px 0 6px; font-size: 14px; min-height: 0; } #g-ficha h3 { font-size: 20px; }
   #g-stats { gap: 3px 10px; font-size: 14px; } #g-stats dd { height: 11px; }
-  #resumo { padding: 7px 12px; margin-bottom: 9px; } #resumo .maior b { font-size: 30px; } #resumo b { font-size: 18px; } #resumo .maior { padding-bottom: 3px; margin-bottom: 3px; }
+  #resumo { padding: 6px 12px 4px; margin-bottom: 9px; } #resumo .maior b { font-size: 30px; } #resumo b { font-size: 17px; } #resumo span { font-size: 15px; } #resumo div { min-height: 21px; } #resumo .maior { padding-bottom: 3px; margin-bottom: 2px; } #resumo em { border-width: 2px; font-size: 12px; padding: 1px 6px 0; }
   .acoes .tk.grande .tk-a b { font-size: 21px; margin: -3px 0; } .acoes .tk.grande .tk-b { width: 58px; } .ico { width: 76px; } .ico canvas { width: 32px !important; height: 32px !important; }
   h2 { font-size: 20px; }
   #o-lista { gap: 4px; padding-bottom: 5px; } #oficina .painel .balcao { padding-top: 19px; padding-bottom: 6px; }
@@ -271,12 +276,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   .quem { gap: 8px; } .eu { gap: 2px; font-size: 16px; } .bt { padding: 0 6px; font-size: 17px; } .recorde { font-size: 15.5px; }
   /* sem espaço para o título ao lado do cofre: ele desce para a linha de baixo */
   #garagem header, #oficina header { flex-wrap: wrap; row-gap: 5px; } #garagem h2, #oficina h2 { order: 9; flex: 1 0 100%; } #garagem .cofre, #oficina .cofre { margin-left: auto; }
-  .item .tk-a > canvas, #o-denovo { display: none; } .item .tk-b { width: 76px; font-size: 17px; }
+  .item .tk-a > canvas, #o-denovo { display: none; } .item .tk-b { --n: 17px; --s: 21px; width: 76px; } .item .tk-b[data-n="3"] { --n: 16px; --s: 19px; gap: 2px; } .item .tk-b[data-n="4"] { --n: 14px; --s: 17px; }
   #oficina .acoes .tk.grande .tk-a b, #oficina:not(.fim) .acoes .tk.grande .tk-a b { font-size: 21px; }
+  #resumo .maior b { font-size: 27px; }
 }
 @media (orientation: landscape) and (max-width: 600px) {
   .item b { font-size: 14.5px; } .item small { font-size: 13px; } .item .txt { grid-template-columns: minmax(0, 1fr); } .item b { grid-column: 1; }
-  .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 6px 9px; gap: 2px 6px; } #resumo span { font-size: 12.5px; } #resumo b { font-size: 16px; } #resumo .maior span { font-size: 14px; } #resumo .maior b { font-size: 24px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
+  .eu { font-size: 14px; } .acoes { gap: 8px; } .ico { width: 66px; } .ico small { font-size: 12.5px; } #resumo { padding: 5px 9px 3px; } #resumo div { gap: 5px; } #resumo span { font-size: 14px; } #resumo b { font-size: 15.5px; } #resumo .maior span { font-size: 15px; } #resumo .maior b { font-size: 21px; } #resumo em { font-size: 12px; padding: 1px 5px 0; }
 }
 @media (orientation: landscape) and (min-height: 640px) {
   .painel, #oficina .painel { align-self: center; margin: 0; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden; }
@@ -296,6 +302,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/></symbol>
   <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="m15.6 9.4 5.2 5.2m0-5.2-5.2 5.2"/></symbol>
+  <symbol id="i-partilha" viewBox="0 0 24 24"><path d="M12 14.500V4.200M8 7.600l4-3.800 4 3.800M6.500 11.500v7.500h11v-7.500"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L18.5 12z" fill="currentColor"/></symbol>
 </svg>
 
@@ -320,6 +327,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   <section id="menu" class="tela" hidden>
     <header>
       <div class="cofre"><span data-ic="star" data-px="28"></span><b class="saldo">0</b></div>
+      <!-- só aparece quando o jogo é aberto pelo link do Claude, que é quem abre a janela de compartilhar -->
+      <claude-share hidden><button class="ib" aria-label="Compartilhar o jogo"><svg><use href="#i-partilha"/></svg></button></claude-share>
       <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
     </header>
     <h1 class="logo" aria-label="Clown Chaos Rider">
@@ -3004,7 +3013,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
 
     /* Textos em tamanho fixo de tela: chegam com um salto e sobem devagar.
-       view: { w, h, head (altura livre no topo), sx(x), sy(y) } */
+       view: { w, h, tall, head (altura do placar), safeL, safeR (margens), sx(x), sy(y) } */
     drawTexts(c, view) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       for (const t of this.texts) {
@@ -3012,8 +3021,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         // entra crescendo além do ponto e sai encolhendo: sem transparência, que mostraria o contorno por trás das letras
         const q = t.t / t.life, end = (t.life - t.t) / 0.17, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : end < 1 ? end * (2.1 - 1.1 * end) : 1;
         if (!t.wide) { c.font = '100px Chango, "Arial Black", sans-serif'; t.wide = c.measureText(t.s).width / 100 + 0.34; }     // largura real, para sempre caber na tela
-        const base = Math.min(t.fixed && !view.tall ? t.size * 0.8 : t.size, view.w * 0.8 / t.wide), size = base * pop, half = base * t.wide / 2;
-        const sx = t.fixed ? view.w / 2 : clamp(view.sx(t.x), half + 8, view.w - half - 8);
+        // deitado, o grito fica entre o placar e os botões; em pé, embaixo deles e longe do altímetro
+        const band = t.fixed && !view.tall, L = band ? view.safeL + 184 : 0, R = band ? view.w - view.safeR - 108 : view.w, room = band ? R - L - 16 : view.w * (t.fixed ? 0.73 : 0.8);
+        const base = Math.min(band ? t.size * 0.8 : t.size, room / t.wide), size = base * pop, half = base * t.wide / 2;
+        const sx = clamp(t.fixed ? view.w / 2 : view.sx(t.x), L + half + 8, R - half - 8);
         const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : 40) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
@@ -3838,7 +3849,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -3863,15 +3874,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       btn.firstChild.firstChild.textContent = using ? 'Jogar' : own ? 'Usar este' : d.stars >= v.price ? 'Comprar' : `Faltam ${fmt(v.price - d.stars)}`;
       this.price(btn.lastChild, own ? null : v.price); btn.classList.toggle('falta', !own && d.stars < v.price);
     }
-    price(stub, n, text) { stub.textContent = ''; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', fmt(n))); }
+    price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
       for (const t of this.tickets) {
-        let level, max, cost, info;
+        let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }
-        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}` + (level < max ? ` → ${u.show(level + 1)}` : ''); }
-        t.info.textContent = info; t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
+        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}`; if (level < max) next = u.show(level + 1); }
+        t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
+        t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
         t.b.classList.toggle('falta', cost !== null && d.stars < cost); t.b.classList.toggle('cheio', cost === null);
-        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
+        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
       }
     }
 
@@ -3908,7 +3920,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
       e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
-      e.resumo.classList.toggle('rec', !!((L.rec.altitude && s.altitude > 0) || (L.rec.combo && s.combo > 0)));
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';
       if (this.g.calm) { this.count = { rows, i: 0, t: 0, wallet, won: s.stars }; this.endCount(); return; }
       this.held = wallet - s.stars; this.count = { rows, i: 0, t: -0.25, wallet, won: s.stars };

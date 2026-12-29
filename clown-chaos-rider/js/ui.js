@@ -106,7 +106,7 @@
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 112 : 78);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -131,15 +131,16 @@
       btn.firstChild.firstChild.textContent = using ? 'Jogar' : own ? 'Usar este' : d.stars >= v.price ? 'Comprar' : `Faltam ${fmt(v.price - d.stars)}`;
       this.price(btn.lastChild, own ? null : v.price); btn.classList.toggle('falta', !own && d.stars < v.price);
     }
-    price(stub, n, text) { stub.textContent = ''; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', fmt(n))); }
+    price(stub, n, text) { stub.textContent = ''; stub.dataset.n = n === null ? 0 : String(n).length; if (n === null) { if (text) stub.appendChild(make('span', 'fim', text)); else { const s = make('span'); s.innerHTML = '<svg><use href="#i-play"/></svg>'; stub.appendChild(s.firstChild); } return; } stub.appendChild(icon('star', 24)); stub.appendChild(make('span', '', String(n))); }
     fillShop(d) {
       for (const t of this.tickets) {
-        let level, max, cost, info;
+        let level, max, cost, info, next = '';
         if (t.id === 'call') { level = d.calls; max = CCR.DRONE_CALL.max; cost = level < max ? CCR.DRONE_CALL.price : null; info = level ? `Guardados: ${level} de ${max}` : 'Vem na hora, 1 uso'; }
-        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}` + (level < max ? ` → ${u.show(level + 1)}` : ''); }
-        t.info.textContent = info; t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
+        else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `${u.what} ${u.show(level)}`; if (level < max) next = u.show(level + 1); }
+        t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
+        t.dots.forEach((n, i) => n.classList.toggle('on', i < level)); this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
         t.b.classList.toggle('falta', cost !== null && d.stars < cost); t.b.classList.toggle('cheio', cost === null);
-        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
+        t.b.setAttribute('aria-label', `${t.name}, nível ${level} de ${max}. ${info}${next ? ' para ' + next : ''}. ${cost === null ? 'Completo' : `Custa ${cost} estrelas`}`);
       }
     }
 
@@ -176,7 +177,6 @@
       const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
       e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
-      e.resumo.classList.toggle('rec', !!((L.rec.altitude && s.altitude > 0) || (L.rec.combo && s.combo > 0)));
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';
       if (this.g.calm) { this.count = { rows, i: 0, t: 0, wallet, won: s.stars }; this.endCount(); return; }
       this.held = wallet - s.stars; this.count = { rows, i: 0, t: -0.25, wallet, won: s.stars };
