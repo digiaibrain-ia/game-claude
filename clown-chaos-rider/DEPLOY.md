@@ -74,6 +74,7 @@ No Xcode: escolha seu time em **Signing & Capabilities**, adicione **In-App Purc
 
 ## Antes de publicar
 
+- Trocar `CCR.DEV` para `false` em `www/js/config.js`, para esconder o painel de desenvolvimento.
 - **Passe Livre (Sem Anúncios):** o jogo ainda não mostra anúncios. Vender a remoção de algo que não
   existe tende a ser recusado na revisão. Coloque anúncios (respeitando `isPremium`) ou tire o pacote.
 - As estrelas ficam salvas só no aparelho. Se o jogador apagar os dados do app, os itens permanentes

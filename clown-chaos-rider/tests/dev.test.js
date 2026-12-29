@@ -1,0 +1,41 @@
+'use strict';
+/* dev.test.js — modo DEV no jogo de verdade: robô, velocidades, trajetórias e ajuste. */
+const assert = require('assert'), { open } = require('./helpers');
+const SAVE = JSON.stringify({ stars: 77, runs: 5, best: { distance: 100, altitude: 50, combo: 1, stars: 5 }, levels: { horns: 2 } });
+const click = (g, s) => g.page.evaluate(s => document.querySelector(s).click(), s);
+
+test('DEV: o robô joga várias partidas sozinho e não mexe no progresso de quem joga', async () => {
+  const g = await open({ save: SAVE, gifts: true }); await g.page.evaluate(() => { __ccr.ui.el.bau.hidden = true; }); const b = await g.page.locator('#b-dev').boundingBox(); await g.tap(b.x + b.width / 2, b.y + b.height / 2); assert.strictEqual(await g.page.evaluate(() => __ccr.dev.open), true, 'toque não abriu');
+  const before = await g.page.evaluate(() => JSON.stringify(__ccr.store.data)); await click(g, '[data-d=auto]');
+  const r = await g.page.evaluate(() => { const G = __ccr, seen = new Set(); let n = 0; while (G.dev.data.runs.length < 4 && n++ < 60000) { G.tick(1 / 60); seen.add(G.state); if (n % 900 === 0) G.draw(); } return { n: G.dev.data.runs.length, seen: Array.from(seen).sort(), boosts: G.run.boosts, robot: G.robot }; });
+  assert.strictEqual(r.n, 4); assert.deepStrictEqual(r.seen, ['DRONE_ASCENT', 'FLYING', 'LAUNCH', 'SPACE_PINBALL'], 'saiu da corrida entre as partidas'); assert.strictEqual(r.robot, true);
+  await click(g, '[data-d=auto]'); assert.deepStrictEqual(await g.page.evaluate(() => [__ccr.state, __ccr.robot]), ['MENU', false]); assert.strictEqual(await g.page.evaluate(() => JSON.stringify(__ccr.store.data)), before, 'o robô mexeu no progresso');
+  await g.page.evaluate(() => { __ccr.play(); __until((x, q) => q.over || q.stars > 5); __ccr.quit(); }); assert(await g.page.evaluate(() => __ccr.store.data.stars) > 77, 'depois do robô, a pessoa voltou a ganhar estrelas'); assert.deepStrictEqual(g.errors, []);
+});
+test('DEV: 1x, 2x e 4x aceleram a simulação no laço de verdade', async () => {
+  const t = {}; for (const v of [1, 4]) { const g = await open({ save: SAVE, live: true }); await click(g, '#b-dev'); await click(g, `[data-v="${v}"]`); await click(g, '[data-d=auto]'); await g.page.waitForTimeout(300); const a = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); await g.page.waitForTimeout(900); const z = await g.page.evaluate(() => [__ccr.run.t, performance.now()]); t[v] = (z[0] - a[0]) / (z[1] - a[1]) * 1000; assert.deepStrictEqual(g.errors, []); await g.ctx.close(); }
+  assert(t[4] > t[1] * 2.5, JSON.stringify(t));
+});
+test('DEV: trajetórias guardadas entre visitas e desenhadas no cenário', async () => {
+  const g = await open({ save: SAVE }); await g.page.evaluate(() => { const T = CCR.telemetry, path = [], G = __ccr; for (let i = 0; i < 200; i++) path.push(i * 6, -Math.round(40 + 30 * Math.sin(i / 6))); const r = { bot: true, d: 1000, a: 90, s: 5, t: 40, dead: 0.1, kinds: 5, pick: 0.5, sp: 0, con: 0, seen: { star: 9 }, got: { star: 4 }, off: {}, path, loss: [130, -3], peak: [120, -90] }; T.save({ on: true, lines: true, runs: [r, r, r], tune: { ring: { freq: 1.7 } } }); }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU');
+  const s = await g.page.evaluate(() => { const G = __ccr; G.play(); __until(x => x.state === 'FLYING'); G.run.body.place(1250, -500); G.cam.snap = true; G.tick(1 / 60); const c = G.canvas, shot = () => { G.draw(); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; }, a = shot(); G.dev.data.lines = false; const b = shot(); let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) diff++; return { diff: diff / (a.length / 4), n: G.dev.data.runs.length, ring: CCR.tuning.ring.freq, zones: G.dev.zones.length, used: G.run.world.tune.ring.freq }; });
+  assert(s.diff > 0.01, 'nada desenhado: ' + s.diff); assert.deepStrictEqual([s.n, s.ring, s.used, s.zones], [3, 1.7, 1.7, 1]); assert.deepStrictEqual(g.errors, []);
+});
+test('DEV: medições estragadas no aparelho não derrubam o jogo', async () => {
+  for (const bad of ['{', 'null', '[1]', '{"on":true,"lines":true,"runs":[null,3,{"path":"x"},{"path":[1,null,"a"],"loss":[5]}],"tune":{"horn":7}}']) { const g = await open({ save: SAVE }); await g.page.evaluate(b => localStorage.setItem('clown-chaos-rider:dev', b), bad); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); await g.page.evaluate(() => { __ccr.play(); __ticks(30); __ccr.draw(); document.getElementById('b-dev').click(); }); assert.deepStrictEqual(g.errors, [], bad); await g.ctx.close(); }
+});
+test('DEV: sem partidas, explica o que fazer; com partidas, compara, aplica ou mantém, e volta ao padrão', async () => {
+  const g = await open({ save: SAVE }); await click(g, '#b-dev'); await click(g, '[data-d=aplica]'); assert(/Preciso de 3 partidas/.test(await g.page.evaluate(() => document.querySelector('.d-diz').textContent)));
+  const r = await g.page.evaluate(() => {
+    const D = __ccr.dev, bad = CCR.cleanTuning({ horn: { freq: 0.5, dy: 220 }, cannon: { freq: 0.5, dy: 220 }, trapeze: { freq: 0.5, dy: -220 }, ring: { freq: 0.5, dy: 220 }, constel: { freq: 0.5, alt: 13400 } }); CCR.tuning = bad;      // começa de um posicionamento ruim de propósito
+    const t = new CCR.telemetry.Trial([bad], [1, 2, 3, 4, 5, 6], { gifts: true }); while (!t.done) t.work(50); D.data.runs = t.res[0]; D.refresh(); document.querySelector('[data-d=aplica]').click(); const busy = document.querySelector('[data-d=auto]').disabled; let n = 0; while (D.work(40)) n++;
+    return { busy, n, kept: D.result.kept, before: D.result.before.fun, after: D.result.after.fun, say: document.querySelector('.d-diz').textContent, moved: JSON.stringify(CCR.tuning) !== JSON.stringify(bad), saved: JSON.parse(localStorage.getItem('clown-chaos-rider:dev')).tune, runs: D.data.runs.length };
+  });
+  assert(r.busy && r.n > 3, JSON.stringify(r)); assert.strictEqual(r.moved, !r.kept); if (!r.kept) { assert(r.after > r.before); assert(/Aplicado/.test(r.say) && r.saved, r.say); } else assert(/nenhum supera/.test(r.say)); assert(r.runs >= 6);
+  await click(g, '[data-d=exporta]'); const text = await g.page.evaluate(() => document.querySelector('.d-texto').value); for (const w of ['Distância Média', 'Altitude Média', 'Taxa de Coleta', 'Índice de Diversão', 'Posicionamento em uso']) assert(text.includes(w), w);
+  await click(g, '[data-d=padrao]'); assert.deepStrictEqual(await g.page.evaluate(() => [JSON.stringify(CCR.tuning) === JSON.stringify(CCR.cleanTuning(null)), __ccr.dev.data.runs.length]), [true, 0]); assert.deepStrictEqual(g.errors, []);
+});
+test('DEV: com CCR.DEV = false não há botão nem painel, e o jogo roda igual', async () => {
+  const g = await open({ save: SAVE }); await g.page.addInitScript(() => { let c; Object.defineProperty(window, 'CCR', { configurable: true, get: () => c, set: v => { c = v; Object.defineProperty(v, 'DEV', { get: () => false, set() {} }); } }); }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU');
+  assert.deepStrictEqual(await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'SHOP', 60000); __ccr.draw(); return [document.getElementById('b-dev'), document.getElementById('dev'), __ccr.dev, __ccr.state]; }), [null, null, null, 'SHOP']); assert.deepStrictEqual(g.errors, []);
+});

@@ -6,7 +6,7 @@
   'use strict';
   const CCR = root.CCR, doc = root.document;
   const { clamp, lerp, damp, ease, TAU } = CCR.math;
-  const { props } = CCR, C = CCR.CFG;
+  const { props, circusArt } = CCR, C = CCR.CFG;
 
   /* Para onde cada estado pode ir. Qualquer outra troca é recusada. */
   const NEXT = {
@@ -41,9 +41,10 @@
       this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
       this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
+      this.robot = false; this.dev = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
       this.juice = CCR.juice(this);
-      this.run = new CCR.Run((e, a, b, c, d) => { if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.tele.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -55,8 +56,9 @@
       if (kept && kept.save) this.store.adopt(kept.save);
       this.sound.setMuted(this.store.data.mute);
       this.resize();
-      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); this.scene.prepare();
+      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); this.scene.prepare();
       this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
+      if (CCR.DEV) this.dev = new CCR.Dev(this);
       this.idle(); this.go('MENU');
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
@@ -73,7 +75,7 @@
       const old = this.state;
       this.state = next; this.stateT = 0; this.paused = false;
       if (!RUNNING[next]) { this.sound.hush(); this.frozen = this.slow = 0; }
-      this.ui.show(next, old);
+      this.ui.show(next, old); if (this.dev) this.dev.show(next);
       return true;
     }
 
@@ -88,15 +90,18 @@
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
 
     /* Começa (ou recomeça) uma corrida. É instantâneo: nada é recarregado. */
-    play() {
+    play(robot) {
       this.bank();
+      if (robot === undefined) robot = this.robot;                     // recomeçar mantém quem estava jogando
       const d = this.store.data, again = this.inRun || !!this.last;      // já houve corrida: o piloto está longe da largada
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
-      this.last = null; this.wins = null; this.banked = 0; this.counting = true; this.done = {};
+      this.robot = !!robot && !!this.dev;
+      this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
+      if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -119,13 +124,13 @@
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
-    records(s) { const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
+    records(s) { if (this.robot) return {}; const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
     /* Missões cumpridas pagam na hora, no meio do voo. */
     missions() {
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { this.bank(); this.counting = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
@@ -156,9 +161,11 @@
       const real = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.25) : 1 / 60;
       this.lastTs = ts;
       if (doc.hidden) return;
-      this.tick(Math.min(real, 1 / 20));
+      if (this.dev && this.dev.work(26)) return;            // comparando posicionamentos: a cena espera
+      const fast = this.robot ? this.dev.speed : 1;
+      for (let i = 0; i < fast; i++) this.tick(Math.min(real, 1 / 20));
       this.draw();
-      this.watch(real);
+      if (fast === 1) this.watch(real);
     }
 
     tick(dt) {
@@ -169,17 +176,20 @@
       const sim = dt * k, r = this.run, b = r.body;
       this.t += sim; this.stateT += dt; this.clock += dt;
       if (this.inRun && sim > 0) {
-        r.step(sim); this.trace(); this.missions();
-        if (r.over) { this.endT += sim; if (this.endT > 1.15) this.finish(); }
+        if (this.dev) this.dev.before(sim);
+        r.step(sim); if (this.dev) this.dev.after(sim);
+        this.trace(); this.missions();
+        if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
 
       const lift = r.drone.mode === 'lift', waiting = !this.inRun || (r.phase === 'LAUNCH' && !r.started);
-      const hot = this.inRun && r.phase === 'FLYING' ? ease(760, 1350, b.vy) * ease(1500, 3200, -b.y) : 0;
+      const dive = this.inRun && r.phase === 'FLYING' ? ease(760, 1350, b.vy) * ease(1500, 3200, -b.y) : 0;
+      const hot = Math.max(dive, this.inRun && !r.over ? clamp(r.fireT, 0, 1) * 0.85 : 0);      // mergulho na atmosfera ou aro de fogo
       this.hot = hot;
       this.rider.update(sim, {
         vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
-        mode: lift ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
+        mode: lift || (r.held && r.held.k === 'trapeze') ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
       });
       if (sim > 0) this.juice.flow(sim, hot);
       this.parts.update(sim);
@@ -270,26 +280,31 @@
 
     /* ================= desenho ================= */
     draw() {
-      const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone;
+      const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone, H = r.held;
       const D = this.dpr;
       c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1;
       this.scene.sky(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
 
       const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
       this.scene.near(c, v, T, t);
+      for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.free; if (floats !== (pass === 1)) continue;
-        const m = it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110; if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
-        props.item(c, it, t);
+        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        if (H && H.it === it) continue;                                       // o que está em uso é desenhado junto do piloto
+        const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
+        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }
+      if (this.dev) this.dev.draw(c, v);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
-      const holding = d.mode === 'lift';
-      if (d.mode === 'cross' || d.mode === 'call' || holding) props.drone(c, d, t, holding);
+      const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
+      if (swing) circusArt.draw(c, H.it, t, H);
+      if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
       this.pilot(c, b, holding);
+      if (H && H.k === 'cannon') circusArt.draw(c, H.it, t, H);      // o cano tampa o corpo: só a cabeça fica de fora
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);
@@ -298,7 +313,7 @@
     }
     /* O piloto cresce um pouco quando a câmera se afasta, apoiado nas rodinhas. */
     pilot(c, b, holding) {
-      const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', k = this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
+      const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', tight = this.run.held && this.run.held.k === 'cannon', k = tight ? 0.86 : this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
       c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
       if (this.hot > 0.05) { const a = Math.atan2(b.vy, b.vx) - b.a, q = this.hot * (0.9 + 0.1 * Math.sin(this.t * 50)); c.save(); c.rotate(a); c.globalAlpha = 0.6 * q; c.fillStyle = '#ff7a1f'; c.beginPath(); c.moveTo(66, 0); c.bezierCurveTo(60, -62, -30, -66, -150 * q, 0); c.bezierCurveTo(-30, 66, 60, 62, 66, 0); c.fill(); c.globalAlpha = 0.65 * q; c.fillStyle = '#ffd94a'; c.beginPath(); c.moveTo(58, 0); c.bezierCurveTo(52, -48, -14, -50, -80 * q, 0); c.bezierCurveTo(-14, 50, 52, 48, 58, 0); c.fill(); c.restore(); }
       this.rider.draw(c); c.restore();

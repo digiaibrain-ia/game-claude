@@ -88,7 +88,7 @@
 
     /* ---------- dicas da primeira vez ---------- */
     pick(r) {
-      const s = this.g.store.data.seen;
+      const s = this.g.store.data.seen; if (this.g.robot) return '';
       switch (this.g.state) {
         case 'LAUNCH': return s.launch < 3 && r.body.x < -1500 ? 'launch' : '';
         case 'FLYING':

@@ -99,6 +99,12 @@ test('tela: girar o aparelho no meio da corrida redimensiona e continua', async 
   const g = await open(); await flying(g); const t = await g.page.evaluate(() => __ccr.run.t); await g.page.setViewportSize({ width: 780, height: 390 }); await g.page.evaluate(() => { __ticks(20); __ccr.draw(); });
   const s = await g.page.evaluate(() => ({ w: __ccr.canvas.width, h: __ccr.canvas.height, k: __ccr.dpr, tall: __ccr.view.tall, st: __ccr.state, t: __ccr.run.t, x: __ccr.view.sx(__ccr.run.body.x), sc: scrollY })); assert.deepStrictEqual([s.w, s.h, s.tall, s.sc], [780 * s.k, 390 * s.k, false, 0]); assert(s.t > t && s.x > 0 && s.x < 780);
 });
+/* Painel DEV aberto: cabe na tela, botões com 44 px, textos dentro, e na corrida deixa o piloto à vista. */
+const devFits = async g => { await settle(g); return g.page.evaluate(() => {
+  const out = [], p = document.getElementById('dev'), r = p.getBoundingClientRect(), G = __ccr, y = G.view.sy(G.run.body.y); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push('sai da tela'); const x = G.view.sx ? G.view.sx(G.run.body.x) : 0; if (G.inRun && y > r.top - 10 && x > r.left - 10) out.push(`cobre o piloto (${x | 0},${y | 0} x ${r.left | 0},${r.top | 0})`);
+  for (const b of [document.getElementById('b-dev'), ...p.querySelectorAll('button')]) { const q = b.getBoundingClientRect(); if (q.width < 43.5 || q.height < 43.5) out.push(`${b.textContent} pequeno ${q.width | 0}x${q.height | 0}`); if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} espremido`); }
+  for (const e of p.querySelectorAll('dt,dd,b,p')) { const q = e.getBoundingClientRect(); if (q.width && (q.right > r.right || q.left < r.left)) out.push('vaza: ' + e.textContent); if (parseFloat(getComputedStyle(e).fontSize) < 12) out.push('letra miúda'); } return out;
+}); };
 const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [568, 320], [667, 375], [844, 390], [932, 430], [1366, 768]];
 for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe, botões com 44 px`, async () => {
   const g = await open({ w, h, save: JSON.stringify({ stars: 123456, runs: 5, calls: 2, levels: { horns: 5 }, best: { distance: 12344, altitude: 5, combo: 1, stars: 5 } }) });
@@ -115,11 +121,12 @@ for (const [w, h] of SIZES) test(`layout ${w}x${h}: tudo cabe, nada se sobrepõe
     return Array.from(new Set(out)).map(s => name + ': ' + s);
   }, name); };
   const all = await check('menu'); await g.page.evaluate(() => { document.querySelector('claude-share').hidden = false; }); all.push(...await check('menu com compartilhar'));      // o botão que só existe no link do Claude também tem de caber
+  await g.page.evaluate(() => { document.getElementById('b-dev').click(); }); all.push(...(await devFits(g)).map(t => 'painel DEV no menu: ' + t)); await g.page.evaluate(() => { document.getElementById('b-dev').click(); });
   await g.page.evaluate(() => __ccr.ui.openStore()); all.push(...await check('loja')); await g.page.evaluate(() => { document.querySelector('.pacote').click(); }); all.push(...await check('loja, confirmação')); await g.page.evaluate(() => { __ccr.ui.reply(false); __ccr.ui.closeStore(); });
   await g.page.evaluate(() => __ccr.go('GARAGE')); all.push(...await check('garagem')); await g.page.evaluate(() => { __ccr.go('SHOP'); }); all.push(...await check('oficina'));
   for (const l of [2, 3, 4, 5]) { await g.page.evaluate(l => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = l; d.calls = l - 2; __ccr.ui.refresh(); }, l); all.push(...await check('oficina nível ' + l)); }      // preços de 3 e 4 dígitos, e tudo no máximo
   await g.page.evaluate(() => { const d = __ccr.store.data; for (const u in d.levels) d.levels[u] = u === 'horns' ? 5 : 0; d.calls = 2; __ccr.ui.refresh(); });      // 8 buzinas e o botão do drone na tela
-  await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'FLYING'); }); all.push(...await check('corrida'));
+  await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'FLYING'); }); all.push(...await check('corrida')); await g.page.evaluate(() => { document.getElementById('b-dev').click(); }); all.push(...(await devFits(g)).map(t => 'painel DEV na corrida: ' + t)); await g.page.evaluate(() => { document.getElementById('b-dev').click(); });
   const big = () => { const r = __ccr.run; r.maxX = 123450; r.stars = 12345; r.maxAlt = 2383; r.comboBest = 33; r.mult = 5; r.body.y = -23830; __ticks(8); }; await g.page.evaluate(big); all.push(...await check('corrida com números grandes')); await g.page.evaluate(() => __ccr.pause(true)); all.push(...await check('pausa'));
   await g.page.evaluate(() => { __ccr.pause(false); __ccr.run.finish(); __ticks(400); }); assert.strictEqual(await state(g.page), 'SHOP'); assert.deepStrictEqual(await g.page.evaluate(() => ['r-dist', 'r-alt', 'r-combo', 'r-est'].map(i => document.getElementById(i).textContent.length)), [6, 5, 2, 6]); all.push(...await check('fim')); assert.deepStrictEqual(all, []); assert.deepStrictEqual(g.errors, []);
 });

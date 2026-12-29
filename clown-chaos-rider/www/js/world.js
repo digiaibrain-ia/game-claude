@@ -1,4 +1,5 @@
-/* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas e planetas.
+/* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas,
+   brinquedos de circo, planetas e constelações.
    Gera conteúdo à frente do jogador e recicla o que ficou para trás, então a
    quantidade de objetos vivos não cresce com a distância percorrida. */
 (function (root) {
@@ -6,7 +7,7 @@
   const CCR = root.CCR;
   const { rng, hash3, clamp, damp, TAU } = CCR.math;
   const { Terrain } = CCR.physics;
-  const C = CCR.CFG;
+  const C = CCR.CFG, circus = CCR.circus, skyArt = CCR.constellations;
 
   const AHEAD = 3400, BEHIND = 2600;      // janela de pista mantida em volta do jogador (px)
   const CELL_W = 760, CELL_H = 700;       // células do campo de planetas
@@ -18,6 +19,9 @@
       this.items = [];                    // tudo que se pega ou se atropela
       this.pool = [];                     // objetos reciclados
       this.planets = [];
+      this.consts = [];                   // constelações à vista
+      this.tune = CCR.tuning;             // alturas e frequências dos brinquedos (ver config.js)
+      this.probe = null;                  // quem mede o que foi pego ou perdido (modo DEV)
       this.cells = new Map();             // células do espaço já povoadas
       this.reset(1, false);
     }
@@ -35,7 +39,9 @@
       // balão-presente: sorteio à parte, para não mudar o resto do mundo
       this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
       this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
-      this.last = '';
+      this.last = ''; this.lastSky = '';
+      // brinquedos no céu: também com sorteio próprio
+      this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.buildHill();
       this.extendRoad(0);
     }
@@ -46,17 +52,19 @@
       it.on = true; it.t = 0; it.ph = this.rnd() * TAU; it.w = 0; it.h = 0; it.v = 1;
       it.gold = false; it.home = false; it.free = false; it.life = 1e9; it.air = false;
       it.orb = null; it.ramp = null; it.tint = 0;
+      it.con = null; it.ci = 0; it.near = 1e9; it.ny = 0;
       this.items.push(it);
       return it;
     }
     drop(i) {
       const it = this.items[i], end = this.items.pop();
+      if (this.probe && it.near < 1e9) this.probe.gone(it);
       if (it !== end) this.items[i] = end;
       if (it.ramp) {
         const k = this.terrain.ramps.indexOf(it.ramp);
         if (k >= 0) this.terrain.ramps.splice(k, 1);
       }
-      it.orb = null; it.ramp = null;
+      it.orb = null; it.ramp = null; it.con = null;
       if (this.pool.length < 400) this.pool.push(it);
     }
 
@@ -109,7 +117,9 @@
         ['trilha', 'barreira', 'rampa', 'trilha', 'cones'], ['rampa', 'lama', 'trilha', 'cama', 'trilha'],
         ['trilha', 'hidrante', 'cones', 'rampa', 'trilha'], ['cones', 'trilha', 'barreira', 'rampa', 'trilha'],
         ['lama', 'rampa', 'trilha', 'hidrante', 'trilha'], ['trilha', 'rampa', 'barreira', 'trilha', 'barril'],
-        ['rampa', 'trilha', 'cones', 'cama', 'trilha']
+        ['rampa', 'trilha', 'cones', 'cama', 'trilha'],
+        ['trilha', 'cones', 'rampa', 'trilha', 'tenda'], ['cones', 'rampa', 'trilha', 'tenda', 'trilha'],
+        ['rampa', 'trilha', 'cones', 'trilha', 'canhao'], ['trilha', 'barreira', 'rampa', 'trilha', 'canhao'], ['trilha', 'lama', 'rampa', 'trilha', 'tenda']
       ];
       const plan = r.pick(plans);
       spots.forEach((x, i) => {
@@ -125,6 +135,8 @@
           }
           case 'hidrante': this.hydrant(x + 40); this.starColumn(x + 60, 170, 4, 74); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
+          case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
+          case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
           case 'barril': this.barrel(x + 30); this.starArc(x + 60, this.terrain.base(x) - 60, 1050, -820, 7, 0.15); break;
         }
       });
@@ -140,7 +152,8 @@
       const bag = [
         ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
-        ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6]
+        ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
+        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7]
       ];
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
@@ -149,7 +162,7 @@
       this.last = kind;
       const T = this.terrain;
       switch (kind) {
-        case 'trilha': this.starLine(x, r.int(5, 8), 56, 44); return 560;
+        case 'trilha': this.starLine(x, r.int(5, 8), 56, 44); if (r.chance(0.45 * this.tune.horn.freq)) this.refill(x + 500, T.base(x + 500) - 46, false); return 600;
         case 'rampa': {
           this.starLine(x, 3, 56, 44);
           const q = this.ramp(x + 230, 190, r.range(74, 96));
@@ -167,6 +180,8 @@
         }
         case 'barreira': this.barricade(x + 120); this.starArc(x, T.base(x) - 50, 560, -430, 6, 0.09); return 600;
         case 'lama': { const len = r.range(170, 260); this.mud(x + 170, len); this.starLine(x + 170 - len / 2, 5, len / 4, 104); return 640; }
+        case 'canhao': circus.add.roadCannon(this, x + 90); this.starArc(x + 175, T.base(x + 90) - 130, 1130, -1130, 8, 0.13); return 1100;
+        case 'tenda': circus.add.tent(this, x + 110); this.starColumn(x + 230, 420, 7, 96); if (r.chance(0.5)) this.refill(x + 300, T.base(x + 300) - 1150, r.chance(0.3)); return 860;
         case 'bate-e-voa': this.barricade(x + 60); this.barrel(x + 230); this.starArc(x + 230, T.base(x + 230) - 60, 940, -940, 7, 0.16); return 1080;
         default: {                          // circuito: rampa que cai na cama elástica
           const q = this.ramp(x + 40, 190, 84);
@@ -179,14 +194,14 @@
 
     /* ---------- céu: um pequeno grupo de estrelas à frente da trajetória ---------- */
     airPiece(run) {
-      const r = this.airRnd, b = run.body, g = C.G * run.gf;
+      const r = this.airRnd, b = run.body, g = C.G * run.gf, tune = this.tune.horn;
       const t = r.range(1.05, 1.5);
       let x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t;
       const off = r.range(-230, 190);      // fora da linha: pede um risco para alcançar
-      y += off;
+      y += off + tune.dy;
       const floor = this.terrain.base(x) - 330;
       if (y > floor) return false;
-      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh), big = r.chance(0.28);
+      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh * tune.freq), big = r.chance(0.28);
       const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
       switch (r.int(0, fresh > 0.6 ? 3 : 2)) {
         case 0:                            // roda com prêmio no meio
@@ -238,10 +253,29 @@
     }
 
     /* ---------- planetas ---------- */
-    lightField(x, y) { this.clearField(); this.field = true; this.fillField(x, y, true); }
+    lightField(x, y) {
+      this.clearField(); this.field = true;
+      // uma constelação garantida logo abaixo de onde o drone solta o piloto
+      const j = Math.floor(-y / CELL_H) - 1, off = j & 1 ? 0.5 : 0;
+      this.forced = 2 * Math.round(((x + 380) / CELL_W - 1 - off) / 2) * 4096 + j;
+      this.fillField(x, y, true);
+    }
     clearField() {
-      this.field = false; this.planets.length = 0; this.cells.clear(); this.cellAt = NaN;
-      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb) this.drop(i);
+      this.field = false; this.planets.length = 0; this.consts.length = 0; this.cells.clear(); this.cellAt = NaN; this.forced = NaN;
+      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb || this.items[i].con) this.drop(i);
+    }
+    /* As constelações ocupam duas células vizinhas, sem planetas no meio. Devolve a célula da
+       esquerda se (i, j) faz parte de uma, ou null. São mais comuns perto da altitude ajustada. */
+    constelAt(i, j) {
+      const L = i & ~1, t = this.tune.constel, mid = (L + 1 + (j & 1 ? 0.5 : 0)) * CELL_W, d = ((j + 0.5) * CELL_H - t.alt) / 1700;
+      if (mid - CELL_W < C.WALL_X + 200) return null;
+      if (L * 4096 + j === this.forced) return L;
+      return rng(hash3(this.seed ^ 0x5C0B, L, j))() < 0.19 * t.freq * (0.45 + 0.9 * Math.exp(-d * d)) ? L : null;
+    }
+    constel(name, x, y, key, tint) {
+      const con = skyArt.make(name, x, y, tint); con.key = key;
+      con.pts.forEach((p, i) => { const s = this.star(p.x, p.y, true); s.v = 1; s.air = true; s.con = con; s.ci = i; });
+      this.consts.push(con); return con;
     }
     fillField(x, y, intro) {
       const cx = Math.floor(x / CELL_W), row = Math.floor(-y / CELL_H), here = cx * 4096 + row;
@@ -254,6 +288,11 @@
           const key = i * 4096 + j;
           if (this.cells.has(key)) continue;
           this.cells.set(key, true);
+          const left = this.constelAt(i, j);
+          if (left !== null) {
+            if (left === i) { const q = rng(hash3(this.seed ^ 0xE57, i, j)); this.constel(key === this.forced ? q.pick(skyArt.SHAPES) : skyArt.pick(q), (i + 1 + (j & 1 ? 0.5 : 0)) * CELL_W, -(j + 0.5) * CELL_H, key, q.int(0, 4)); }
+            continue;
+          }
           const r = rng(hash3(this.seed, i, j));
           // fileiras desencontradas, como tijolos: quem passa por um vão acha o próximo planeta
           const mx = (i + 0.5 + (j & 1 ? 0.5 : 0)) * CELL_W, my = -(j + 0.5) * CELL_H;
@@ -287,7 +326,8 @@
         if (Math.abs(i - cx) > 4 || Math.abs(j - row) > 5) this.cells.delete(key);
       }
       for (let i = P.length - 1; i >= 0; i--) if (!this.cells.has(P[i].key)) { P[i] = P[P.length - 1]; P.pop(); }
-      for (let i = items.length - 1; i >= 0; i--) if (items[i].orb && !this.cells.has(items[i].orb.key)) this.drop(i);
+      for (let i = this.consts.length - 1; i >= 0; i--) if (!this.cells.has(this.consts[i].key)) this.consts.splice(i, 1);
+      for (let i = items.length - 1; i >= 0; i--) { const o = items[i].orb || items[i].con; if (o && !items[i].home && !this.cells.has(o.key)) this.drop(i); }
     }
 
     /* ---------- passo do mundo (uma vez por quadro) ---------- */
@@ -297,6 +337,10 @@
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
+      }
+      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
+        this.skyWait -= dt;
+        if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k : 0.3; }
       }
       const G = CCR.GIFTS.balloon;
       if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {
@@ -318,10 +362,13 @@
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        const far = it.orb ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
+        if (it.k === 'trapeze' && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if (this.probe && it.on) this.probe.see(it, run);
+        const far = it.orb || it.con ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
       }
       if (this.field) {
+        for (const k of this.consts) { k.t += dt; for (const p of k.pts) if (p.lit) p.t += dt; }
         if (run.phase === 'SPACE_PINBALL') this.fillField(px, py, false);
         else if (-py < FIELD_LO - 4300) this.clearField();
         for (const p of this.planets) {

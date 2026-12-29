@@ -7,7 +7,7 @@
   const CCR = root.CCR;
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
-  const C = CCR.CFG;
+  const C = CCR.CFG, circus = CCR.circus;
 
   const HANG = 158;            // distância do centro do drone até o piloto pendurado
   const GRAB = 96;             // raio para se agarrar ao trapézio
@@ -41,6 +41,7 @@
       this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
       this.first = !!opts.first;
 
+      this.world.tune = opts.tune || CCR.tuning;
       this.world.reset(opts.seed >>> 0, this.first);
       this.world.gifts = !!opts.gifts;
       this.terrain = this.world.terrain;
@@ -62,6 +63,9 @@
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
       this.mudT = 0; this.jetT = 0;
+      this.held = null;                      // canhão ou trapézio que está segurando o piloto
+      this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
+      this.drawn = 0;                        // constelações completas
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
@@ -69,6 +73,8 @@
 
     get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
     get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
+    /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
+    get points() { return (this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -143,6 +149,7 @@
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
     boost(dx, dy) {
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
+      if (this.held) { if (this.held.k !== 'trapeze' || this.held.t < 0.15 || this.charges <= 0) return false; circus.letGo(this); }   // riscar no trapézio solta antes da hora
       if (this.boostCd > 0) return false;
       const len = Math.hypot(dx, dy);
       if (!(len > 0)) return false;
@@ -171,7 +178,7 @@
 
     callDrone() {
       const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
       if (this.free > 0) this.free--; else this.calls--;
       Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
       this.emit('drone-call');
@@ -186,6 +193,7 @@
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
       if (this.streakT <= 0) this.streak = 0;
+      if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t);
       if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
       if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
@@ -199,6 +207,7 @@
     sub(h) {
       const b = this.body, T = this.terrain, d = this.drone;
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
+      if (this.held) { this.gf = gravityAt(-b.y); circus.hold(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
       const spaceF = ease(C.G_FADE_LO, C.G_FADE_HI, alt);
@@ -340,7 +349,8 @@
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
             if (it.free && !it.home) continue;            // ainda saltando para fora do planeta
-            if (d < reach || it.home) {                   // ímã: a estrela persegue o piloto
+            // desenho quase completo puxa as estrelas que faltam de mais longe
+            if (d < (it.con ? reach + 230 * it.con.got / it.con.pts.length : reach) || it.home) {                   // ímã: a estrela persegue o piloto
               it.home = true; it.orb = null; it.free = false;
               const sp = 780 + b.speed * 1.15, u = Math.min(1, sp * h / (d || 1));
               it.x -= dx * u; it.y -= dy * u; it.air = true;
@@ -349,8 +359,9 @@
           } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
           continue;
         }
-        if (it.k === 'ramp') continue;
+        if (it.k === 'ramp' || this.held) continue;
         if (dx > 420 || dx < -420) continue;
+        if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
           case 'cone':
@@ -401,10 +412,23 @@
     }
     gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
-      const n = it.v * (this.phase === 'SPACE_PINBALL' ? this.mult : 1);
+      const n = it.v * this.points;
       this.stars += n;
       this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;
       this.emit('star', n, it.x, it.y, it.gold);
+      if (it.con) this.light(it.con, it.ci);
+    }
+    /* Acende uma estrela da constelação; a última paga o bônus. */
+    light(con, i) {
+      const p = con.pts[i]; if (p.lit) return;
+      p.lit = true; p.t = 0; con.got++;
+      this.emit('link', con, p);
+      // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
+      if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
+      if (con.got < con.pts.length) return;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus;
+      this.world.shower(this.body.x, this.body.y, 6);
+      this.emit('constel', con, con.bonus);
     }
     refill(it) {
       // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
@@ -496,7 +520,7 @@
           }
           d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
           d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
-          if (dist < GRAB) this.grab();
+          if (dist < GRAB && !this.held) this.grab();
           else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
           else if (d.sure && d.t > 9) this.droneGone();
           break;
@@ -506,7 +530,7 @@
           d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
           d.x += d.vx * dt; d.y += d.vy * dt;
           d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
-          if (dist < GRAB || d.t > 3) this.grab();
+          if (!this.held && (dist < GRAB || d.t > 3)) this.grab();
           break;
         }
         case 'boom':

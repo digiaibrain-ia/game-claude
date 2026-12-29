@@ -56,7 +56,11 @@ como app usa o Capacitor e o RevenueCat.
 | `www/js/input.js`, `www/js/ui.js` | Dedo, mouse e teclado; telas, garagem e oficina |
 | `www/js/main.js` | Estados, laço de quadros, câmera e desenho |
 
-`config`, `physics`, `world` e `run` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
+| `www/js/circus.js`, `www/js/circus-art.js` | Canhões, trapézios, aros de fogo e tendas: regras num arquivo, desenho no outro |
+| `www/js/constellations.js` | Desenhos de estrelas: formas, letras e palavras |
+| `www/js/autoplay.js`, `www/js/telemetry.js`, `www/js/dev.js` | Modo DEV: robô que joga; medições e otimizador; painel |
+
+`config`, `physics`, `world`, `run`, `circus`, `constellations`, `autoplay` e `telemetry` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
 onde os robôs de teste jogam corridas inteiras em milésimos de segundo.
 
 Os arquivos são scripts comuns, e não `import`/`export`, porque o navegador bloqueia módulos ES em páginas
@@ -68,9 +72,27 @@ Tudo mora em `www/js/config.js`. Exemplos: força da buzina em `BOOST`, preço e
 custo dos upgrades em `UPGRADES`, intervalo do drone em `droneEvery`. Depois rode `npm run balance`
 e compare: a primeira corrida deve chegar ao espaço, e cada nível deve ir mais longe que o anterior.
 
+## Modo DEV (Auto-Aprendiz)
+
+O botão `DEV` fica no canto de cima, no menu e na corrida.
+
+1. **Ligar Auto-Play**: o robô joga sozinho, uma partida atrás da outra, em 1x, 2x ou 4x. Não ganha estrelas nem muda recordes.
+2. **Mostrar Trajetórias & Zonas Mortas**: linhas coloridas por onde o piloto passou, vermelho onde perdeu velocidade, verde nos pontos mais altos.
+3. **Aplicar Melhor Posicionamento de Itens** (a partir de 3 partidas): monta duas propostas com o que foi medido, joga 30 pistas iguais
+   com cada uma e com o posicionamento atual, e só troca se o ganho for maior que a sorte.
+4. **Exportar relatório** copia os números e o ajuste em uso. **Voltar ao padrão** desfaz tudo.
+
+O Índice de Diversão é uma fórmula (`fun` em `telemetry.js`): junta distância, altitude, variedade de atrações, coleta equilibrada
+e pouco tempo sem nada acontecer. Serve para comparar ajustes; não substitui a opinião de quem joga. Nada sai do aparelho.
+
+O mesmo otimizador roda no computador, com muito mais pistas: `node tests/ajuste.js`. Os valores de fábrica ficam em `TUNING_BASE`.
+Antes de publicar na loja, troque `CCR.DEV` para `false` em `config.js`: o botão some.
+
 ## Testes
 
 - `regras.test.js`: física, obstáculos, buzina, drone, combos, veículos e upgrades.
+- `circo.test.js`: canhão, pêndulo do trapézio, aro, tenda, constelações, robô e otimizador.
+- `dev.test.js`: o painel DEV no navegador; o robô não mexe no progresso de quem joga.
 - `robustez.test.js`: 400 corridas com comandos ao acaso; ninguém afunda, nada trava e toda corrida acaba.
 - `telas.test.js`: o jogo no navegador, com toque de verdade, em 10 tamanhos de tela; save, pausa, som, memória.
 - `som.test.js`: grava cada som em memória e mede volume, duração e tom. Não substitui ouvir.

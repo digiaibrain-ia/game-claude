@@ -303,7 +303,7 @@
       this.clock = (this.clock || 0) + dt;
       if (this.clock > 0.07 || r.over) { this.clock = 0; put('d', 'h-dist', fmt(r.distance)); const hill = r.phase === 'LAUNCH'; put('w', 'h-que', hill ? 'velocidade' : 'altitude'); put('u', 'h-uni', hill ? 'km/h' : 'm'); put('a', 'h-alt', fmt(hill ? r.body.speed * 0.09 : r.altitude)); }
       put('s', 'h-est', fmt(r.stars));
-      if (L.m !== r.mult) { L.m = r.mult; e['h-mult'].hidden = r.mult < 2; e['h-mult'].textContent = r.mult + 'x'; }
+      const m = r.points; if (L.m !== m) { L.m = m; e['h-mult'].hidden = m < 2; e['h-mult'].textContent = m + 'x'; }
       const key = r.charges * 100 + r.maxCharges; if (L.c !== key) { const first = L.c === undefined; L.c = key; this.horns.forEach((h, i) => {
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }

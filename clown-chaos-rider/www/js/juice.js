@@ -13,7 +13,7 @@
     const { parts, sound } = g;
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
-    const seen = (k, n) => { const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
+    const seen = (k, n) => { if (g.robot) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
     let sparkT = 0, waterT = 0;
 
     return {
@@ -43,7 +43,7 @@
         const b = body(); sound.unlockRide(); g.buzz([15, 30, 25]); parts.confetti(it.x, it.y, 30, -PI / 2, PI, 620); parts.ring(it.x, it.y, 14, 150, 0.4, 16, PINK);
         parts.shout(kind === 'horns' ? `PRESENTE: +${n} BUZINA${n > 1 ? 'S' : ''}!` : kind === 'call' ? 'PRESENTE: DRONE!' : `PRESENTE: +${n} ESTRELAS!`, 30, YELLOW, 1.4);
         if (kind === 'horns') g.ui.nudge('horns');
-        if (kind === 'call') { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
+        if (kind === 'call' && !g.robot) { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
       },
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
@@ -101,6 +101,29 @@
       reentry(horns) {
         const b = body(); sound.reentry(); g.shake(0.4); g.punch(-0.05); parts.shout('DE VOLTA À TERRA!', 36, '#ffb36b', 1.6); parts.ring(b.x, b.y, 20, 200, 0.45, 16, '#ff9d58');
         if (horns > 0) { parts.text(horns > 1 ? `+${horns} BUZINAS!` : '+1 BUZINA!', b.x, b.y - 70, 26, TEAL, 1.2); g.ui.nudge('horns'); }
+      },
+
+      /* ---------- circo ---------- */
+      'cannon-in'() { const b = body(); sound.fuse(); g.rider.impact(420, true); g.shake(0.42); g.buzz(30); parts.dust(b.x, b.y, 5, 'rgba(255,241,208,.9)'); },
+      'cannon-out'() {
+        const b = body(), a = Math.atan2(b.vy, b.vx); sound.cannon(); g.rider.honk(0.7, -0.7); g.shake(0.95); g.punch(0.12); g.freeze(35); g.blink('#ffe9a8', 0.35); g.buzz([40, 20, 30]);
+        parts.shout('BUM!', 54, YELLOW, 1.1); parts.ring(b.x, b.y, 16, 190, 0.36, 24, CREAM); parts.smoke(b.x, b.y, 16, a, 0.5, 640, [CREAM, '#cbb8dd', '#8a6fa8'], 40); parts.smoke(b.x - 90, b.y + 90, 8, a + PI, 0.8, 260, ['#cbb8dd', '#8a6fa8'], 30);
+        parts.confetti(b.x, b.y, 34, a, 0.42, 1150); parts.sparks(b.x, b.y, 14, a, 0.5, 900);
+      },
+      'trapeze-in'() { sound.swing(); g.rider.impact(260, true); g.punch(0.05); g.buzz(18); parts.shout('ALÊ-HOP!', 40, TEAL, 0.9); },
+      'trapeze-out'() { const b = body(), a = Math.atan2(b.vy, b.vx); sound.fling(); g.rider.honk(0.8, -0.6); g.shake(0.3); g.punch(0.06); g.buzz(20); parts.confetti(b.x, b.y, 24, a + PI, 0.7, 620); parts.ring(b.x, b.y, 14, 130, 0.32, 14, TEAL); parts.twinkle(b.x, b.y, 8, 300); },
+      ring(it) {
+        const b = body(); sound.flame(); g.shake(0.4); g.punch(0.08); g.blink('#ff9d3d', 0.3); g.buzz(28); parts.shout('EM CHAMAS! 2x', 42, '#ff9d3d', 1.3); parts.ring(it.x, it.y, 60, 230, 0.42, 22, '#ff7a1f'); parts.ring(it.x, it.y, 40, 160, 0.34, 12, YELLOW);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; parts.fire(it.x + Math.cos(a) * 34, it.y + Math.sin(a) * 80, b.vx * 0.3 + Math.cos(a) * 160, b.vy * 0.3 + Math.sin(a) * 160, 26); } g.ui.nudge('mult');
+      },
+      'ring-end'() { const b = body(); parts.smoke(b.x, b.y, 6, -PI / 2, 0.8, 160, ['#8a6fa8', '#cbb8dd'], 22); },
+      tent(x, y, kick) { const b = body(); sound.tent(kick); g.rider.impact(700, true); g.shake(0.5); g.punch(-0.06); g.buzz([25, 15, 35]); parts.shout('RUMO ÀS NUVENS!', 38, TEAL, 1.3); parts.ring(x, y - 130, 20, 200, 0.4, 20, TEAL); parts.confetti(b.x, b.y, 32, -PI / 2, 0.55, 1000); parts.dust(x, y - 6, 10, 'rgba(255,241,208,.92)'); },
+
+      /* ---------- constelações ---------- */
+      link(k, p) { sound.link(k.got / k.pts.length); parts.ring(p.x, p.y, 8, 62, 0.3, 8, k.col); parts.twinkle(p.x, p.y, 3, 160, k.col); },
+      constel(k, n) {
+        sound.constel(); g.blink(k.col, 0.3); g.shake(0.45); g.punch(0.1); g.freeze(60); g.buzz([30, 30, 60]); parts.shout(`${k.label}! +${n}`, 46, k.col, 1.8);
+        for (const p of k.pts) parts.twinkle(p.x, p.y, 3, 260, k.col); parts.firework(k.x, k.y, 220, k.col); g.later(0.3, () => parts.firework(k.x - k.w / 3, k.y - 60, 170, '#ffffff')); g.later(0.5, () => parts.firework(k.x + k.w / 3, k.y - 40, 170, YELLOW));
       },
 
       /* ---------- mudanças de fase e fim ---------- */

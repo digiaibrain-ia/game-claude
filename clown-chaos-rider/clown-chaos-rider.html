@@ -220,6 +220,36 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-drone.off { background: #a9c3cf; opacity: .7; }
 #b-drone:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 
+/* ================= modo DEV ================= */
+#b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
+#b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
+#b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
+#dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 40%; padding: 10px 12px 12px; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .74); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 6; pointer-events: auto; }
+#dev.no-menu { width: min(420px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(78%, 520px); }
+#dev[hidden], #dev [hidden] { display: none; }
+#dev > * { flex: none; }
+#dev button { min-height: 44px; padding: 4px 10px; border: 2px solid rgba(255, 241, 208, .6); border-radius: 11px; background: rgba(255, 241, 208, .10); color: var(--cream); font: 800 14px/1.15 Grandstander, sans-serif; }
+#dev button[aria-pressed="true"] { background: #17c3b2; border-color: #17c3b2; color: var(--ink); }
+#dev button:disabled { opacity: .45; }
+#dev .d-ok { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.d-topo, .d-linha { display: flex; align-items: center; gap: 8px; } .d-topo { justify-content: space-between; margin: -4px 0; } .d-topo b { font: 18px/1 var(--title); }
+#dev .d-x { width: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .d-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.d-linha > button { flex: 1; } .d-vel { display: flex; gap: 5px; } #dev .d-vel button { width: 44px; padding: 0; }
+.d-num { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; margin: 0; } .d-num div { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; } .d-num dt { font-size: 13px; } .d-num dd { margin: 0; font: 15px/1.2 var(--title); white-space: nowrap; }
+.d-num div { grid-column: 1 / 3; } .d-fun { padding-top: 4px; border-top: 1.5px dashed rgba(255, 241, 208, .4); } .d-fun dd { color: var(--yellow); font-size: 20px; }
+.d-barra { height: 10px; border-radius: 5px; background: rgba(255, 241, 208, .2); overflow: hidden; } .d-barra i { display: block; height: 100%; width: 0; background: #17c3b2; }
+.d-diz { margin: 0; line-height: 1.3; } .d-diz:empty { display: none; }
+.d-texto { width: 100%; height: 120px; padding: 8px; border: 0; border-radius: 9px; background: rgba(255, 241, 208, .92); color: var(--ink); font: 13px/1.35 Grandstander, sans-serif; -webkit-user-select: text; user-select: text; }
+.dev-aberto #b-drone { display: none; }
+@media (orientation: landscape) and (max-width: 600px) { #dev:not(.no-menu) { width: 266px; } }
+#loja:not([hidden]) ~ #b-dev { display: none; }
+/* Deitado: na corrida o painel vai para a direita, longe do piloto e abaixo da pausa. */
+@media (orientation: landscape) {
+  #dev { left: auto; right: calc(var(--pr) + 54px); max-height: calc(100% - var(--pt) - var(--pb) - 54px); }
+  #dev.no-menu { left: var(--pl); right: auto; max-height: calc(100% - var(--pt) - var(--pb)); } #dev.no-menu .d-num div:not(.d-fun) { grid-column: auto; }
+  #b-dev.no-menu { right: calc(var(--pr) + 230px); top: calc(var(--pt) + 12px); }
+}
+
 /* ================= pausa ================= */
 #pausa { grid-area: auto; position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: rgba(43, 16, 54, .62); pointer-events: auto; z-index: 8; }
 .caixa { position: relative; width: min(330px, 88%); border: 4px solid var(--ink); border-radius: 18px; overflow: hidden; }
@@ -363,6 +393,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 <!-- desenhos usados pelos botões -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24"/></symbol>
   <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/></symbol>
   <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.4V5.6L7.6 9.5z" fill="currentColor"/><path d="m15.6 9.4 5.2 5.2m0-5.2-5.2 5.2"/></symbol>
@@ -724,6 +755,39 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     { id: 'star', key: 'stars', text: 'Pegue # estrelas numa corrida', goals: [40, 80, 150, 250, 400], rewards: [25, 45, 70, 110, 160] }
   ];
 
+  /* ---------- circo: canhão, trapézio, aro de fogo e tenda ---------- */
+  CCR.CIRCUS = {
+    cannon: { fuse: 0.4, angle: Math.PI / 4, speed: 1600, top: 2200, len: 118 },     // fuse em s; velocidades em px/s
+    trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
+    ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
+    tent: { kick: 1900, top: 2300, w: 88, h: 128 },
+    every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
+  };
+
+  /* ---------- posição dos brindes e brinquedos ----------
+     freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =
+     mais baixo); alt é a altitude (px) onde as constelações se concentram.
+     Os valores saíram do próprio otimizador (node tests/ajuste.js) e foram arredondados.
+     O modo DEV pode trocar estes números no aparelho; aqui fica o padrão de fábrica. */
+  CCR.TUNING_BASE = {
+    horn: { freq: 1.2, dy: 15 }, cannon: { freq: 1.4, dy: -20 }, trapeze: { freq: 1.5, dy: -10 }, ring: { freq: 1.4, dy: -10 },
+    constel: { freq: 1, alt: 17600 }
+  };
+  CCR.TUNING_LIMITS = { freq: [0.5, 1.8], dy: [-220, 220], alt: [13400, 18200] };
+  /* Devolve um ajuste completo e dentro dos limites, a partir de qualquer coisa. */
+  CCR.cleanTuning = raw => {
+    const out = {}, r = raw && typeof raw === 'object' ? raw : {};
+    for (const k in CCR.TUNING_BASE) {
+      const base = CCR.TUNING_BASE[k], mine = r[k] && typeof r[k] === 'object' ? r[k] : {}; out[k] = {};
+      for (const f in base) { const v = mine[f], L = CCR.TUNING_LIMITS[f]; out[k][f] = typeof v === 'number' && isFinite(v) ? clamp(v, L[0], L[1]) : base[f]; }
+    }
+    return out;
+  };
+  CCR.tuning = CCR.cleanTuning(null);
+
+  /* Ferramentas de desenvolvimento (botão DEV). Troque para false antes de publicar na loja. */
+  CCR.DEV = true;
+
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);
 
@@ -952,7 +1016,219 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
-/* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas e planetas.
+/* constellations.js — desenhos feitos de estrelas no espaço: formas, letras e palavras.
+   Aqui só há geometria: cada desenho vira uma lista de pontos e de ligações entre eles.
+   Quem coloca no mundo é o world.js; quem acende as linhas, o circus-art.js. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { TAU } = CCR.math;
+
+  /* Letras em traços sobre uma grade de 4 linhas; todo ponto do traço é uma estrela. */
+  const LETTERS = {
+    C: ['2,0 1,0 0,1 0,2 0,3 1,4 2,4'],
+    H: ['0,0 0,1 0,2 0,3 0,4', '2,0 2,1 2,2 2,3 2,4', '0,2 1,2 2,2'],
+    A: ['0,4 0,3 0,2 0,1 1,0 2,1 2,2 2,3 2,4', '0,2 1,2 2,2'],
+    O: ['1,0 0,1 0,2 0,3 1,4 2,3 2,2 2,1 1,0'],
+    S: ['2,0 1,0 0,1 1,2 2,3 1,4 0,4'],
+    I: ['0,0 0,1 0,2 0,3 0,4'],
+    R: ['0,4 0,3 0,2 0,1 0,0 1,0 2,1 1,2 0,2', '1,2 2,3 2,4'],
+    U: ['0,0 0,1 0,2 0,3 1,4 2,3 2,2 2,1 2,0'],
+    V: ['0,0 0.33,1.33 0.67,2.67 1,4 1.33,2.67 1.67,1.33 2,0'],
+    P: ['0,4 0,3 0,2 0,1 0,0 1,0 2,1 1,2 0,2'],
+    W: ['0,0 0.25,1.33 0.5,2.67 0.75,4 1.5,2 2.25,4 2.5,2.67 2.75,1.33 3,0']
+  };
+
+  /* Junta pontos e ligações, sem repetir o ponto em que dois traços se encontram. */
+  class Sketch {
+    constructor() { this.pts = []; this.links = []; this.at = {}; }
+    point(x, y) {
+      const k = Math.round(x * 100) + '/' + Math.round(y * 100);
+      if (this.at[k] === undefined) { this.at[k] = this.pts.length; this.pts.push([x, y]); }
+      return this.at[k];
+    }
+    stroke(list) { let from = -1; for (const p of list) { const i = this.point(p[0], p[1]); if (from >= 0 && from !== i) this.links.push([from, i]); from = i; } }
+    /* Polígono fechado com n estrelas em cada lado. */
+    loop(corners, n) {
+      const list = [];
+      corners.forEach((a, i) => { const b = corners[(i + 1) % corners.length]; for (let k = 0; k < n; k++) list.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+      list.push(corners[0]); this.stroke(list);
+    }
+  }
+  const around = (n, r, a0) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU, q = typeof r === 'function' ? r(i) : r; return [Math.cos(a) * q, Math.sin(a) * q]; });
+
+  function write(s, word, unit) {
+    let x = 0;
+    for (const ch of word) {
+      let wide = 0;
+      for (const st of LETTERS[ch]) s.stroke(st.split(' ').map(q => { const p = q.split(',').map(Number); wide = Math.max(wide, p[0]); return [(x + p[0]) * unit, p[1] * unit]; }));
+      x += wide + 1.15;
+    }
+  }
+
+  const SHAPES = {
+    triangulo: s => s.loop(around(3, 215, -TAU / 4), 4),
+    losango: s => s.loop([[0, -220], [170, 0], [0, 220], [-170, 0]], 3),
+    espiral: s => s.stroke(Array.from({ length: 17 }, (_, i) => { const a = Math.sqrt(i / 16) * TAU * 1.75, r = 26 + 200 * Math.sqrt(i / 16); return [Math.cos(a) * r, Math.sin(a) * r]; })),
+    onda: s => s.stroke(Array.from({ length: 16 }, (_, i) => [i * 66, Math.sin(i / 15 * TAU * 1.5) * 120])),
+    estrela: s => s.loop(around(10, i => (i % 2 ? 100 : 235), -TAU / 4), 2)
+  };
+  const WORDS = { VIP: 88, WOW: 84, CHAOS: 74, CIRCUS: 72 };         // tamanho da grade (px)
+  const NAMES = { triangulo: 'TRIÂNGULO', losango: 'LOSANGO', espiral: 'ESPIRAL', onda: 'ONDA', estrela: 'ESTRELA' };
+  const COLORS = ['#5ff3ff', '#ff7ad9', '#ffe45c', '#8dff8a', '#b69bff'];
+
+  /* Sorteio: formas são as mais comuns, depois letras soltas e palavras. */
+  const pick = r => { const t = r(); return t < 0.6 ? r.pick(Object.keys(SHAPES)) : t < 0.8 ? r.pick(['C', 'H', 'A', 'O', 'S']) : r.pick(Object.keys(WORDS)); };
+
+  /* Monta o desenho centrado em (x, y). bonus: estrelas extras para quem completar. */
+  function make(name, x, y, tint) {
+    const s = new Sketch(), word = !!WORDS[name];
+    if (SHAPES[name]) SHAPES[name](s); else write(s, name, WORDS[name] || 98);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of s.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    const ox = x - (x0 + x1) / 2, oy = y - (y0 + y1) / 2;
+    return {
+      name, label: NAMES[name] || name, x, y, w: x1 - x0, h: y1 - y0, col: COLORS[(tint || 0) % COLORS.length], key: 0,
+      pts: s.pts.map(p => ({ x: p[0] + ox, y: p[1] + oy, lit: false, t: 0 })), links: s.links,
+      got: 0, done: false, t: 0, bonus: Math.round(s.pts.length * (word ? 1.5 : 1))
+    };
+  }
+
+  CCR.constellations = { make, pick, SHAPES: Object.keys(SHAPES), LETTERS: ['C', 'H', 'A', 'O', 'S'], WORDS: Object.keys(WORDS) };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* circus.js — os brinquedos de circo: canhão, trapézio, aro de fogo e tenda.
+   Só regras e física, sem desenho (circus-art.js) e sem som (juice.js).
+
+   Canhão e trapézio "seguram" o piloto: enquanto run.held existe, o run.js pula a física
+   normal e chama hold(), que decide a posição e a hora de soltar. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { clamp, lerp, damp, wrap, smooth } = CCR.math;
+  const { FOOT } = CCR.physics;
+  const K = CCR.CIRCUS, C = CCR.CFG;
+  const REACH = K.trapeze.rope + K.trapeze.arms;             // do balão ao centro do corpo pendurado
+  const KINDS = { cannon: 1, trapeze: 1, ring: 1, tent: 1 };
+
+  /* ---------- geometria ---------- */
+  /* Eixo do canhão. Na pista, a carreta levanta o cano do chão; no céu, ele pende dos balões. */
+  const axisY = it => (it.air ? it.y : it.y - 46);
+  /* Ponto de onde o trapézio pende. A posição da peça é a barra puxada para trás, à espera. */
+  const pivot = it => ({ x: it.x - Math.sin(K.trapeze.start) * K.trapeze.rope, y: it.y - Math.cos(K.trapeze.start) * K.trapeze.rope });
+
+  /* ---------- colocar no mundo ---------- */
+  const add = {
+    cannon(w, x, y) { const it = w.add('cannon', x, y); it.air = true; return it; },
+    trapeze(w, x, y) { const it = w.add('trapeze', x, y); it.air = true; it.a = K.trapeze.start; return it; },
+    ring(w, x, y, dir) { const it = w.add('ring', x, y); it.air = true; it.a = dir || 0; return it; },
+    roadCannon(w, x) { return w.onRoad('cannon', x, 58, 100); },
+    tent(w, x) { return w.onRoad('tent', x, K.tent.w, K.tent.h); }
+  };
+
+  /* Um brinquedo no céu, perto de onde o piloto vai passar, com estrelas mostrando a saída. */
+  function sky(w, run) {
+    const r = w.skyRnd, b = run.body, g = C.G * run.gf, tune = w.tune, t = r.range(1.1, 1.55);
+    const bag = [['ring', 1.1], ['trapeze', 1], ['cannon', 0.85]].filter(q => q[0] !== w.lastSky).map(q => [q[0], q[1] * tune[q[0]].freq]);
+    let roll = r() * (bag[0][1] + bag[1][1]); const kind = (roll -= bag[0][1]) <= 0 ? bag[0][0] : bag[1][0];
+    const x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t + r.range(-130, 120) + tune[kind].dy;
+    const floor = w.terrain.base(x) - (kind === 'trapeze' ? 430 : 300);
+    if (y > floor || -y > 10300 || x < 60 || Math.hypot(x - b.x, y - b.y) < 420) return false;
+    w.lastSky = kind;
+    const trail = (x0, y0, vx, vy, n) => { for (let i = 1; i <= n; i++) { const q = i * 0.13; w.star(x0 + vx * q, y0 + vy * q + 0.5 * g * q * q, -y > C.STRATO).air = true; } };
+    if (kind === 'ring') { const dir = Math.atan2(b.vy + g * t, b.vx); add.ring(w, x, y, dir); trail(x, y, Math.cos(dir) * 1000, Math.sin(dir) * 1000, 5); }
+    else if (kind === 'cannon') { add.cannon(w, x, y); trail(x + 80, y - 80, 1130, -1130, 7); }
+    else { add.trapeze(w, x, y); const p = pivot(w.items[w.items.length - 1]); trail(p.x + 185, p.y + 156, 820, -960, 6); }
+    return true;
+  }
+
+  /* ---------- contato ---------- */
+  function touch(run, it, dx) {
+    const b = run.body;
+    switch (it.k) {
+      case 'cannon':
+        if (it.v && Math.hypot(dx, axisY(it) - b.y) < 92) grab(run, it, { x0: b.x, y0: b.y });
+        break;
+      case 'trapeze': {
+        if (!it.v) break;
+        const hx = it.x + Math.sin(it.a) * K.trapeze.arms, hy = it.y + Math.cos(it.a) * K.trapeze.arms;      // onde o corpo fica pendurado
+        if (Math.hypot(dx, it.y - b.y) > 100 && Math.hypot(hx - b.x, hy - b.y) > 100) break;
+        const along = (b.vx * Math.cos(it.a) - b.vy * Math.sin(it.a)) / REACH;                                // velocidade que vira balanço
+        grab(run, it, { x0: b.x, y0: b.y, th: it.a, om: clamp(along, 0.5, 3.6) });
+        break;
+      }
+      case 'ring':
+        if (it.v && Math.hypot(dx, it.y - b.y) < 66) {
+          const v = b.speed, to = Math.min(Math.max(v, K.ring.top), v * K.ring.keep + K.ring.push), f = v > 1 ? to / v : 1;
+          it.v = 0; it.t = 0; b.vx *= f; b.vy *= f; run.fireT = K.ring.time;
+          run.emit('ring', it);
+        }
+        break;
+      case 'tent': {
+        const feet = b.y + FOOT - it.y;
+        if (it.t < 0.25 || Math.abs(dx) > it.w || feet < -it.h * (1 - Math.abs(dx) / it.w * 0.75) || b.vy < -260) break;
+        const kick = clamp(Math.abs(b.vy) * 1.1, K.tent.kick, K.tent.top) * Math.sqrt(run.veh.tramp) * (1 - 0.25 * run.wear);
+        b.vy = -kick; b.vx = run.phase === 'LAUNCH' ? Math.max(b.vx + 90, 840) : Math.max(b.vx * 1.02 + 80, 420);
+        b.w = -3 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0; it.t = 0; it.va = 1;
+        run.emit('tent', it.x, it.y, kick);
+      }
+    }
+  }
+  function grab(run, it, h) {
+    run.held = Object.assign({ k: it.k, it, t: 0, v: run.body.speed }, h);
+    it.v = 0; it.t = 0; run.stopT = 0; run.spun = 0; run.started = true; run.holdCancel();
+    run.emit(it.k + '-in', it);
+  }
+
+  /* ---------- enquanto segura ---------- */
+  function hold(run, h) {
+    const H = run.held, b = run.body, it = H.it; H.t += h;
+    b.touchT = b.wheelT = 1; b.w = 0;
+    if (H.k === 'cannon') {
+      const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
+      b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);
+      b.a = lerp(wrap(b.a), Math.PI / 2 - A, q);
+      if (H.t >= K.cannon.fuse) {
+        const v = clamp(H.v * 1.05 + 150, K.cannon.speed, K.cannon.top) * (1 - 0.3 * run.wear);
+        b.x = it.x + Math.cos(A) * K.cannon.len; b.y = y - Math.sin(A) * K.cannon.len;
+        leave(run, Math.cos(A) * v, -Math.sin(A) * v); run.emit('cannon-out', it);
+      }
+      return;
+    }
+    // pêndulo de verdade: a gravidade puxa para baixo e o embalo faz o resto
+    const p = pivot(it), q = smooth(Math.min(1, H.t / 0.12));
+    H.om -= C.G / REACH * Math.sin(H.th) * h; H.th += H.om * h; it.a = H.th;
+    b.x = lerp(H.x0, p.x + Math.sin(H.th) * REACH, q); b.y = lerp(H.y0, p.y + Math.cos(H.th) * REACH, q);
+    b.vx = Math.cos(H.th) * H.om * REACH; b.vy = -Math.sin(H.th) * H.om * REACH;
+    b.a = damp(wrap(b.a), -H.th, 16, h);
+    if (H.th >= K.trapeze.end || (H.om <= 0 && H.th > 0) || H.t > 3) letGo(run);
+  }
+  /* Solta o trapézio: no alto do balanço, ou antes se o jogador riscar a tela. */
+  function letGo(run) {
+    const H = run.held, it = H.it, dir = clamp(H.th, 0.35, K.trapeze.end);
+    const full = H.th > 0.35 ? 1 : 0.6;                       // sair cedo rende menos
+    const v = clamp(H.v * 1.08 + 120, K.trapeze.speed, K.trapeze.top) * full * (1 - 0.3 * run.wear);
+    it.va = H.om * 0.7; leave(run, Math.cos(dir) * v, -Math.sin(dir) * v); run.emit('trapeze-out', it);
+  }
+  function leave(run, vx, vy) {
+    const b = run.body; run.held = null;
+    b.vx = vx; b.vy = vy; b.w = -3.4 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0;
+  }
+
+  /* Balanço da barra: à espera, só respira; depois de usada, vira um pêndulo vazio que amansa. */
+  function update(it, dt) {
+    if (it.k !== 'trapeze') return;
+    if (it.v) it.a = K.trapeze.start + Math.sin(it.t * 1.7 + it.ph) * 0.06;
+    else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
+  }
+
+  CCR.circus = { KINDS, add, sky, touch, hold, letGo, update, pivot, axisY, REACH };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* world.js — o que existe no mundo: obstáculos da pista, estrelas, recargas,
+   brinquedos de circo, planetas e constelações.
    Gera conteúdo à frente do jogador e recicla o que ficou para trás, então a
    quantidade de objetos vivos não cresce com a distância percorrida. */
 (function (root) {
@@ -960,7 +1236,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const CCR = root.CCR;
   const { rng, hash3, clamp, damp, TAU } = CCR.math;
   const { Terrain } = CCR.physics;
-  const C = CCR.CFG;
+  const C = CCR.CFG, circus = CCR.circus, skyArt = CCR.constellations;
 
   const AHEAD = 3400, BEHIND = 2600;      // janela de pista mantida em volta do jogador (px)
   const CELL_W = 760, CELL_H = 700;       // células do campo de planetas
@@ -972,6 +1248,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.items = [];                    // tudo que se pega ou se atropela
       this.pool = [];                     // objetos reciclados
       this.planets = [];
+      this.consts = [];                   // constelações à vista
+      this.tune = CCR.tuning;             // alturas e frequências dos brinquedos (ver config.js)
+      this.probe = null;                  // quem mede o que foi pego ou perdido (modo DEV)
       this.cells = new Map();             // células do espaço já povoadas
       this.reset(1, false);
     }
@@ -989,7 +1268,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // balão-presente: sorteio à parte, para não mudar o resto do mundo
       this.gifts = false; this.giftRnd = rng(seed ^ 0x61F7); this.giftsMade = 0;
       this.giftWait = this.giftRnd.range(CCR.GIFTS.balloon.first[0], CCR.GIFTS.balloon.first[1]);
-      this.last = '';
+      this.last = ''; this.lastSky = '';
+      // brinquedos no céu: também com sorteio próprio
+      this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.buildHill();
       this.extendRoad(0);
     }
@@ -1000,17 +1281,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       it.on = true; it.t = 0; it.ph = this.rnd() * TAU; it.w = 0; it.h = 0; it.v = 1;
       it.gold = false; it.home = false; it.free = false; it.life = 1e9; it.air = false;
       it.orb = null; it.ramp = null; it.tint = 0;
+      it.con = null; it.ci = 0; it.near = 1e9; it.ny = 0;
       this.items.push(it);
       return it;
     }
     drop(i) {
       const it = this.items[i], end = this.items.pop();
+      if (this.probe && it.near < 1e9) this.probe.gone(it);
       if (it !== end) this.items[i] = end;
       if (it.ramp) {
         const k = this.terrain.ramps.indexOf(it.ramp);
         if (k >= 0) this.terrain.ramps.splice(k, 1);
       }
-      it.orb = null; it.ramp = null;
+      it.orb = null; it.ramp = null; it.con = null;
       if (this.pool.length < 400) this.pool.push(it);
     }
 
@@ -1063,7 +1346,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         ['trilha', 'barreira', 'rampa', 'trilha', 'cones'], ['rampa', 'lama', 'trilha', 'cama', 'trilha'],
         ['trilha', 'hidrante', 'cones', 'rampa', 'trilha'], ['cones', 'trilha', 'barreira', 'rampa', 'trilha'],
         ['lama', 'rampa', 'trilha', 'hidrante', 'trilha'], ['trilha', 'rampa', 'barreira', 'trilha', 'barril'],
-        ['rampa', 'trilha', 'cones', 'cama', 'trilha']
+        ['rampa', 'trilha', 'cones', 'cama', 'trilha'],
+        ['trilha', 'cones', 'rampa', 'trilha', 'tenda'], ['cones', 'rampa', 'trilha', 'tenda', 'trilha'],
+        ['rampa', 'trilha', 'cones', 'trilha', 'canhao'], ['trilha', 'barreira', 'rampa', 'trilha', 'canhao'], ['trilha', 'lama', 'rampa', 'trilha', 'tenda']
       ];
       const plan = r.pick(plans);
       spots.forEach((x, i) => {
@@ -1079,6 +1364,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           }
           case 'hidrante': this.hydrant(x + 40); this.starColumn(x + 60, 170, 4, 74); break;
           case 'cama': this.tramp(x + 30); this.starArc(x + 30, this.terrain.base(x) - 60, 640, -900, 7, 0.15); break;
+          case 'tenda': circus.add.tent(this, x + 40); this.starColumn(x + 250, 420, 6, 90); break;
+          case 'canhao': circus.add.roadCannon(this, x + 40); this.starArc(x + 130, this.terrain.base(x + 40) - 140, 1130, -1130, 7, 0.13); break;
           case 'barril': this.barrel(x + 30); this.starArc(x + 60, this.terrain.base(x) - 60, 1050, -820, 7, 0.15); break;
         }
       });
@@ -1094,7 +1381,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const bag = [
         ['trilha', 1.0], ['rampa', 1.5], ['cama', 1.25], ['hidrante', 1.0], ['barril', 1.15],
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
-        ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6]
+        ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
+        ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7]
       ];
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
@@ -1103,7 +1391,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.last = kind;
       const T = this.terrain;
       switch (kind) {
-        case 'trilha': this.starLine(x, r.int(5, 8), 56, 44); return 560;
+        case 'trilha': this.starLine(x, r.int(5, 8), 56, 44); if (r.chance(0.45 * this.tune.horn.freq)) this.refill(x + 500, T.base(x + 500) - 46, false); return 600;
         case 'rampa': {
           this.starLine(x, 3, 56, 44);
           const q = this.ramp(x + 230, 190, r.range(74, 96));
@@ -1121,6 +1409,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         }
         case 'barreira': this.barricade(x + 120); this.starArc(x, T.base(x) - 50, 560, -430, 6, 0.09); return 600;
         case 'lama': { const len = r.range(170, 260); this.mud(x + 170, len); this.starLine(x + 170 - len / 2, 5, len / 4, 104); return 640; }
+        case 'canhao': circus.add.roadCannon(this, x + 90); this.starArc(x + 175, T.base(x + 90) - 130, 1130, -1130, 8, 0.13); return 1100;
+        case 'tenda': circus.add.tent(this, x + 110); this.starColumn(x + 230, 420, 7, 96); if (r.chance(0.5)) this.refill(x + 300, T.base(x + 300) - 1150, r.chance(0.3)); return 860;
         case 'bate-e-voa': this.barricade(x + 60); this.barrel(x + 230); this.starArc(x + 230, T.base(x + 230) - 60, 940, -940, 7, 0.16); return 1080;
         default: {                          // circuito: rampa que cai na cama elástica
           const q = this.ramp(x + 40, 190, 84);
@@ -1133,14 +1423,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ---------- céu: um pequeno grupo de estrelas à frente da trajetória ---------- */
     airPiece(run) {
-      const r = this.airRnd, b = run.body, g = C.G * run.gf;
+      const r = this.airRnd, b = run.body, g = C.G * run.gf, tune = this.tune.horn;
       const t = r.range(1.05, 1.5);
       let x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t;
       const off = r.range(-230, 190);      // fora da linha: pede um risco para alcançar
-      y += off;
+      y += off + tune.dy;
       const floor = this.terrain.base(x) - 330;
       if (y > floor) return false;
-      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh), big = r.chance(0.28);
+      const low = run.charges < run.maxCharges, fresh = 1 - run.wear, fill = r.chance((low ? 0.85 : 0.42) * fresh * tune.freq), big = r.chance(0.28);
       const dir = Math.atan2(b.vy + g * t, b.vx), gold = -y > C.STRATO;
       switch (r.int(0, fresh > 0.6 ? 3 : 2)) {
         case 0:                            // roda com prêmio no meio
@@ -1192,10 +1482,29 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
 
     /* ---------- planetas ---------- */
-    lightField(x, y) { this.clearField(); this.field = true; this.fillField(x, y, true); }
+    lightField(x, y) {
+      this.clearField(); this.field = true;
+      // uma constelação garantida logo abaixo de onde o drone solta o piloto
+      const j = Math.floor(-y / CELL_H) - 1, off = j & 1 ? 0.5 : 0;
+      this.forced = 2 * Math.round(((x + 380) / CELL_W - 1 - off) / 2) * 4096 + j;
+      this.fillField(x, y, true);
+    }
     clearField() {
-      this.field = false; this.planets.length = 0; this.cells.clear(); this.cellAt = NaN;
-      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb) this.drop(i);
+      this.field = false; this.planets.length = 0; this.consts.length = 0; this.cells.clear(); this.cellAt = NaN; this.forced = NaN;
+      for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].orb || this.items[i].con) this.drop(i);
+    }
+    /* As constelações ocupam duas células vizinhas, sem planetas no meio. Devolve a célula da
+       esquerda se (i, j) faz parte de uma, ou null. São mais comuns perto da altitude ajustada. */
+    constelAt(i, j) {
+      const L = i & ~1, t = this.tune.constel, mid = (L + 1 + (j & 1 ? 0.5 : 0)) * CELL_W, d = ((j + 0.5) * CELL_H - t.alt) / 1700;
+      if (mid - CELL_W < C.WALL_X + 200) return null;
+      if (L * 4096 + j === this.forced) return L;
+      return rng(hash3(this.seed ^ 0x5C0B, L, j))() < 0.19 * t.freq * (0.45 + 0.9 * Math.exp(-d * d)) ? L : null;
+    }
+    constel(name, x, y, key, tint) {
+      const con = skyArt.make(name, x, y, tint); con.key = key;
+      con.pts.forEach((p, i) => { const s = this.star(p.x, p.y, true); s.v = 1; s.air = true; s.con = con; s.ci = i; });
+      this.consts.push(con); return con;
     }
     fillField(x, y, intro) {
       const cx = Math.floor(x / CELL_W), row = Math.floor(-y / CELL_H), here = cx * 4096 + row;
@@ -1208,6 +1517,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           const key = i * 4096 + j;
           if (this.cells.has(key)) continue;
           this.cells.set(key, true);
+          const left = this.constelAt(i, j);
+          if (left !== null) {
+            if (left === i) { const q = rng(hash3(this.seed ^ 0xE57, i, j)); this.constel(key === this.forced ? q.pick(skyArt.SHAPES) : skyArt.pick(q), (i + 1 + (j & 1 ? 0.5 : 0)) * CELL_W, -(j + 0.5) * CELL_H, key, q.int(0, 4)); }
+            continue;
+          }
           const r = rng(hash3(this.seed, i, j));
           // fileiras desencontradas, como tijolos: quem passa por um vão acha o próximo planeta
           const mx = (i + 0.5 + (j & 1 ? 0.5 : 0)) * CELL_W, my = -(j + 0.5) * CELL_H;
@@ -1241,7 +1555,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (Math.abs(i - cx) > 4 || Math.abs(j - row) > 5) this.cells.delete(key);
       }
       for (let i = P.length - 1; i >= 0; i--) if (!this.cells.has(P[i].key)) { P[i] = P[P.length - 1]; P.pop(); }
-      for (let i = items.length - 1; i >= 0; i--) if (items[i].orb && !this.cells.has(items[i].orb.key)) this.drop(i);
+      for (let i = this.consts.length - 1; i >= 0; i--) if (!this.cells.has(this.consts[i].key)) this.consts.splice(i, 1);
+      for (let i = items.length - 1; i >= 0; i--) { const o = items[i].orb || items[i].con; if (o && !items[i].home && !this.cells.has(o.key)) this.drop(i); }
     }
 
     /* ---------- passo do mundo (uma vez por quadro) ---------- */
@@ -1251,6 +1566,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
+      }
+      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
+        this.skyWait -= dt;
+        if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k : 0.3; }
       }
       const G = CCR.GIFTS.balloon;
       if (this.gifts && !run.over && this.giftsMade < G.max && (run.phase === 'SPACE_PINBALL' || (run.phase === 'FLYING' && run.body.touchT > 0.3))) {
@@ -1272,10 +1591,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        const far = it.orb ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
+        if (it.k === 'trapeze' && !(run.held && run.held.it === it)) circus.update(it, dt);
+        if (this.probe && it.on) this.probe.see(it, run);
+        const far = it.orb || it.con ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
       }
       if (this.field) {
+        for (const k of this.consts) { k.t += dt; for (const p of k.pts) if (p.lit) p.t += dt; }
         if (run.phase === 'SPACE_PINBALL') this.fillField(px, py, false);
         else if (-py < FIELD_LO - 4300) this.clearField();
         for (const p of this.planets) {
@@ -1300,7 +1622,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const CCR = root.CCR;
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
-  const C = CCR.CFG;
+  const C = CCR.CFG, circus = CCR.circus;
 
   const HANG = 158;            // distância do centro do drone até o piloto pendurado
   const GRAB = 96;             // raio para se agarrar ao trapézio
@@ -1334,6 +1656,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
       this.first = !!opts.first;
 
+      this.world.tune = opts.tune || CCR.tuning;
       this.world.reset(opts.seed >>> 0, this.first);
       this.world.gifts = !!opts.gifts;
       this.terrain = this.world.terrain;
@@ -1355,6 +1678,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
       this.mudT = 0; this.jetT = 0;
+      this.held = null;                      // canhão ou trapézio que está segurando o piloto
+      this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
+      this.drawn = 0;                        // constelações completas
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
@@ -1362,6 +1688,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     get distance() { return Math.max(0, Math.floor(this.maxX / C.PX_M)); }
     get altitude() { return Math.max(0, -this.body.y - FOOT) / C.PX_M; }
+    /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
+    get points() { return (this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -1436,6 +1764,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
     boost(dx, dy) {
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
+      if (this.held) { if (this.held.k !== 'trapeze' || this.held.t < 0.15 || this.charges <= 0) return false; circus.letGo(this); }   // riscar no trapézio solta antes da hora
       if (this.boostCd > 0) return false;
       const len = Math.hypot(dx, dy);
       if (!(len > 0)) return false;
@@ -1464,7 +1793,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     callDrone() {
       const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
       if (this.free > 0) this.free--; else this.calls--;
       Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
       this.emit('drone-call');
@@ -1479,6 +1808,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt;
       if (this.streakT <= 0) this.streak = 0;
+      if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t);
       if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
       if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
@@ -1492,6 +1822,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     sub(h) {
       const b = this.body, T = this.terrain, d = this.drone;
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
+      if (this.held) { this.gf = gravityAt(-b.y); circus.hold(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
       const spaceF = ease(C.G_FADE_LO, C.G_FADE_HI, alt);
@@ -1633,7 +1964,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           const dy = it.y - b.y, d = Math.hypot(dx, dy);
           if (it.k === 'star') {
             if (it.free && !it.home) continue;            // ainda saltando para fora do planeta
-            if (d < reach || it.home) {                   // ímã: a estrela persegue o piloto
+            // desenho quase completo puxa as estrelas que faltam de mais longe
+            if (d < (it.con ? reach + 230 * it.con.got / it.con.pts.length : reach) || it.home) {                   // ímã: a estrela persegue o piloto
               it.home = true; it.orb = null; it.free = false;
               const sp = 780 + b.speed * 1.15, u = Math.min(1, sp * h / (d || 1));
               it.x -= dx * u; it.y -= dy * u; it.air = true;
@@ -1642,8 +1974,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           } else if (d < (lift ? 120 : it.k === 'gift' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else this.refill(it); }
           continue;
         }
-        if (it.k === 'ramp') continue;
+        if (it.k === 'ramp' || this.held) continue;
         if (dx > 420 || dx < -420) continue;
+        if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
           case 'cone':
@@ -1694,10 +2027,23 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     gain(n, x, y) { this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
-      const n = it.v * (this.phase === 'SPACE_PINBALL' ? this.mult : 1);
+      const n = it.v * this.points;
       this.stars += n;
       this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;
       this.emit('star', n, it.x, it.y, it.gold);
+      if (it.con) this.light(it.con, it.ci);
+    }
+    /* Acende uma estrela da constelação; a última paga o bônus. */
+    light(con, i) {
+      const p = con.pts[i]; if (p.lit) return;
+      p.lit = true; p.t = 0; con.got++;
+      this.emit('link', con, p);
+      // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
+      if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
+      if (con.got < con.pts.length) return;
+      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus;
+      this.world.shower(this.body.x, this.body.y, 6);
+      this.emit('constel', con, con.bonus);
     }
     refill(it) {
       // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
@@ -1789,7 +2135,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           }
           d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
           d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
-          if (dist < GRAB) this.grab();
+          if (dist < GRAB && !this.held) this.grab();
           else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
           else if (d.sure && d.t > 9) this.droneGone();
           break;
@@ -1799,7 +2145,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
           d.x += d.vx * dt; d.y += d.vy * dt;
           d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
-          if (dist < GRAB || d.t > 3) this.grab();
+          if (!this.held && (dist < GRAB || d.t > 3)) this.grab();
           break;
         }
         case 'boom':
@@ -1888,6 +2234,282 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   Run.HANG = HANG;
 
   CCR.Run = Run;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* autoplay.js — o robô que joga sozinho no modo DEV.
+   Usa as mesmas entradas de quem joga (segurar, soltar, pular, riscar, pilotar): não mexe na
+   física nem enxerga nada além do que está à frente, dentro da distância de uma tela.
+
+   No ar, a cada instante ele imagina o voo de 1,8 s para cada risco possível, soma o que
+   cada caminho alcança (brinquedos, buzinas, constelações, planetas, drone) e só gasta uma
+   carga quando o ganho paga o custo. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { rng, clamp } = CCR.math;
+  const C = CCR.CFG;
+  /* Quanto vale alcançar cada coisa e a que distância conta como alcançada (px). */
+  const WORTH = {
+    cannon: [15, 84], trapeze: [15, 90], ring: [13, 58], tent: [12, 70], tramp: [7, 60], barrel: [9, 60], hydrant: [4, 46],
+    horn: [6, 66], spray: [10, 66], gift: [11, 80], star: [0.45, 100]
+  };
+  const ANGLES = [-1.4, -1.05, -0.78, -0.52, -0.26, 0, 0.6, 1.2, -1.95];
+  /* Pesos da decisão: preço de gastar a última carga, as poucas, as muitas e o tanque cheio;
+     valor do drone, de avançar e de subir 100 m, de cair devagar; quando está devagar demais. */
+  const P = { last: 16, few: 8, many: 7, full: 3, drone: 30, far: 3, high: 3.85, fall: 5, wait: 0.1, slow: 330 };
+  const STEP = 0.06, LOOK = 30;                               // 30 passos de 0,06 s
+
+  class AutoPlayer {
+    /* skill de 0 a 1: menos hábil reage mais devagar e erra a mira. */
+    constructor(run, seed, skill) { this.run = run; this.skill = skill === undefined ? 1 : skill; this.r = rng((seed || 1) ^ 0xB07); this.think = 0; this.stuck = 0; this.jumped = null; this.near = []; this.plan = null; }
+
+    step(dt) {
+      const run = this.run; if (run.over) return;
+      switch (run.phase) {
+        case 'LAUNCH': this.hill(); break;
+        case 'DRONE_ASCENT': this.lift(); break;
+        default: this.fly(dt);
+      }
+    }
+
+    /* Largada perfeita: enche o medidor e solta no meio do verde, vez após vez. */
+    hill() {
+      const run = this.run, b = run.body, aim = C.METER_LO + (C.METER_HI - C.METER_LO) * (0.4 + (1 - this.skill) * (this.r() - 0.5) * 3);
+      if (!run.holding) { if (b.touchT < 0.12) run.holdStart(); }
+      else if (run.meter >= aim || run.holdT > 0.62) run.holdEnd();
+      if (run.veh.smash) return;
+      for (const it of run.world.items) {
+        if (!it.on || !(it.k === 'cone' || it.k === 'barricade' || it.k === 'mud')) continue;
+        const dx = it.x - it.w - b.x; if (dx < 20 || dx > 40 + b.vx * 0.2 || this.jumped === it) continue;
+        this.jumped = it; if (this.r() < this.skill) run.hop();
+      }
+    }
+    /* Pendurado no drone: segue a fileira de estrelas. */
+    lift() {
+      const run = this.run, b = run.body; let best = null;
+      for (const it of run.world.items) if (it.on && it.k === 'star' && !it.home && it.y < b.y - 80 && (!best || it.y > best.y)) best = it;
+      run.steer(best ? clamp((best.x - b.x) / 160, -1, 1) * this.skill : 0);
+    }
+
+    fly(dt) {
+      const run = this.run, b = run.body; if (run.held) { this.stuck = 0; return; }
+      // quase parando no chão: não espera, sai do lugar
+      this.stuck = b.touchT < 0.12 && b.speed < P.slow ? this.stuck + dt : 0;
+      if (this.stuck > P.wait && run.charges > 0) { if (run.boost(1, -0.75)) { this.stuck = 0; this.think = 0.35; } return; }
+      this.think -= dt; if (this.think > 0) return;
+      this.think = 0.12 + (1 - this.skill) * 0.35;
+      if (run.charges <= 0 || this.r() > 0.35 + 0.65 * this.skill) return;
+      this.look();
+      const idle = this.score(b.vx, b.vy), left = run.charges, price = left === 1 ? P.last : left < 4 ? P.few : left === run.maxCharges ? P.full : P.many;
+      let best = idle + price, dir = null;
+      for (const a of ANGLES) {
+        const ux = Math.cos(a), uy = Math.sin(a), along = b.vx * ux + b.vy * uy, dv = C.BOOST * run.veh.boost + (along < 0 ? -along * 0.8 : 0);
+        const s = this.score(b.vx + ux * dv, b.vy + uy * dv); if (s > best) { best = s; dir = a; }
+      }
+      if (dir === null) return;
+      dir += (this.r() - 0.5) * (1 - this.skill) * 0.9;
+      if (run.boost(Math.cos(dir), Math.sin(dir))) this.think = 0.4;
+    }
+
+    /* O que está ao alcance dos olhos. */
+    look() {
+      const run = this.run, b = run.body, d = run.drone, room = run.maxCharges - run.charges, out = this.near; out.length = 0;
+      for (const it of run.world.items) {
+        const w = WORTH[it.k]; if (!w || !it.on || !it.v || it.home) continue;
+        const dx = it.x - b.x, dy = it.y - b.y; if (dx < -500 || dx > 2300 || dy < -1700 || dy > 1900) continue;
+        let v = w[0], r = w[1], y = it.y;
+        if (it.k === 'horn' || it.k === 'spray') v = room > 0 ? v * Math.min(1, room / it.v) + (run.charges < 2 ? 4 : 0) : 1;
+        else if (it.k === 'star') { if (it.con) { v = 1.1 + 2.2 * it.con.got / it.con.pts.length; r = 170; } else if (run.phase === 'SPACE_PINBALL') r = 160; }
+        else if (!it.air && it.k !== 'gift') y -= 46;                      // peça do chão: mira no meio dela
+        out.push({ x: it.x, y, v, r2: r * r });
+      }
+      if (d.mode === 'cross' && !d.sure && run.wear < 0.8) out.push({ x: d.x + d.vx * 0.5, y: d.y + CCR.Run.HANG, v: P.drone, r2: 190 * 190 });
+      if (out.length > 90) { out.sort((p, q) => q.v - p.v); out.length = 90; }
+    }
+
+    /* Imagina o voo com esta velocidade e devolve a nota do caminho. */
+    score(vx, vy) {
+      const run = this.run, b = run.body, T = run.terrain, g = C.G * run.gf * STEP, near = this.near, n = near.length, space = run.phase === 'SPACE_PINBALL';
+      let x = b.x, y = b.y, s = 0, top = y; for (let i = 0; i < n; i++) near[i].hit = false;
+      for (let k = 1; k <= LOOK; k++) {
+        vy += g; x += vx * STEP; y += vy * STEP; if (y < top) top = y;
+        const fade = 1 - k / LOOK * 0.35;
+        for (let i = 0; i < n; i++) { const q = near[i]; if (q.hit) continue; const dx = q.x - x, dy = q.y - y; if (dx * dx + dy * dy < q.r2) { q.hit = true; s += q.v * fade; } }
+        if (space) { for (const p of run.world.planets) if (Math.abs(p.x - x) < p.r + 30 && Math.hypot(p.x - x, p.y - y) < p.r + 30) return s + 5 * fade + Math.max(0, b.y - top) / 400; }
+        else if ((k & 1) && y > T.base(x) - 30) { s -= P.fall * fade * (1 - Math.min(1, Math.abs(vx) / 900)); break; }     // cair devagar é o fim da corrida
+      }
+      return s + clamp((x - b.x) / 1000, -1, 3) * P.far + Math.min(1.6, Math.max(0, b.y - top) / 1000) * P.high;
+    }
+  }
+  AutoPlayer.WEIGHTS = P;
+  CCR.AutoPlayer = AutoPlayer;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* telemetry.js — mede cada corrida e sugere onde pôr os brinquedos. Sem tela: também roda
+   no Node (node tests/ajuste.js).
+
+   Telemetria: por onde o piloto passou, onde perdeu velocidade, os picos de altura, o que
+   foi pego ou perdido e a que distância passou do que perdeu.
+   Trial:      joga corridas inteiras em pedacinhos, para comparar ajustes nas mesmas pistas
+               sem travar a tela.
+
+   O Índice de Diversão é uma fórmula, não a opinião de alguém: junta ritmo, variedade,
+   alcance, altura e coleta numa nota de 0 a 100. Serve para comparar um ajuste com outro. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { clamp } = CCR.math;
+  const KEY = 'clown-chaos-rider:dev', KEEP = 16, POINTS = 360;
+  const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
+  /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
+  const JOY = {
+    'cannon-in': 'canhao', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', hydrant: 'hidrante', ramp: 'rampa',
+    boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
+  };
+  const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
+  const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
+  const median = a => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
+
+  /* Nota de 0 a 100 de uma corrida já medida. */
+  function fun(r) {
+    const flow = 1 - r.dead, kinds = Math.min(1, r.kinds / 9), far = 1 - Math.exp(-r.d / 2500), high = 1 - Math.exp(-r.a / 1200);
+    const pick = 1 - Math.min(1, Math.abs(r.pick - 0.65) / 0.65);          // pegar tudo é fácil demais; pegar nada frustra
+    return 100 * (0.32 * flow + 0.2 * kinds + 0.16 * far + 0.14 * high + 0.18 * pick);
+  }
+
+  class Telemetry {
+    constructor() { this.on = false; }
+    begin(run, bot) {
+      this.run = run; this.on = true; this.bot = !!bot; run.world.probe = this;
+      this.path = []; this.every = 0.12; this.loss = []; this.peak = []; this.t = 0; this.next = 0; this.gap = 0; this.dead = 0; this.kinds = {};
+      this.old = [0, 0, 0, 0, 0, 0, 0, 0]; this.oldT = 0; this.k = 0; this.upY = 0; this.up = false; this.lossT = 0;
+      this.seen = {}; this.got = {}; this.off = {}; this.space = [];
+    }
+    event(e) {
+      if (!this.on) return; const j = JOY[e]; if (!j) return;
+      this.kinds[j] = (this.kinds[j] || 0) + 1;
+      if (this.gap > QUIET) this.dead += this.gap - QUIET;
+      this.gap = 0;
+    }
+    /* Chamado pelo mundo: guarda a menor distância entre o piloto e cada peça. */
+    see(it, run) {
+      if (!PICK[it.k] && !it.air) return; const dx = it.x - run.body.x, dy = it.y - run.body.y, d = Math.hypot(dx, dy);
+      if (d < it.near) { it.near = d; it.ny = -dy; }
+    }
+    gone(it) { if (this.on) this.count(it, PICK[it.k] ? !it.on : !it.v); }
+    count(it, got) {
+      const k = it.k === 'spray' ? 'horn' : it.k; if (!PICK[it.k] && TOYS.indexOf(k) < 0) return;
+      if (!got && it.near > 620) return;                      // nunca esteve ao alcance: não conta como perdida
+      this.seen[k] = (this.seen[k] || 0) + 1; if (got) this.got[k] = (this.got[k] || 0) + 1;
+      if (k !== 'star' && k !== 'gift') (this.off[k] = this.off[k] || []).push(got ? 0 : it.ny);
+    }
+
+    step(dt) {
+      if (!this.on) return; const run = this.run, b = run.body, sp = b.speed; this.t += dt; this.gap += dt;
+      if (run.phase === 'LAUNCH') this.gap = 0;
+      if (this.t >= this.next) {
+        this.next = this.t + this.every; this.path.push(Math.round(b.x / 10), Math.round(b.y / 10));
+        if (this.path.length > POINTS * 2) { const p = []; for (let i = 0; i < this.path.length; i += 4) p.push(this.path[i], this.path[i + 1]); this.path = p; this.every *= 2; }
+        if (run.phase === 'SPACE_PINBALL') this.space.push(-b.y);
+      }
+      // perda de velocidade: mais da metade em 0,4 s, com o piloto no chão
+      this.oldT += dt; if (this.oldT >= 0.05) { this.oldT = 0; this.old[this.k] = sp; this.k = (this.k + 1) & 7; }
+      const was = this.old[this.k]; this.lossT -= dt;
+      if (run.phase === 'FLYING' && !run.held && b.touchT < 0.1 && was > 330 && sp < was * 0.5 && this.lossT <= 0) { this.lossT = 1.2; this.loss.push(Math.round(b.x / 10), Math.round(b.y / 10)); }
+      // pico: parou de subir bem acima de onde começou a subir
+      if (b.vy < 0) { if (!this.up) { this.up = true; this.upY = b.y; } }
+      else if (this.up) { this.up = false; if (this.upY - b.y > 500 && !run.held) this.peak.push(Math.round(b.x / 10), Math.round(b.y / 10)); }
+    }
+
+    /* Fecha a corrida e devolve um registro pequeno, pronto para guardar. */
+    end() {
+      if (!this.on) return null; const run = this.run, s = run.summary(), b = run.body; this.on = false; run.world.probe = null;
+      for (const it of run.world.items) if (it.on && it.near < 620 && it.x < b.x + 200) this.count(it, false); // o que ficou para trás
+      if (this.gap > QUIET) this.dead += this.gap - QUIET;
+      this.path.push(Math.round(b.x / 10), Math.round(b.y / 10)); this.loss.push(Math.round(b.x / 10), Math.round(b.y / 10));      // onde parou
+      const top = []; for (let i = 0; i < this.peak.length; i += 2) top.push([this.peak[i], this.peak[i + 1]]); top.sort((p, q) => p[1] - q[1]);
+      const seen = Object.assign({}, this.seen), got = Object.assign({}, this.got), sum = o => Object.keys(o).reduce((q, k) => q + o[k], 0), off = {};
+      for (const k in this.off) off[k] = Math.round(median(this.off[k]));
+      const r = { bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
+      r.fun = fun(r); return r;
+    }
+  }
+
+  /* Médias de um conjunto de corridas. */
+  function stats(runs) {
+    const seen = {}, got = {}, off = {};
+    for (const r of runs) { for (const k in r.seen) { seen[k] = (seen[k] || 0) + r.seen[k]; got[k] = (got[k] || 0) + (r.got[k] || 0); } for (const k in r.off) (off[k] = off[k] || []).push(r.off[k]); }
+    const rate = {}, shift = {}; for (const k in seen) rate[k] = got[k] / seen[k]; for (const k in off) shift[k] = mean(off[k]);
+    return { n: runs.length, d: mean(runs.map(r => r.d)), a: mean(runs.map(r => r.a)), pick: mean(runs.map(r => r.pick)), fun: mean(runs.map(r => r.fun)), dead: mean(runs.map(r => r.dead)), t: mean(runs.map(r => r.t)), con: mean(runs.map(r => r.con)), sp: median(runs.map(r => r.sp).filter(v => v > 0)), rate, shift };
+  }
+
+  /* Compara duas listas de corridas nas mesmas pistas: ganho médio, quanto dele pode ser
+     sorte (erro padrão) e em quantas pistas houve melhora. */
+  function versus(a, b) {
+    const diff = a.map((r, i) => b[i].fun - r.fun), m = mean(diff), sd = Math.sqrt(mean(diff.map(v => (v - m) * (v - m))));
+    return { gain: m, noise: sd / Math.sqrt(Math.max(1, diff.length)), wins: diff.filter(v => v > 0).length, n: diff.length };
+  }
+
+  /* Trechos da pista (60 m cada) onde várias corridas perderam velocidade. */
+  function deadZones(runs) {
+    const bins = {}; for (const r of runs) { const mine = {}; for (let i = 0; i < r.loss.length; i += 2) mine[Math.floor(r.loss[i] / 60)] = 1; for (const k in mine) bins[k] = (bins[k] || 0) + 1; }
+    const least = Math.max(2, Math.ceil(runs.length * 0.18)); return Object.keys(bins).filter(k => bins[k] >= least && k >= 0).map(k => ({ x0: k * 600, x1: k * 600 + 600, n: bins[k] })).sort((p, q) => p.x0 - q.x0);
+  }
+
+  /* ---------- otimizador ---------- */
+  /* A partir das medidas, três propostas: só alturas, só frequências, e as duas juntas. */
+  function propose(runs, tune) {
+    const s = stats(runs), at = CCR.cleanTuning(tune), hi = CCR.cleanTuning(tune), of = CCR.cleanTuning(tune), L = CCR.TUNING_LIMITS;
+    for (const k of ['horn'].concat(TOYS)) {
+      const r = s.rate[k]; if (r === undefined) continue;
+      hi[k].dy = clamp(at[k].dy + clamp((s.shift[k] || 0) * 0.7, -90, 90), L.dy[0], L.dy[1]);      // leva a peça para onde o voo passa de verdade
+      // pouco alcançada aparece menos vezes; bem alcançada, mais, e mais ainda se sobra tempo morto
+      of[k].freq = clamp(at[k].freq * (1 + clamp((r - 0.4) * 0.6 + (s.dead - 0.08) * 1.2, -0.25, 0.35)), L.freq[0], L.freq[1]);
+    }
+    if (s.sp) hi.constel.alt = clamp(at.constel.alt + (s.sp - at.constel.alt) * 0.7, L.alt[0], L.alt[1]);
+    of.constel.freq = clamp(at.constel.freq * (1 + clamp(((s.rate.star || 0) - 0.5) * 0.5, -0.2, 0.25)), L.freq[0], L.freq[1]);
+    const both = CCR.cleanTuning(hi); for (const k in both) both[k].freq = of[k].freq;
+    return [both, hi, of];
+  }
+
+  /* Joga as mesmas pistas com cada ajuste. work(ms) avança um pouco e devolve de 0 a 1. */
+  class Trial {
+    constructor(tunes, seeds, opts) { this.tunes = tunes; this.seeds = seeds; this.opts = opts || {}; this.i = 0; this.res = tunes.map(() => []); this.run = null; this.total = tunes.length * seeds.length; this.done = false; this.tele = new Telemetry(); }
+    work(ms) {
+      const now = () => (root.performance ? root.performance.now() : Date.now()), end = now() + ms;
+      while (!this.done && now() < end) {
+        if (!this.run) this.next();
+        for (let q = 0; q < 60 && !this.run.over; q++) { this.bot.step(1 / 60); this.run.step(1 / 60); this.tele.step(1 / 60); }
+        if (this.run.over) { this.res[Math.floor(this.i / this.seeds.length)].push(this.tele.end()); this.run = null; if (++this.i >= this.total) this.done = true; }
+      }
+      return this.i / this.total;
+    }
+    next() {
+      const n = this.i % this.seeds.length, seed = this.seeds[n], tune = this.tunes[Math.floor(this.i / this.seeds.length)];
+      if (!this.sim) this.sim = new CCR.Run(e => this.tele.event(e));
+      this.run = this.sim; this.run.start(Object.assign({}, this.opts, { seed, tune, first: false }));
+      // metade das pistas com mão firme, metade com mão de gente comum
+      this.bot = new CCR.AutoPlayer(this.run, seed, n % 2 ? 0.5 : 1); this.tele.begin(this.run, true);
+    }
+    stats() { return this.res.map(stats); }
+  }
+
+  /* ---------- memória no aparelho ---------- */
+  const ints = (a, max) => (Array.isArray(a) ? a.slice(0, max).map(v => (isFinite(v) ? Math.round(v) : 0)) : []), even = a => (a.length & 1 ? a.slice(0, -1) : a);
+  const nums = o => { const q = {}; if (o && typeof o === 'object') for (const k of ['star', 'horn', 'gift'].concat(TOYS)) if (isFinite(o[k])) q[k] = Number(o[k]); return q; };
+  function cleanRun(r) {
+    if (!r || typeof r !== 'object') return null; const q = { bot: r.bot === true }; for (const k of ['d', 'a', 's', 't', 'dead', 'kinds', 'pick', 'sp', 'con']) q[k] = isFinite(r[k]) ? Number(r[k]) : 0;
+    q.seen = nums(r.seen); q.got = nums(r.got); q.off = nums(r.off); q.path = even(ints(r.path, POINTS * 2 + 8)); q.loss = even(ints(r.loss, 200)); q.peak = even(ints(r.peak, 6)); q.fun = fun(q); return q;
+  }
+  function load() {
+    let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; } raw = raw && typeof raw === 'object' ? raw : {};
+    return { on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
+  }
+  function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
+
+  CCR.telemetry = { Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -2337,6 +2959,31 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     flip(n) { if (!this.ok('flip', 0.1)) return; const t = this.now(); for (let i = 0; i < 2 + Math.min(4, n); i++) this.tone('triangle', note(523, PENTA[i + 1]), note(523, PENTA[i + 1]), t + i * 0.05, 0.14, 0.17); }
     bird() { if (!this.ok('bird', 0.3)) return; const t = this.now(); this.tone('sine', 1500, 2300, t, 0.08, 0.1); }
+
+    /* ---------- circo ---------- */
+    /* Entrar no canhão: tampa abafada e o chiado do pavio, que sobe até a hora do tiro. */
+    fuse() { if (!this.ok('fuse', 0.2)) return; const t = this.now(); this.tone('sine', 210, 90, t, 0.1, 0.4); this.puff('highpass', 2600, 7200, t + 0.03, 0.36, 0.3, { a: 0.05 }); for (let i = 0; i < 7; i++) this.puff('bandpass', 3200 + Math.random() * 2600, 2000, t + 0.05 + i * 0.05, 0.025, 0.24, { q: 3 }); this.tone('triangle', 320, 940, t + 0.06, 0.32, 0.10, { a: 0.05 }); }
+    /* Disparo: pancada grave que se sente mais do que se ouve, estouro e assobio de quem voou. */
+    cannon() {
+      if (!this.ok('cannon', 0.12)) return; const t = this.now();
+      this.tone('sine', 118, 24, t, 0.95, 0.95, { a: 0.002 }); this.tone('triangle', 74, 30, t, 0.5, 0.5, { a: 0.002 }); this.puff('lowpass', 2600, 70, t, 0.8, 0.95, { a: 0.002, q: 0.6 }); this.puff('highpass', 1800, 4200, t, 0.05, 0.4);
+      this.tone('sine', 480, 1500, t + 0.07, 0.5, 0.15, { slide: 0.45, vib: 8, depth: 26 });
+    }
+    /* Trapézio: madeira e corda rangendo na pegada, vento crescente no balanço. */
+    swing() { if (!this.ok('swing', 0.15)) return; const t = this.now(); this.wood(t, 0.22); this.tone('sawtooth', 150, 205, t + 0.05, 0.3, 0.07, { lp: 900, vib: 13, depth: 24 }); this.puff('bandpass', 380, 1500, t + 0.05, 0.7, 0.3, { a: 0.3, q: 0.9 }); }
+    fling() { if (!this.ok('fling', 0.15)) return; const t = this.now(); this.puff('bandpass', 600, 3000, t, 0.4, 0.42, { q: 0.7 }); [0, 4, 7].forEach((s, i) => this.tone('triangle', note(587, s), note(587, s + 0.4), t + i * 0.06, 0.18, 0.2)); }
+    /* Aro de fogo: labareda e um acorde subindo. */
+    flame() { if (!this.ok('flame', 0.15)) return; const t = this.now(); this.puff('lowpass', 500, 3800, t, 0.55, 0.6, { a: 0.05, q: 0.5 }); this.puff('bandpass', 900, 260, t + 0.18, 0.6, 0.3); [0, 5, 9, 12].forEach((s, i) => this.tone('sawtooth', note(392, s), note(392, s), t + i * 0.05, 0.22, 0.10, { lp: 2600 })); }
+    tent(kick) { if (!this.ok('tent', 0.12)) return; const t = this.now(), k = clamp(kick / 2300, 0.5, 1); this.spring(84, 250 + 210 * k, t, 0.9, 0.55, 14, 0.25); this.puff('lowpass', 900, 200, t, 0.16, 0.6); this.tone('sine', 78, 40, t, 0.2, 0.6); this.tone('sine', 380, 1700, t + 0.08, 0.6, 0.14, { slide: 0.55 }); }
+
+    /* ---------- constelações ---------- */
+    /* Cada estrela ligada toca a próxima nota; completar toca o acorde inteiro, com eco. */
+    link(q) { if (!this.ok('link', 0.045)) return; const t = this.now(), f = note(523, PENTA[clamp(q * (PENTA.length - 1) | 0, 0, PENTA.length - 1)]); this.tone('sine', f, f, t, 0.4, 0.17, { echo: 0.5 }); this.tone('triangle', f * 2, f * 2, t + 0.01, 0.16, 0.07, { echo: 0.4 }); }
+    constel() {
+      if (!this.ok('constel', 0.3)) return; const t = this.now();
+      [0, 4, 7, 11, 14, 19].forEach((s, i) => { const f = note(262, s); this.tone('sine', f, f, t + i * 0.055, 1.5, 0.15, { a: 0.02, echo: 0.5 }); this.tone('triangle', f * 2, f * 2, t + i * 0.055, 0.8, 0.06, { echo: 0.5 }); });
+      this.bell(note(1046, 0), t + 0.36, 1.4, 0.13, 0.7); this.tone('sine', 65, 65, t, 0.9, 0.3, { a: 0.03 });
+    }
 
     /* ---------- estrelas e recargas ---------- */
     star(streak, gold) {
@@ -3228,6 +3875,132 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* circus-art.js — desenho dos brinquedos de circo e das constelações.
+   As partes pesadas são figurinhas prontas (props.bake); aqui só se junta o que se mexe. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { TAU, clamp } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect, starPath } = CCR.sprites;
+  const { props, circus } = CCR, K = CCR.CIRCUS;
+  const { bake, stamp } = props;
+  const RED = '#ff2338', YELLOW = '#ffc629', CREAM = '#fff1d0', TEAL = '#17c3b2', PINK = '#ff4f9a', PURPLE = '#7a3df0';
+
+  /* Balão listrado de circo, com o nó embaixo no ponto (x, y + 1,2 r). */
+  function balloon(c, x, y, r, a, b) {
+    const body = () => { c.beginPath(); c.moveTo(x, y + r * 1.16); c.bezierCurveTo(x - r * 1.36, y + r * 0.35, x - r * 1.05, y - r, x, y - r); c.bezierCurveTo(x + r * 1.05, y - r, x + r * 1.36, y + r * 0.35, x, y + r * 1.16); c.closePath(); };
+    body(); c.fillStyle = a; c.fill(); c.save(); c.clip(); c.fillStyle = b;
+    for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x, y - r); c.bezierCurveTo(x + k * r * 0.95, y - r * 0.4, x + k * r * 0.8, y + r * 0.6, x, y + r * 1.16); c.bezierCurveTo(x + k * r * 0.34, y + r * 0.5, x + k * r * 0.4, y - r * 0.4, x, y - r); c.fill(); }
+    c.fillStyle = 'rgba(43,16,54,.16)'; c.beginPath(); c.arc(x - r * 0.32, y - r * 0.2, r * 1.35, 0, TAU); c.rect(x + r * 3, y - r * 3, -r * 6, r * 6); c.fill('evenodd'); c.restore();
+    body(); outline(c, 4); oval(c, x - r * 0.42, y - r * 0.42, r * 0.16, r * 0.28, 0.5, 'rgba(255,255,255,.75)');
+    c.beginPath(); c.moveTo(x, y + r * 1.12); c.lineTo(x - 6, y + r * 1.12 + 9); c.lineTo(x + 6, y + r * 1.12 + 9); c.closePath(); c.fillStyle = a; c.fill(); outline(c, 3);
+  }
+
+  function prepare() {
+    bake('balloons', 210, 150, c => { balloon(c, 48, 62, 38, TEAL, CREAM); balloon(c, 162, 62, 38, YELLOW, '#fff'); balloon(c, 105, 58, 50, RED, CREAM); });
+    // cano deitado, apontando para a direita; o eixo fica em (44, 45)
+    bake('barrelTube', 176, 90, c => {
+      const tube = () => { c.beginPath(); c.moveTo(34, 11); c.quadraticCurveTo(6, 14, 6, 45); c.quadraticCurveTo(6, 76, 34, 79); c.lineTo(148, 72); c.lineTo(148, 18); c.closePath(); };
+      tube(); c.fillStyle = PURPLE; c.fill(); c.save(); c.clip(); c.fillStyle = '#5b27c4'; c.fillRect(0, 54, 180, 40); c.fillStyle = '#9d6bff'; c.fillRect(0, 17, 180, 8);
+      for (const x of [52, 100]) { c.fillStyle = YELLOW; c.fillRect(x, 0, 15, 90); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(x, 54, 15, 40); } c.restore(); tube(); outline(c, 4);
+      starPath(c, 84, 44, 13, 0.5); c.fillStyle = CREAM; c.fill(); outline(c, 3);
+      rrect(c, 142, 8, 24, 74, 9); c.fillStyle = RED; c.fill(); c.fillStyle = 'rgba(43,16,54,.2)'; c.fillRect(143, 54, 22, 26); rrect(c, 142, 8, 24, 74, 9); outline(c, 4);
+    });
+    bake('wheel', 72, 72, c => { dot(c, 36, 36, 32, INK); dot(c, 36, 36, 28, YELLOW); dot(c, 36, 36, 20, INK); dot(c, 36, 36, 17, '#ffe9a8'); for (let i = 0; i < 4; i++) { const a = i * TAU / 8; line(c, 36 - Math.cos(a) * 18, 36 - Math.sin(a) * 18, 36 + Math.cos(a) * 18, 36 + Math.sin(a) * 18, 5, INK); } dot(c, 36, 36, 8, INK); dot(c, 36, 36, 5, RED); });
+    bake('tent', 220, 176, c => {
+      const roof = () => { c.beginPath(); c.moveTo(110, 20); c.quadraticCurveTo(76, 62, 10, 84); c.lineTo(210, 84); c.quadraticCurveTo(144, 62, 110, 20); c.closePath(); };
+      const wall = () => { c.beginPath(); c.moveTo(24, 84); c.lineTo(16, 168); c.lineTo(204, 168); c.lineTo(196, 84); c.closePath(); };
+      wall(); c.fillStyle = CREAM; c.fill(); c.save(); c.clip(); c.fillStyle = TEAL; for (let i = 0; i < 4; i++) c.fillRect(22 + i * 50, 80, 25, 92); c.fillStyle = 'rgba(43,16,54,.15)'; c.fillRect(140, 80, 80, 92); c.restore(); wall(); outline(c, 4);
+      c.beginPath(); c.moveTo(110, 92); c.quadraticCurveTo(82, 122, 80, 168); c.lineTo(140, 168); c.quadraticCurveTo(138, 122, 110, 92); c.closePath(); c.fillStyle = '#3b1450'; c.fill(); outline(c, 3.6);
+      roof(); c.fillStyle = RED; c.fill(); c.save(); c.clip(); c.fillStyle = CREAM; for (const k of [-2, 0, 2]) { c.beginPath(); c.moveTo(110, 18); c.quadraticCurveTo(110 + (k - 0.5) * 18, 56, 110 + (k - 0.5) * 42, 88); c.lineTo(110 + (k + 0.5) * 42, 88); c.quadraticCurveTo(110 + (k + 0.5) * 18, 56, 110, 18); c.fill(); } c.restore(); roof(); outline(c, 4);
+      for (let i = 0; i < 8; i++) { c.beginPath(); c.arc(22.5 + i * 25, 84, 12.5, 0, Math.PI); c.closePath(); c.fillStyle = i & 1 ? YELLOW : PINK; c.fill(); outline(c, 3); }
+      line(c, 110, 22, 110, 3, 5, INK);
+    });
+    bake('ringBody', 200, 200, c => {
+      c.beginPath(); c.arc(100, 100, 78, 0, TAU); c.lineWidth = 21; c.strokeStyle = INK; c.stroke(); c.lineWidth = 14; c.strokeStyle = YELLOW; c.stroke();
+      for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(100, 100, 78, i / 12 * TAU, (i + 0.5) / 12 * TAU); c.lineWidth = 14; c.strokeStyle = RED; c.stroke(); }
+    });
+  }
+
+  /* ---------- peças ---------- */
+  const spent = it => (it.v ? 1 : clamp(1.4 - it.t * 0.5, 0.35, 1));
+
+  function cannon(c, it, t, held) {
+    const y = it.air ? 0 : -46, A = K.cannon.angle, lit = held ? clamp(held.t / K.cannon.fuse, 0, 1) : 0, fired = !it.v && !held, back = fired ? Math.exp(-it.t * 7) * Math.min(1, it.t * 30) : 0;
+    if (held) c.translate(Math.sin(t * 83) * 3.5 * lit, Math.cos(t * 97) * 3 * lit);
+    if (it.air) {
+      const sw = Math.sin(t * 1.6 + it.ph) * 4; for (const s of [-1, 1]) line(c, s * 26, 6, sw + s * 34, -128, 4.4, INK);
+      c.save(); c.translate(sw, -176); stamp(c, 'balloons', 0.5, 0.5); c.restore();
+    }
+    c.save(); c.translate(-Math.cos(A) * back * 26, y + Math.sin(A) * back * 26); c.rotate(-A); const fat = 1 + lit * 0.1 * Math.sin(t * 60) + back * 0.12; c.scale(1 / fat, fat);
+    if (it.v) { const q = (t * 1.1 + it.ph) % 1; c.globalAlpha = 1 - q; c.beginPath(); for (const s of [0, 20]) { c.moveTo(140 + s + q * 26, -13); c.lineTo(153 + s + q * 26, 0); c.lineTo(140 + s + q * 26, 13); } c.lineWidth = 9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = CREAM; c.stroke(); c.globalAlpha = 1; }
+    stamp(c, 'barrelTube', 44 / 176, 0.5);
+    // pavio: encurta até o disparo
+    if (it.v || held) { const L = 26 * (1 - lit), fx = -34 - L * 0.7, fy = -22 - L * 0.5; c.beginPath(); c.moveTo(-26, -20); c.quadraticCurveTo(-34, -34, fx, fy); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); if (held) { starPath(c, fx, fy, 15 + 5 * Math.sin(t * 70), 0.42, t * 9, 7); c.fillStyle = '#fff6c9'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#ff7a1f'; c.stroke(); } }
+    c.restore();
+    c.save(); c.translate(0, it.air ? 4 : -34); c.rotate(-back * 0.5); stamp(c, 'wheel', 0.5, 0.5, it.air ? 0.8 : 1); c.restore();
+  }
+
+  function trapeze(c, it, t) {
+    const p = circus.pivot(it), R = K.trapeze.rope, x = p.x - it.x, y = p.y - it.y, bx = x + Math.sin(it.a) * R, by = y + Math.cos(it.a) * R, s = Math.sin(t * 1.4 + it.ph) * 3;
+    for (const k of [-1, 1]) line(c, x + k * 30, y - 2, bx + k * Math.cos(it.a) * 30, by - k * Math.sin(it.a) * 30, 4.6, INK);
+    for (const k of [-1, 1]) line(c, x + k * 30, y - 2, bx + k * Math.cos(it.a) * 30, by - k * Math.sin(it.a) * 30, 2, '#ffe9a8');
+    c.save(); c.translate(x + s, y - 66); c.scale(1.12, 1.12); stamp(c, 'balloons', 0.5, 0.5); c.restore();
+    rrect(c, x - 42, y - 9, 84, 14, 7); c.fillStyle = PURPLE; c.fill(); outline(c, 3.6);
+    c.save(); c.translate(bx, by); c.rotate(-it.a); if (it.v) { c.globalAlpha = 0.5 + 0.3 * Math.sin(t * 6); c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.lineWidth = 3; c.setLineDash([9, 9]); c.lineDashOffset = -t * 26; c.strokeStyle = '#fff6c9'; c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    line(c, -44, 0, 44, 0, 14, INK); line(c, -43, 0, 43, 0, 8, YELLOW); line(c, -12, 0, 12, 0, 8, RED); dot(c, -44, 0, 7, INK); dot(c, 44, 0, 7, INK); c.restore();
+  }
+
+  /* Aro visto quase de lado, de frente para o voo. front: metade da frente, por cima do piloto. */
+  function ring(c, it, t) {
+    c.rotate(it.a); c.scale(0.46, 1); stamp(c, 'ringBody', 0.5, 0.5);
+    const n = 14; for (const pass of [['#ff7a1f', 25], [YELLOW, 15]]) {
+      c.fillStyle = pass[0]; c.beginPath();
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.1, h = pass[1] * (0.75 + 0.45 * Math.sin(t * 17 + i * 2.4 + it.ph)) * (it.v ? 1 : 0.6), ca = Math.cos(a), sa = Math.sin(a), w = 0.12; c.moveTo(Math.cos(a - w) * 84, Math.sin(a - w) * 84); c.lineTo(ca * (88 + h * 1.5), sa * (88 + h * 1.5)); c.lineTo(Math.cos(a + w) * 84, Math.sin(a + w) * 84); }
+      c.fill();
+    }
+  }
+
+  function tent(c, it, t) {
+    c.rotate(it.a); const q = it.va ? Math.exp(-it.t * 5) * Math.sin(it.t * 26) * 0.34 : 0; c.scale(1 + q * 0.4, 1 - q); stamp(c, 'tent', 0.5, 168 / 176);
+    const wave = Math.sin(t * 7 + it.ph) * 5; c.beginPath(); c.moveTo(0, -166); c.quadraticCurveTo(18, -172 + wave, 36, -158 + wave * 0.6); c.lineTo(0, -148); c.closePath(); c.fillStyle = YELLOW; c.fill(); outline(c, 3);
+    const up = (t * 1.3 + it.ph) % 1; c.globalAlpha = 1 - up; c.translate(0, -188 - up * 34); c.beginPath(); for (const k of [0, 17]) { c.moveTo(-17, 8 + k); c.lineTo(0, -8 + k); c.lineTo(17, 8 + k); } c.lineCap = c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 5; c.strokeStyle = CREAM; c.stroke();
+  }
+
+  /* held: dados do piloto que está dentro (só do canhão ou trapézio em uso). */
+  function draw(c, it, t, held) {
+    c.save(); c.translate(it.x, it.y); if (!held) c.globalAlpha = spent(it);
+    if (it.k === 'cannon') { if (!it.air) c.rotate(0); cannon(c, it, t, held); } else if (it.k === 'trapeze') trapeze(c, it, t); else if (it.k === 'ring') ring(c, it, t); else tent(c, it, t);
+    c.restore();
+  }
+
+  /* ---------- constelações ---------- */
+  /* Pontilhado fraco do desenho inteiro e linha neon entre as estrelas já pegas. Sem sombra
+     borrada (cara no celular): o brilho é um traço largo e transparente por baixo do fino. */
+  function constel(c, k, v) {
+    if (k.x + k.w / 2 + 80 < v.left || k.x - k.w / 2 - 80 > v.right || k.y + k.h / 2 + 80 < v.top || k.y - k.h / 2 - 80 > v.bottom) return;
+    const P = k.pts, fat = clamp(0.62 / v.z, 1, 1.8); c.save(); c.lineCap = c.lineJoin = 'round';
+    if (!k.done) { c.beginPath(); for (const l of k.links) { c.moveTo(P[l[0]].x, P[l[0]].y); c.lineTo(P[l[1]].x, P[l[1]].y); } c.globalAlpha = 0.34; c.lineWidth = 2.6 * fat; c.setLineDash([3, 13]); c.strokeStyle = '#fff'; c.stroke(); c.setLineDash([]); }
+    if (k.got) {
+      c.beginPath();
+      for (const l of k.links) { const a = P[l[0]], b = P[l[1]]; if (!a.lit || !b.lit) continue; const q = clamp(Math.min(a.t, b.t) * 6, 0, 1), f = a.t > b.t ? a : b, g = f === a ? b : a; c.moveTo(f.x, f.y); c.lineTo(f.x + (g.x - f.x) * q, f.y + (g.y - f.y) * q); }      // a linha cresce da mais antiga para a nova
+      const beat = k.done ? 1 + Math.max(0, 1 - k.t) * 1.6 : 1; c.strokeStyle = k.col;
+      c.globalAlpha = 0.22; c.lineWidth = 26 * fat * beat; c.stroke(); c.globalAlpha = 0.5; c.lineWidth = 12 * fat * beat; c.stroke(); c.globalAlpha = 1; c.lineWidth = 4.6 * fat * beat; c.strokeStyle = '#fff'; c.stroke();
+      c.fillStyle = k.col; c.globalAlpha = 0.9; c.beginPath(); for (const p of P) if (p.lit) { const r = (7 + 9 * Math.max(0, 1 - p.t * 3)) * fat; c.moveTo(p.x + r, p.y); c.arc(p.x, p.y, r, 0, TAU); } c.fill();
+    }
+    if (k.done && k.t < 1.3) {                                 // onda de luz
+      const R0 = Math.hypot(k.w, k.h) / 2; c.strokeStyle = k.col;
+      for (const d of [0, 0.16, 0.32]) { const q = clamp((k.t - d) / 0.95, 0, 1); if (q <= 0 || q >= 1) continue; c.globalAlpha = (1 - q) * 0.8; c.lineWidth = 34 * (1 - q) + 3; c.beginPath(); c.arc(k.x, k.y, 40 + q * (R0 + 420), 0, TAU); c.stroke(); }
+    }
+    c.restore();
+  }
+
+  /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
+  const MARGIN = { cannon: 280, trapeze: 380, ring: 150, tent: 260 };
+  CCR.circusArt = { prepare, draw, constel, balloon, MARGIN };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* particles.js — partículas e textos flutuantes.
    Os objetos são criados uma única vez e reaproveitados em rodízio: por mais longa que
    seja a corrida, a memória não cresce e o coletor de lixo não engasga o jogo. */
@@ -3753,7 +4526,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const { parts, sound } = g;
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
-    const seen = (k, n) => { const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
+    const seen = (k, n) => { if (g.robot) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
     let sparkT = 0, waterT = 0;
 
     return {
@@ -3783,7 +4556,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const b = body(); sound.unlockRide(); g.buzz([15, 30, 25]); parts.confetti(it.x, it.y, 30, -PI / 2, PI, 620); parts.ring(it.x, it.y, 14, 150, 0.4, 16, PINK);
         parts.shout(kind === 'horns' ? `PRESENTE: +${n} BUZINA${n > 1 ? 'S' : ''}!` : kind === 'call' ? 'PRESENTE: DRONE!' : `PRESENTE: +${n} ESTRELAS!`, 30, YELLOW, 1.4);
         if (kind === 'horns') g.ui.nudge('horns');
-        if (kind === 'call') { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
+        if (kind === 'call' && !g.robot) { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
       },
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
@@ -3841,6 +4614,29 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       reentry(horns) {
         const b = body(); sound.reentry(); g.shake(0.4); g.punch(-0.05); parts.shout('DE VOLTA À TERRA!', 36, '#ffb36b', 1.6); parts.ring(b.x, b.y, 20, 200, 0.45, 16, '#ff9d58');
         if (horns > 0) { parts.text(horns > 1 ? `+${horns} BUZINAS!` : '+1 BUZINA!', b.x, b.y - 70, 26, TEAL, 1.2); g.ui.nudge('horns'); }
+      },
+
+      /* ---------- circo ---------- */
+      'cannon-in'() { const b = body(); sound.fuse(); g.rider.impact(420, true); g.shake(0.42); g.buzz(30); parts.dust(b.x, b.y, 5, 'rgba(255,241,208,.9)'); },
+      'cannon-out'() {
+        const b = body(), a = Math.atan2(b.vy, b.vx); sound.cannon(); g.rider.honk(0.7, -0.7); g.shake(0.95); g.punch(0.12); g.freeze(35); g.blink('#ffe9a8', 0.35); g.buzz([40, 20, 30]);
+        parts.shout('BUM!', 54, YELLOW, 1.1); parts.ring(b.x, b.y, 16, 190, 0.36, 24, CREAM); parts.smoke(b.x, b.y, 16, a, 0.5, 640, [CREAM, '#cbb8dd', '#8a6fa8'], 40); parts.smoke(b.x - 90, b.y + 90, 8, a + PI, 0.8, 260, ['#cbb8dd', '#8a6fa8'], 30);
+        parts.confetti(b.x, b.y, 34, a, 0.42, 1150); parts.sparks(b.x, b.y, 14, a, 0.5, 900);
+      },
+      'trapeze-in'() { sound.swing(); g.rider.impact(260, true); g.punch(0.05); g.buzz(18); parts.shout('ALÊ-HOP!', 40, TEAL, 0.9); },
+      'trapeze-out'() { const b = body(), a = Math.atan2(b.vy, b.vx); sound.fling(); g.rider.honk(0.8, -0.6); g.shake(0.3); g.punch(0.06); g.buzz(20); parts.confetti(b.x, b.y, 24, a + PI, 0.7, 620); parts.ring(b.x, b.y, 14, 130, 0.32, 14, TEAL); parts.twinkle(b.x, b.y, 8, 300); },
+      ring(it) {
+        const b = body(); sound.flame(); g.shake(0.4); g.punch(0.08); g.blink('#ff9d3d', 0.3); g.buzz(28); parts.shout('EM CHAMAS! 2x', 42, '#ff9d3d', 1.3); parts.ring(it.x, it.y, 60, 230, 0.42, 22, '#ff7a1f'); parts.ring(it.x, it.y, 40, 160, 0.34, 12, YELLOW);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; parts.fire(it.x + Math.cos(a) * 34, it.y + Math.sin(a) * 80, b.vx * 0.3 + Math.cos(a) * 160, b.vy * 0.3 + Math.sin(a) * 160, 26); } g.ui.nudge('mult');
+      },
+      'ring-end'() { const b = body(); parts.smoke(b.x, b.y, 6, -PI / 2, 0.8, 160, ['#8a6fa8', '#cbb8dd'], 22); },
+      tent(x, y, kick) { const b = body(); sound.tent(kick); g.rider.impact(700, true); g.shake(0.5); g.punch(-0.06); g.buzz([25, 15, 35]); parts.shout('RUMO ÀS NUVENS!', 38, TEAL, 1.3); parts.ring(x, y - 130, 20, 200, 0.4, 20, TEAL); parts.confetti(b.x, b.y, 32, -PI / 2, 0.55, 1000); parts.dust(x, y - 6, 10, 'rgba(255,241,208,.92)'); },
+
+      /* ---------- constelações ---------- */
+      link(k, p) { sound.link(k.got / k.pts.length); parts.ring(p.x, p.y, 8, 62, 0.3, 8, k.col); parts.twinkle(p.x, p.y, 3, 160, k.col); },
+      constel(k, n) {
+        sound.constel(); g.blink(k.col, 0.3); g.shake(0.45); g.punch(0.1); g.freeze(60); g.buzz([30, 30, 60]); parts.shout(`${k.label}! +${n}`, 46, k.col, 1.8);
+        for (const p of k.pts) parts.twinkle(p.x, p.y, 3, 260, k.col); parts.firework(k.x, k.y, 220, k.col); g.later(0.3, () => parts.firework(k.x - k.w / 3, k.y - 60, 170, '#ffffff')); g.later(0.5, () => parts.firework(k.x + k.w / 3, k.y - 40, 170, YELLOW));
       },
 
       /* ---------- mudanças de fase e fim ---------- */
@@ -3960,7 +4756,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ---------- dicas da primeira vez ---------- */
     pick(r) {
-      const s = this.g.store.data.seen;
+      const s = this.g.store.data.seen; if (this.g.robot) return '';
       switch (this.g.state) {
         case 'LAUNCH': return s.launch < 3 && r.body.x < -1500 ? 'launch' : '';
         case 'FLYING':
@@ -4409,7 +5205,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.clock = (this.clock || 0) + dt;
       if (this.clock > 0.07 || r.over) { this.clock = 0; put('d', 'h-dist', fmt(r.distance)); const hill = r.phase === 'LAUNCH'; put('w', 'h-que', hill ? 'velocidade' : 'altitude'); put('u', 'h-uni', hill ? 'km/h' : 'm'); put('a', 'h-alt', fmt(hill ? r.body.speed * 0.09 : r.altitude)); }
       put('s', 'h-est', fmt(r.stars));
-      if (L.m !== r.mult) { L.m = r.mult; e['h-mult'].hidden = r.mult < 2; e['h-mult'].textContent = r.mult + 'x'; }
+      const m = r.points; if (L.m !== m) { L.m = m; e['h-mult'].hidden = m < 2; e['h-mult'].textContent = m + 'x'; }
       const key = r.charges * 100 + r.maxCharges; if (L.c !== key) { const first = L.c === undefined; L.c = key; this.horns.forEach((h, i) => {
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
@@ -4422,6 +5218,144 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* dev.js — painel DEV "Auto-Aprendiz": liga o robô, muda a velocidade, desenha as
+   trajetórias medidas e aplica o melhor posicionamento dos brinquedos.
+   Tudo fica no aparelho; nada é enviado. Com CCR.DEV = false o painel nem é criado.
+
+   Quem joga: autoplay.js. Quem mede e otimiza: telemetry.js. Aqui só há botões e desenho. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, doc = root.document, T = CCR.telemetry;
+  const { TAU } = CCR.math;
+  const LINES = ['#5ff3ff', '#ff7ad9', '#ffe45c', '#8dff8a', '#b69bff', '#ffa45c', '#7ab8ff', '#ffffff'];
+  const TRACKS = 30, SPEEDS = [1, 2, 4], LEAST = 3;            // pistas por comparação; partidas mínimas para sugerir
+  const NAME = { horn: 'Buzinas', cannon: 'Canhões', trapeze: 'Trapézios', ring: 'Aros de fogo', constel: 'Constelações' };
+  const num = v => CCR.UI.fmt(Math.round(v)), dec = v => v.toFixed(1).replace('.', ','), pct = v => Math.round(v * 100) + '%';
+
+  const HTML = `
+    <div class="d-topo"><b>Auto-Aprendiz</b><button class="d-x" data-d="fecha" aria-label="Fechar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
+    <div class="d-linha"><button data-d="auto" aria-pressed="false">Auto-Play</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span></div>
+    <button data-d="linhas" aria-pressed="false">Mostrar Trajetórias & Zonas Mortas</button>
+    <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
+    <button class="d-ok" data-d="aplica">Aplicar Melhor Posicionamento de Itens</button>
+    <div class="d-barra" hidden><i></i></div>
+    <p class="d-diz" role="status"></p>
+    <div class="d-linha"><button data-d="exporta">Exportar relatório</button><button data-d="padrao">Voltar ao padrão</button></div>
+    <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>`;
+
+  class Dev {
+    constructor(game) {
+      this.g = game; this.data = T.load(); this.tele = new T.Telemetry(); this.bot = null; this.speed = 1; this.trial = null; this.open = false; this.clock = 0; this.zones = null;
+      if (this.data.tune) CCR.tuning = this.data.tune;
+      this.build();
+    }
+    build() {
+      const ui = doc.getElementById('ui'), b = this.btn = doc.createElement('button'), p = this.box = doc.createElement('section');
+      b.id = 'b-dev'; b.innerHTML = '<span>DEV</span>'; b.setAttribute('aria-label', 'Abrir o painel DEV'); b.onclick = () => this.toggle(!this.open);
+      p.id = 'dev'; p.className = 'rola'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
+      this.at = {}; for (const n of p.querySelectorAll('[data-d]')) this.at[n.dataset.d] = n; for (const n of p.querySelectorAll('[data-n]')) this.at['n-' + n.dataset.n] = n;
+      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea');
+      const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
+      on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
+      on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
+      for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
+      this.refresh();
+    }
+    save() { T.save({ on: this.data.on, lines: this.data.lines, runs: this.data.runs, tune: this.data.tune }); }
+    toggle(on) {
+      this.open = on; this.box.hidden = !on; doc.getElementById('ui').classList.toggle('dev-aberto', on);
+      if (on && !this.data.on) { this.data.on = true; this.save(); }      // a partir daqui as partidas passam a ser medidas
+      this.refresh();
+    }
+    /* Só no menu e na corrida, onde o canto está livre. */
+    show(state) { const ok = state === 'MENU' || !!CCR.Game.RUNNING[state]; this.btn.hidden = !ok; if (!ok && this.open) this.toggle(false); for (const n of [this.box, this.btn]) n.classList.toggle('no-menu', state === 'MENU'); }
+
+    /* ================= robô ================= */
+    auto(on) { const g = this.g; if (this.trial) return; if (on) g.play(true); else g.quit(); this.refresh(); }
+    /* Uma corrida vai começar (de robô ou de gente). */
+    started(robot) {
+      const g = this.g; this.tele.on = false; g.run.world.probe = null;
+      this.bot = robot ? new CCR.AutoPlayer(g.run, g.seed, 1) : null;
+      if (robot || this.data.on) this.tele.begin(g.run, robot);
+      this.refresh();
+    }
+    before(dt) { if (this.bot) this.bot.step(dt); }
+    after(dt) {
+      this.tele.step(dt);
+      if (this.g.run.over && this.tele.on) { const r = this.tele.end(); if (r && r.t > 3) { this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
+    }
+
+    /* ================= otimizador ================= */
+    learn() {
+      const g = this.g, runs = this.data.runs; if (this.trial) return;
+      if (runs.length < LEAST) { this.tell(`Preciso de ${LEAST} partidas para aprender. Ligue o Auto-Play em 4x e espere um pouco.`); return; }
+      if (g.inRun) g.quit();
+      const d = g.store.data, seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0), two = T.propose(runs, CCR.tuning).slice(0, 2);
+      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: d.levels, gifts: true }); this.bar.hidden = false;
+      this.tell('Jogando as mesmas pistas com cada posicionamento...'); this.refresh();
+    }
+    /* Um pedacinho por quadro. Devolve true enquanto estiver ocupado. */
+    work(ms) {
+      const t = this.trial; if (!t) return false;
+      this.bar.firstChild.style.width = pct(t.work(ms)); if (t.done) { this.trial = null; this.bar.hidden = true; this.judge(t); } return true;
+    }
+    judge(t) {
+      const s = t.stats(); let k = 0; s.forEach((q, i) => { if (q.fun > s[k].fun) k = i; });
+      const v = T.versus(t.res[0], t.res[k]), n = v.n;
+      this.result = { before: s[0], after: s[k], kept: k === 0 || v.gain < Math.max(0.5, v.noise * 0.8) };      // ganho que cabe na sorte não conta
+      if (this.result.kept) { this.tell(`Testei ${n} pistas com 3 posicionamentos: nenhum supera o atual com folga (nota ${dec(s[0].fun)}).`); this.refresh(); return; }
+      CCR.tuning = this.data.tune = t.tunes[k]; this.data.runs = t.res[k].slice(-T.KEEP); this.zones = null; this.save();      // o relatório passa a mostrar o ajuste novo
+      const sure = v.gain > v.noise * 2 ? '' : ' Diferença pequena: rode de novo para confirmar.';
+      this.tell(`Aplicado! Diversão ${dec(s[0].fun)} para ${dec(s[k].fun)}, distância ${num(s[0].d)} para ${num(s[k].d)} m. Melhor em ${v.wins} de ${n} pistas.${sure}`); this.refresh();
+    }
+    reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.zones = null; this.result = null; this.text.hidden = true; this.save(); this.tell('Posicionamento de fábrica de volta e medições apagadas. Vale a partir da próxima partida.'); this.refresh(); }
+
+    report() {
+      const s = T.stats(this.data.runs), t = CCR.tuning, L = ['Clown Chaos Rider: relatório do Auto-Aprendiz', `Partidas medidas: ${s.n}`, `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
+      for (const k in NAME) if (s.rate[k] !== undefined) L.push(`  ${NAME[k]}: ${pct(s.rate[k])}`);
+      L.push('Posicionamento em uso:'); for (const k in t) L.push(`  ${NAME[k]}: quantidade ${dec(t[k].freq)}x, ` + (t[k].alt ? `altitude ${num(t[k].alt / 10)} m` : `${Math.abs(Math.round(t[k].dy / 10))} m ${t[k].dy > 0 ? 'abaixo' : 'acima'} do voo`));
+      L.push('Dados: ' + JSON.stringify(t)); const text = L.join('\n');
+      this.text.hidden = false; this.text.value = text; this.text.focus({ preventScroll: true }); this.text.select(); this.text.setSelectionRange(0, text.length);
+      let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
+      this.tell(ok ? 'Relatório copiado. É só colar numa mensagem.' : 'Segure o texto abaixo para copiar.'); this.text.scrollTop = 0;
+    }
+
+    /* ================= painel ================= */
+    tell(s) { this.say.textContent = s; }
+    refresh() {
+      const g = this.g, on = !!g.robot, s = T.stats(this.data.runs), busy = !!this.trial, put = (k, v) => { this.at['n-' + k].textContent = v; };
+      this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar Auto-Play' : 'Ligar Auto-Play'; this.at.linhas.setAttribute('aria-pressed', String(this.data.lines));
+      for (const n of this.vel) n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed));
+      put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
+      for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
+      this.btn.classList.toggle('on', on); this.btn.firstChild.textContent = on && this.speed > 1 ? this.speed + 'x' : 'DEV';
+    }
+
+    /* ================= desenho no cenário ================= */
+    draw(c, v) {
+      if (!this.data.lines || !this.g.inRun) return;
+      const runs = this.data.runs, k = 1 / v.z, lo = v.left - 400, hi = v.right + 400, T0 = this.g.run.terrain, zones = this.zones || (this.zones = T.deadZones(runs));
+      c.save(); c.lineJoin = c.lineCap = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${14 * k}px Grandstander, sans-serif`;
+      const label = (s, x, y, col) => { c.lineWidth = 4 * k; c.strokeStyle = CCR.sprites.INK; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
+      for (const z of zones) {
+        if (z.x1 < lo || z.x0 > hi) continue;
+        c.globalAlpha = 0.34; c.fillStyle = '#ff2338'; c.beginPath(); c.moveTo(z.x0, T0.base(z.x0) + 8); for (let x = z.x0; x <= z.x1; x += 60) c.lineTo(x, T0.base(x) + 8); for (let x = z.x1; x >= z.x0; x -= 60) c.lineTo(x, T0.base(x) - 150); c.closePath(); c.fill();
+        c.globalAlpha = 1; label(`zona morta (${z.n})`, (z.x0 + z.x1) / 2, T0.base((z.x0 + z.x1) / 2) - 128, '#ffb3ba');
+      }
+      runs.forEach((r, i) => {
+        const p = r.path; c.beginPath(); let pen = false, u = 0, w = 0;      // curva pelos pontos médios, para o arco sair redondo
+        for (let j = 0; j < p.length; j += 2) { const x = p[j] * 10, y = p[j + 1] * 10; if (x < lo || x > hi) { pen = false; continue; } if (pen) c.quadraticCurveTo(u, w, (u + x) / 2, (w + y) / 2); else c.moveTo(x, y); pen = true; u = x; w = y; }
+        c.globalAlpha = 0.62; c.lineWidth = 3 * k; c.strokeStyle = LINES[i % LINES.length]; c.stroke();
+      });
+      c.globalAlpha = 1; c.lineWidth = 2.5 * k; c.strokeStyle = CCR.sprites.INK;
+      const dots = (key, col, R, tag) => { for (const r of runs) for (let j = 0; j < r[key].length; j += 2) { const x = r[key][j] * 10, y = r[key][j + 1] * 10; if (x < lo || x > hi || y < v.top - 60 || y > v.bottom + 60) continue; c.beginPath(); c.arc(x, y, R * k, 0, TAU); c.fillStyle = col; c.fill(); c.lineWidth = 2.5 * k; c.strokeStyle = CCR.sprites.INK; c.stroke(); if (tag) label(num(Math.max(0, -y - 30) / 10) + ' m', x, y - 17 * k, '#b6ffc9'); } };
+      dots('loss', '#ff2338', 6, false); dots('peak', '#1fdc6b', 7, true); c.restore();
+    }
+  }
+  CCR.Dev = Dev;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* main.js — junta tudo: máquina de estados, laço de quadros, câmera e desenho.
 
    Estados: MENU, GARAGE, SHOP (telas) e LAUNCH, FLYING, DRONE_ASCENT, SPACE_PINBALL (corrida).
@@ -4430,7 +5364,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   'use strict';
   const CCR = root.CCR, doc = root.document;
   const { clamp, lerp, damp, ease, TAU } = CCR.math;
-  const { props } = CCR, C = CCR.CFG;
+  const { props, circusArt } = CCR, C = CCR.CFG;
 
   /* Para onde cada estado pode ir. Qualquer outra troca é recusada. */
   const NEXT = {
@@ -4465,9 +5399,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
       this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
+      this.robot = false; this.dev = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
       this.juice = CCR.juice(this);
-      this.run = new CCR.Run((e, a, b, c, d) => { if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.tele.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -4479,8 +5414,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (kept && kept.save) this.store.adopt(kept.save);
       this.sound.setMuted(this.store.data.mute);
       this.resize();
-      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); this.scene.prepare();
+      props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); this.scene.prepare();
       this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
+      if (CCR.DEV) this.dev = new CCR.Dev(this);
       this.idle(); this.go('MENU');
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
@@ -4497,7 +5433,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const old = this.state;
       this.state = next; this.stateT = 0; this.paused = false;
       if (!RUNNING[next]) { this.sound.hush(); this.frozen = this.slow = 0; }
-      this.ui.show(next, old);
+      this.ui.show(next, old); if (this.dev) this.dev.show(next);
       return true;
     }
 
@@ -4512,15 +5448,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
 
     /* Começa (ou recomeça) uma corrida. É instantâneo: nada é recarregado. */
-    play() {
+    play(robot) {
       this.bank();
+      if (robot === undefined) robot = this.robot;                     // recomeçar mantém quem estava jogando
       const d = this.store.data, again = this.inRun || !!this.last;      // já houve corrida: o piloto está longe da largada
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
-      this.last = null; this.wins = null; this.banked = 0; this.counting = true; this.done = {};
+      this.robot = !!robot && !!this.dev;
+      this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: d.levels, calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot });
+      if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -4543,13 +5482,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
     }
-    records(s) { const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
+    records(s) { if (this.robot) return {}; const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
     /* Missões cumpridas pagam na hora, no meio do voo. */
     missions() {
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { this.bank(); this.counting = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
@@ -4580,9 +5519,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const real = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.25) : 1 / 60;
       this.lastTs = ts;
       if (doc.hidden) return;
-      this.tick(Math.min(real, 1 / 20));
+      if (this.dev && this.dev.work(26)) return;            // comparando posicionamentos: a cena espera
+      const fast = this.robot ? this.dev.speed : 1;
+      for (let i = 0; i < fast; i++) this.tick(Math.min(real, 1 / 20));
       this.draw();
-      this.watch(real);
+      if (fast === 1) this.watch(real);
     }
 
     tick(dt) {
@@ -4593,17 +5534,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const sim = dt * k, r = this.run, b = r.body;
       this.t += sim; this.stateT += dt; this.clock += dt;
       if (this.inRun && sim > 0) {
-        r.step(sim); this.trace(); this.missions();
-        if (r.over) { this.endT += sim; if (this.endT > 1.15) this.finish(); }
+        if (this.dev) this.dev.before(sim);
+        r.step(sim); if (this.dev) this.dev.after(sim);
+        this.trace(); this.missions();
+        if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
 
       const lift = r.drone.mode === 'lift', waiting = !this.inRun || (r.phase === 'LAUNCH' && !r.started);
-      const hot = this.inRun && r.phase === 'FLYING' ? ease(760, 1350, b.vy) * ease(1500, 3200, -b.y) : 0;
+      const dive = this.inRun && r.phase === 'FLYING' ? ease(760, 1350, b.vy) * ease(1500, 3200, -b.y) : 0;
+      const hot = Math.max(dive, this.inRun && !r.over ? clamp(r.fireT, 0, 1) * 0.85 : 0);      // mergulho na atmosfera ou aro de fogo
       this.hot = hot;
       this.rider.update(sim, {
         vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
-        mode: lift ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
+        mode: lift || (r.held && r.held.k === 'trapeze') ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
       });
       if (sim > 0) this.juice.flow(sim, hot);
       this.parts.update(sim);
@@ -4694,26 +5638,31 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ================= desenho ================= */
     draw() {
-      const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone;
+      const c = this.ctx, v = this.view, r = this.run, b = r.body, T = r.terrain, t = this.t, items = r.world.items, d = r.drone, H = r.held;
       const D = this.dpr;
       c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1;
       this.scene.sky(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
 
       const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
       this.scene.near(c, v, T, t);
+      for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
       this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
-        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.free; if (floats !== (pass === 1)) continue;
-        const m = it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110; if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
-        props.item(c, it, t);
+        const floats = it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
+        if (H && H.it === it) continue;                                       // o que está em uso é desenhado junto do piloto
+        const m = circusArt.MARGIN[it.k] || (it.k === 'ramp' ? 460 : it.k === 'hydrant' ? 560 : 110); if (it.x < v.left - m || it.x > v.right + m || it.y < v.top - m || it.y > v.bottom + m) continue;
+        if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else props.item(c, it, t);
       }
+      if (this.dev) this.dev.draw(c, v);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
-      const holding = d.mode === 'lift';
-      if (d.mode === 'cross' || d.mode === 'call' || holding) props.drone(c, d, t, holding);
+      const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
+      if (swing) circusArt.draw(c, H.it, t, H);
+      if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
       this.pilot(c, b, holding);
+      if (H && H.k === 'cannon') circusArt.draw(c, H.it, t, H);      // o cano tampa o corpo: só a cabeça fica de fora
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);
@@ -4722,7 +5671,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     /* O piloto cresce um pouco quando a câmera se afasta, apoiado nas rodinhas. */
     pilot(c, b, holding) {
-      const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', k = this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
+      const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', tight = this.run.held && this.run.held.k === 'cannon', k = tight ? 0.86 : this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
       c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
       if (this.hot > 0.05) { const a = Math.atan2(b.vy, b.vx) - b.a, q = this.hot * (0.9 + 0.1 * Math.sin(this.t * 50)); c.save(); c.rotate(a); c.globalAlpha = 0.6 * q; c.fillStyle = '#ff7a1f'; c.beginPath(); c.moveTo(66, 0); c.bezierCurveTo(60, -62, -30, -66, -150 * q, 0); c.bezierCurveTo(-30, 66, 60, 62, 66, 0); c.fill(); c.globalAlpha = 0.65 * q; c.fillStyle = '#ffd94a'; c.beginPath(); c.moveTo(58, 0); c.bezierCurveTo(52, -48, -14, -50, -80 * q, 0); c.bezierCurveTo(-14, 50, 52, 48, 58, 0); c.fill(); c.restore(); }
       this.rider.draw(c); c.restore();

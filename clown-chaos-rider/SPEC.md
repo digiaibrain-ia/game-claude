@@ -85,3 +85,32 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 - Presente de recorde: 60 estrelas quando a distância recorde é batida (não na primeira corrida).
 
 **Fora:** sorteio pago, notificações, ranking online.
+
+## Marco: circo no ar e constelações
+
+**Objetivo:** encher o percurso de brinquedos de circo com física própria e dar desenhos para completar no espaço.
+
+**Critérios de aceite**
+- Canhão (na pista, no fim da ladeira e no céu): segura o piloto por 0,4 s, com pavio e tremor, e dispara a 45°.
+- Trapézio pendurado em balões: pêndulo de verdade por meio ciclo e arremesso para a frente e para cima.
+- Aro de fogo: atravessar o centro dá velocidade, rastro em chamas e estrelas em dobro por 5 s.
+- Tenda: super-trampolim na ladeira e na pista, sempre mais alto que a cama elástica.
+- Constelações no espaço: triângulo, losango, espiral, onda, estrela, as letras C, H, A, O, S e as palavras VIP, WOW, CHAOS e CIRCUS.
+- Linha neon entre as estrelas já pegas; completar dá onda de luz, acorde e estrelas extras.
+- 400 corridas ao acaso continuam sem travar, sem afundar e terminando sozinhas; 60 quadros no celular.
+
+**Fora:** novos veículos, fases, mudança de preços.
+
+## Marco: modo DEV (Auto-Aprendiz)
+
+**Objetivo:** o jogo jogar sozinho, medir onde a corrida perde a graça e sugerir onde pôr os brinquedos.
+
+**Critérios de aceite**
+- Botão `DEV` discreto no canto superior do menu e da corrida; painel transparente; some com `CCR.DEV = false`.
+- Robô larga no verde do medidor e risca mirando em brinquedos, planetas, constelações e drone; 1x, 2x e 4x.
+- Corridas do robô não mexem em estrelas, recordes nem missões de quem joga.
+- Trajetórias das últimas corridas guardadas no aparelho e desenhadas no cenário, com perda de velocidade em vermelho e picos em verde.
+- "Aplicar melhor posicionamento" propõe alturas e frequências a partir do que foi medido, compara antes e depois
+  nas mesmas pistas e só fica com o que melhora. Há como voltar ao padrão e exportar o relatório.
+
+**Fora:** enviar dados para a internet; medir satisfação de verdade (o índice é uma fórmula, não a opinião de alguém).

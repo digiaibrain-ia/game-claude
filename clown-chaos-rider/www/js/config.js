@@ -181,6 +181,39 @@
     { id: 'star', key: 'stars', text: 'Pegue # estrelas numa corrida', goals: [40, 80, 150, 250, 400], rewards: [25, 45, 70, 110, 160] }
   ];
 
+  /* ---------- circo: canhão, trapézio, aro de fogo e tenda ---------- */
+  CCR.CIRCUS = {
+    cannon: { fuse: 0.4, angle: Math.PI / 4, speed: 1600, top: 2200, len: 118 },     // fuse em s; velocidades em px/s
+    trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
+    ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
+    tent: { kick: 1900, top: 2300, w: 88, h: 128 },
+    every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
+  };
+
+  /* ---------- posição dos brindes e brinquedos ----------
+     freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =
+     mais baixo); alt é a altitude (px) onde as constelações se concentram.
+     Os valores saíram do próprio otimizador (node tests/ajuste.js) e foram arredondados.
+     O modo DEV pode trocar estes números no aparelho; aqui fica o padrão de fábrica. */
+  CCR.TUNING_BASE = {
+    horn: { freq: 1.2, dy: 15 }, cannon: { freq: 1.4, dy: -20 }, trapeze: { freq: 1.5, dy: -10 }, ring: { freq: 1.4, dy: -10 },
+    constel: { freq: 1, alt: 17600 }
+  };
+  CCR.TUNING_LIMITS = { freq: [0.5, 1.8], dy: [-220, 220], alt: [13400, 18200] };
+  /* Devolve um ajuste completo e dentro dos limites, a partir de qualquer coisa. */
+  CCR.cleanTuning = raw => {
+    const out = {}, r = raw && typeof raw === 'object' ? raw : {};
+    for (const k in CCR.TUNING_BASE) {
+      const base = CCR.TUNING_BASE[k], mine = r[k] && typeof r[k] === 'object' ? r[k] : {}; out[k] = {};
+      for (const f in base) { const v = mine[f], L = CCR.TUNING_LIMITS[f]; out[k][f] = typeof v === 'number' && isFinite(v) ? clamp(v, L[0], L[1]) : base[f]; }
+    }
+    return out;
+  };
+  CCR.tuning = CCR.cleanTuning(null);
+
+  /* Ferramentas de desenvolvimento (botão DEV). Troque para false antes de publicar na loja. */
+  CCR.DEV = true;
+
   /* ---------- combo espacial: batidas em planetas -> multiplicador ---------- */
   CCR.comboMult = hits => (hits >= 7 ? 5 : hits >= 4 ? 3 : hits >= 2 ? 2 : 1);
 

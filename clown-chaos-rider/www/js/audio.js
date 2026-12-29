@@ -182,6 +182,31 @@
     flip(n) { if (!this.ok('flip', 0.1)) return; const t = this.now(); for (let i = 0; i < 2 + Math.min(4, n); i++) this.tone('triangle', note(523, PENTA[i + 1]), note(523, PENTA[i + 1]), t + i * 0.05, 0.14, 0.17); }
     bird() { if (!this.ok('bird', 0.3)) return; const t = this.now(); this.tone('sine', 1500, 2300, t, 0.08, 0.1); }
 
+    /* ---------- circo ---------- */
+    /* Entrar no canhão: tampa abafada e o chiado do pavio, que sobe até a hora do tiro. */
+    fuse() { if (!this.ok('fuse', 0.2)) return; const t = this.now(); this.tone('sine', 210, 90, t, 0.1, 0.4); this.puff('highpass', 2600, 7200, t + 0.03, 0.36, 0.3, { a: 0.05 }); for (let i = 0; i < 7; i++) this.puff('bandpass', 3200 + Math.random() * 2600, 2000, t + 0.05 + i * 0.05, 0.025, 0.24, { q: 3 }); this.tone('triangle', 320, 940, t + 0.06, 0.32, 0.10, { a: 0.05 }); }
+    /* Disparo: pancada grave que se sente mais do que se ouve, estouro e assobio de quem voou. */
+    cannon() {
+      if (!this.ok('cannon', 0.12)) return; const t = this.now();
+      this.tone('sine', 118, 24, t, 0.95, 0.95, { a: 0.002 }); this.tone('triangle', 74, 30, t, 0.5, 0.5, { a: 0.002 }); this.puff('lowpass', 2600, 70, t, 0.8, 0.95, { a: 0.002, q: 0.6 }); this.puff('highpass', 1800, 4200, t, 0.05, 0.4);
+      this.tone('sine', 480, 1500, t + 0.07, 0.5, 0.15, { slide: 0.45, vib: 8, depth: 26 });
+    }
+    /* Trapézio: madeira e corda rangendo na pegada, vento crescente no balanço. */
+    swing() { if (!this.ok('swing', 0.15)) return; const t = this.now(); this.wood(t, 0.22); this.tone('sawtooth', 150, 205, t + 0.05, 0.3, 0.07, { lp: 900, vib: 13, depth: 24 }); this.puff('bandpass', 380, 1500, t + 0.05, 0.7, 0.3, { a: 0.3, q: 0.9 }); }
+    fling() { if (!this.ok('fling', 0.15)) return; const t = this.now(); this.puff('bandpass', 600, 3000, t, 0.4, 0.42, { q: 0.7 }); [0, 4, 7].forEach((s, i) => this.tone('triangle', note(587, s), note(587, s + 0.4), t + i * 0.06, 0.18, 0.2)); }
+    /* Aro de fogo: labareda e um acorde subindo. */
+    flame() { if (!this.ok('flame', 0.15)) return; const t = this.now(); this.puff('lowpass', 500, 3800, t, 0.55, 0.6, { a: 0.05, q: 0.5 }); this.puff('bandpass', 900, 260, t + 0.18, 0.6, 0.3); [0, 5, 9, 12].forEach((s, i) => this.tone('sawtooth', note(392, s), note(392, s), t + i * 0.05, 0.22, 0.10, { lp: 2600 })); }
+    tent(kick) { if (!this.ok('tent', 0.12)) return; const t = this.now(), k = clamp(kick / 2300, 0.5, 1); this.spring(84, 250 + 210 * k, t, 0.9, 0.55, 14, 0.25); this.puff('lowpass', 900, 200, t, 0.16, 0.6); this.tone('sine', 78, 40, t, 0.2, 0.6); this.tone('sine', 380, 1700, t + 0.08, 0.6, 0.14, { slide: 0.55 }); }
+
+    /* ---------- constelações ---------- */
+    /* Cada estrela ligada toca a próxima nota; completar toca o acorde inteiro, com eco. */
+    link(q) { if (!this.ok('link', 0.045)) return; const t = this.now(), f = note(523, PENTA[clamp(q * (PENTA.length - 1) | 0, 0, PENTA.length - 1)]); this.tone('sine', f, f, t, 0.4, 0.17, { echo: 0.5 }); this.tone('triangle', f * 2, f * 2, t + 0.01, 0.16, 0.07, { echo: 0.4 }); }
+    constel() {
+      if (!this.ok('constel', 0.3)) return; const t = this.now();
+      [0, 4, 7, 11, 14, 19].forEach((s, i) => { const f = note(262, s); this.tone('sine', f, f, t + i * 0.055, 1.5, 0.15, { a: 0.02, echo: 0.5 }); this.tone('triangle', f * 2, f * 2, t + i * 0.055, 0.8, 0.06, { echo: 0.5 }); });
+      this.bell(note(1046, 0), t + 0.36, 1.4, 0.13, 0.7); this.tone('sine', 65, 65, t, 0.9, 0.3, { a: 0.03 });
+    }
+
     /* ---------- estrelas e recargas ---------- */
     star(streak, gold) {
       if (!this.ok('star', 0.028)) return; const t = this.now(), f = note(gold ? 1046 : 784, PENTA[Math.min(PENTA.length - 1, streak * 0.5 | 0)]);
