@@ -112,7 +112,7 @@
     kick() { this.kickT = 0; }
     /* O veículo se desmontou: some por `t` segundos e volta com um estalo (ou logo que tocar o chão). */
     scatter(t) { this.lost = t; this.squatV += 380; this.hatV -= 260; }
-    boing() { this.coil = 1; this.squatV += 260; }
+    boing() { this.coil = -0.5; this.squatV += 260; }
     honk(dx, dy) { this.honkT = 0; this.hx = dx; this.hy = dy; }
     impact(v, wheels) {
       this.squatV += Math.min(420, v * 0.42); this.hatV -= Math.min(300, v * 0.34);
@@ -150,7 +150,10 @@
       this.lost = Math.max(0, (air && s.mode === 'air' ? this.lost : Math.min(this.lost, 0.2)) - dt);
       this.ball = s.ball ? 1 : 0;
       if (this.ball) this.roll += clamp((s.vx || 0) / 26, -22, 22) * dt;
-      this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
+      if (this.veh === 'pogo') {                                  // mola: aperta no chão antes de saltar e estica no ar
+        const air2 = !s.ground, want = air2 ? -clamp(-(s.vy || 0) / 1100, 0, 0.5) : clamp(s.squat || 0, 0, 1) * 1.15;
+        this.coil = damp(this.coil, want, air2 ? 9 : 26, dt);
+      } else this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
       // rodas e pedal giram com a velocidade ao longo do veículo
@@ -214,7 +217,7 @@
       if (this.ball) { this.curled(c); this.stars(c, 0, -34); return; }
       const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, pogo = this.veh === 'pogo', girl = this.ch === 'palhaca';
       const sq = this.squat, dk = this.deck, dkA = clamp(dk.x * 0.012, -0.25, 0.25);
-      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 7 : 0);
+      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 12 : 0);
       const lean = R.lean * (1 - this.air * 0.5) + this.effort * 0.3 - this.cheer * 0.2 + (this.kickT < 0.3 ? 0.14 : 0);
       const neckX = hipX + Math.sin(lean) * 24, neckY = hipY - Math.cos(lean) * 24;
       const headX = neckX + 5 + this.head.x * 0.7, headY = neckY - 14 + clamp(this.head.y, -5, 6);
@@ -231,7 +234,7 @@
           x = dk.x + lx * Math.cos(dkA) - ly * Math.sin(dkA) * 0.2; y = clamp(dk.y, -6, 6) + ly + lx * Math.sin(dkA);
         }
         // embalo: um pé desce e empurra o asfalto para trás
-        if (pogo) { x = R.feet[i][0]; y = R.feet[i][1] + this.coil * 7; a = 0; }
+        if (pogo) { x = R.feet[i][0]; y = R.feet[i][1] + this.coil * 12; a = 0; }
         if (!pedal && !pogo && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
           const q = this.kickT / 0.32, s = Math.sin(q * Math.PI); x += lerp(12, -30, q) * s; y += s * (this.veh === 'patins' ? 0 : 9) - (q > 0.6 ? s * 6 : 0); a += s * 0.5;
         }
@@ -278,7 +281,7 @@
     }
     /* Pula-pula: punho, haste, apoio dos pés e a mola que encurta (k de 0 a 1) quando bate. */
     pogo(c, k) {
-      const d = k * 7, foot = 15 + d, tip = 28;
+      const d = k * 12, foot = 15 + d, tip = 28;
       line(c, 9, -24 + d, 3, foot, 7, INK); line(c, 9, -24 + d, 3, foot, 3.4, '#17c3b2');
       line(c, 0, -23 + d, 17, -25 + d, 7.5, INK); line(c, 1, -23 + d, 16, -25 + d, 3.6, '#ff4f9a');
       c.beginPath(); c.moveTo(2, foot); for (let i = 1; i <= 6; i++) c.lineTo(2 + (i === 6 ? 0 : i & 1 ? 7.5 : -7.5), foot + (tip - foot) * i / 6);

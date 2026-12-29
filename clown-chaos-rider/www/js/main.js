@@ -200,7 +200,7 @@
       const hot = Math.max(dive, this.inRun && !r.over ? clamp(r.fireT, 0, 1) * 0.85 : 0);      // mergulho na atmosfera ou aro de fogo
       this.hot = hot;
       this.rider.update(sim, {
-        ball: r.ballT > 0 && !r.held && this.inRun, vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
+        ball: r.ballT > 0 && !r.held && this.inRun, squat: r.veh.pogo ? r.pogoT / CCR.POGO.squat : 0, vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
         mode: lift || (r.held && r.held.k === 'trapeze') ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
       });
       if (sim > 0) this.juice.flow(sim, hot);

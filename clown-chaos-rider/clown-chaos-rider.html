@@ -246,7 +246,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 /* ================= modo DEV ================= */
 #b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
 #b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
-#b-dev.rec { opacity: 1; } #b-dev.rec span { background: #ff2338; color: #fff; }
+#b-dev.rec { opacity: 1; }
 #b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
 #dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 44%; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .78); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; z-index: 6; pointer-events: auto; }
 #dev.no-menu { width: min(400px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(72%, 520px); }
@@ -399,9 +399,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #testador p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rec { position: fixed; left: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
-#rec::after { content: " · parar"; font-weight: 700; opacity: .85; }
-#rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+/* selo de gravação: uma bolinha vermelha no canto do botão DEV; só enfeite, quem liga e desliga é o botão do painel */
+#rec { position: absolute; left: 2px; top: -5px; width: 13px; height: 13px; border-radius: 50%; background: #ff2338; border: 2.5px solid var(--ink); font-size: 0; pointer-events: none; }
 #rec[hidden] { display: none; }
 @keyframes pisca { to { opacity: .2; } }
 #dev [data-v]:disabled { opacity: .4; }
@@ -734,8 +733,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     SLOW: 0.35, SLOW_MAX: 2,
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
-    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL: 6, FUEL_BACK: 1.5,
+    /* perto do chão (até GAS_AIR px) o gás também vale: empurra para a frente e puxa para a pista */
+    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, GAS_AIR: 170, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 6, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
+    /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
+    PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -797,7 +799,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   ];
   /* Pulo automático do pula-pula: força (px/s), quanto sobra da velocidade a cada pulo e
      velocidade mínima para continuar pulando (abaixo dela a corrida pode terminar). */
-  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.92, speed: 150 };
+  /* pula-pula: agacha (squat s) ao tocar o chão e salta sozinho; com o dedo segurado carrega: salta mais alto (charge) e ganha avanço (push) */
+  CCR.POGO = { min: 640, max: 900, back: 0.72, keep: 0.93, speed: 150, squat: 0.11, charge: 1.45, push: 150 };
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */
@@ -2246,7 +2249,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0; this.ballT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
+      this.mudT = 0; this.ballT = 0; this.pogoT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -2264,7 +2267,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
-    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && this.grounded; }
+    /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
+    get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
+    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
@@ -2327,7 +2332,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        Quanto mais tempo acelerou, mais forte (até GAS_LAUNCH.full s). */
     gasLaunch() {
       const L = C.GAS_LAUNCH, b = this.body;
-      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !this.grounded || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
+      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !(this.grounded || this.lowFly) || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
       const k = clamp(this.gasT / L.full, 0.45, 1) * (1 - 0.5 * this.wear);
       b.vy -= (L.up + b.speed * L.upV) * k; b.vx += L.fwd * k; b.w -= 2.2 * this.veh.spin;
       this.launchCd = L.cd; this.gasT = 0; this.started = true;
@@ -2445,6 +2450,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
+      if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
+        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * (1 - this.wear) * h;
+        if (b.vy > -400) b.vy += C.GAS_PRESS * h;
+      }
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
       if (b.vy > fall) b.vy = damp(b.vy, fall, 5, h);
       const now = b.speed;
@@ -2458,15 +2467,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.world.field) this.hitPlanets(h);
       const spinBefore = b.w;
       const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
-      b.collide(T, rolling ? 0.12 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
+      b.collide(T, rolling ? 0.12 : this.veh.pogo && this.wear < 0.6 ? 0.03 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
       if (b.y > T.height(b.x) - 9) this.sank++;
       if (air) this.spun += spinBefore * h;
       if (b.touchT === 0) {
         this.touchDown(wasAir);
         if (rolling) this.keepRoll(vBefore);
-        if (this.veh.pogo && wasAir > 0.12) this.boing();      // só quem vem do ar quica: rolar de leve não vira pulo
+        if (this.veh.pogo && wasAir > 0.05) this.pogoT = 0;    // pousou: a mola começa a comprimir
       }
 
+      if (this.veh.pogo) this.pogoStep(h);
       this.crossEdges(px, y0);
       if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
@@ -2582,11 +2592,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
 
     /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
+    /* A mola aperta por P.squat s no chão e solta: salta mesmo, em vez de rolar. Segurar o dedo carrega o salto. */
+    pogoStep(h) {
+      const b = this.body, P = CCR.POGO;
+      if (this.phase !== 'FLYING' || this.over || this.held || this.wear > 0.6 || b.vx < P.speed || b.touchT > 0.06) { if (b.touchT > 0.1) this.pogoT = 0; return; }
+      this.pogoT += h; if (this.pogoT >= P.squat) this.boing();
+    }
     boing() {
       const b = this.body, P = CCR.POGO;
       if (this.phase !== 'FLYING' || this.over || this.held || b.vx < P.speed || this.wear > 0.6) return;
-      const up = clamp(b.hit * P.back, P.min, P.max) * (1 - this.wear * 0.5);
-      b.vy = -up; b.vx *= P.keep; b.touchT = b.wheelT = 0.2;
+      const charged = this.gas && this.fuel > 0, base = clamp(b.hit * P.back, P.min, P.max);
+      const up = base * (charged ? P.charge : 1) * (1 - this.wear * 0.5);
+      b.vy = -up; b.vx = b.vx * P.keep + (charged ? P.push : 0); b.touchT = b.wheelT = 0.2; this.pogoT = 0;
       this.emit('boing', b.x, b.y + FOOT, up);
     }
 
@@ -2741,6 +2758,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
         const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
         if (!hit) continue;
+        /* direção com sorte, como num pinball: quicar embaixo do planeta também pode jogar para cima, e todo quique abre ou fecha um pouco */
+        const rr = this.world.giftRnd, sp0 = b.speed;
+        if (b.vy > -120 && rr() < C.PLANET_UP * tired) { const a = -Math.PI / 2 + (rr() - 0.5) * 1.7; b.vx = Math.cos(a) * sp0 * 0.95; b.vy = Math.sin(a) * sp0 * 0.95; }
+        else { const a = (rr() - 0.5) * C.PLANET_JITTER, ca = Math.cos(a), sa = Math.sin(a), ux = b.vx, uy = b.vy; b.vx = ux * ca - uy * sa; b.vy = uy * ca + ux * sa; }
         if (Math.abs(b.vx) < 190) b.vx += (b.vx < -40 ? -1 : 1) * 150;   // evita quicar parado no mesmo topo
         const top = 1450, v = b.speed;
         if (v > top) { b.vx *= top / v; b.vy *= top / v; }
@@ -2879,7 +2900,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.drone.rescue) { this.stopT = 0; return; }
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V && !this.gassing;
+        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.t > C.MAX_TIME) this.finish();
@@ -3880,7 +3901,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     kick() { this.kickT = 0; }
     /* O veículo se desmontou: some por `t` segundos e volta com um estalo (ou logo que tocar o chão). */
     scatter(t) { this.lost = t; this.squatV += 380; this.hatV -= 260; }
-    boing() { this.coil = 1; this.squatV += 260; }
+    boing() { this.coil = -0.5; this.squatV += 260; }
     honk(dx, dy) { this.honkT = 0; this.hx = dx; this.hy = dy; }
     impact(v, wheels) {
       this.squatV += Math.min(420, v * 0.42); this.hatV -= Math.min(300, v * 0.34);
@@ -3918,7 +3939,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.lost = Math.max(0, (air && s.mode === 'air' ? this.lost : Math.min(this.lost, 0.2)) - dt);
       this.ball = s.ball ? 1 : 0;
       if (this.ball) this.roll += clamp((s.vx || 0) / 26, -22, 22) * dt;
-      this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
+      if (this.veh === 'pogo') {                                  // mola: aperta no chão antes de saltar e estica no ar
+        const air2 = !s.ground, want = air2 ? -clamp(-(s.vy || 0) / 1100, 0, 0.5) : clamp(s.squat || 0, 0, 1) * 1.15;
+        this.coil = damp(this.coil, want, air2 ? 9 : 26, dt);
+      } else this.coil = damp(this.coil, 0, 11, dt);                    // a mola do pula-pula volta a esticar
       this.blink -= dt; if (this.blink < -0.13) this.blink = 1.4 + Math.random() * 3;
 
       // rodas e pedal giram com a velocidade ao longo do veículo
@@ -3982,7 +4006,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.ball) { this.curled(c); this.stars(c, 0, -34); return; }
       const L = LOOK[this.ch], R = RIG[this.veh], bmx = this.veh === 'bmx', uni = this.veh === 'monociclo', pedal = bmx || uni, pogo = this.veh === 'pogo', girl = this.ch === 'palhaca';
       const sq = this.squat, dk = this.deck, dkA = clamp(dk.x * 0.012, -0.25, 0.25);
-      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 7 : 0);
+      const hipX = R.hip[0], hipY = R.hip[1] + sq * (pedal ? 0.55 : 1) - this.hang * 4 + (pogo ? this.coil * 12 : 0);
       const lean = R.lean * (1 - this.air * 0.5) + this.effort * 0.3 - this.cheer * 0.2 + (this.kickT < 0.3 ? 0.14 : 0);
       const neckX = hipX + Math.sin(lean) * 24, neckY = hipY - Math.cos(lean) * 24;
       const headX = neckX + 5 + this.head.x * 0.7, headY = neckY - 14 + clamp(this.head.y, -5, 6);
@@ -3999,7 +4023,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           x = dk.x + lx * Math.cos(dkA) - ly * Math.sin(dkA) * 0.2; y = clamp(dk.y, -6, 6) + ly + lx * Math.sin(dkA);
         }
         // embalo: um pé desce e empurra o asfalto para trás
-        if (pogo) { x = R.feet[i][0]; y = R.feet[i][1] + this.coil * 7; a = 0; }
+        if (pogo) { x = R.feet[i][0]; y = R.feet[i][1] + this.coil * 12; a = 0; }
         if (!pedal && !pogo && this.kickT < 0.32 && this.air < 0.5 && i === (this.veh === 'patins' ? (this.kickSide | 0) : 0)) {
           const q = this.kickT / 0.32, s = Math.sin(q * Math.PI); x += lerp(12, -30, q) * s; y += s * (this.veh === 'patins' ? 0 : 9) - (q > 0.6 ? s * 6 : 0); a += s * 0.5;
         }
@@ -4046,7 +4070,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     /* Pula-pula: punho, haste, apoio dos pés e a mola que encurta (k de 0 a 1) quando bate. */
     pogo(c, k) {
-      const d = k * 7, foot = 15 + d, tip = 28;
+      const d = k * 12, foot = 15 + d, tip = 28;
       line(c, 9, -24 + d, 3, foot, 7, INK); line(c, 9, -24 + d, 3, foot, 3.4, '#17c3b2');
       line(c, 0, -23 + d, 17, -25 + d, 7.5, INK); line(c, 1, -23 + d, 16, -25 + d, 3.6, '#ff4f9a');
       c.beginPath(); c.moveTo(2, foot); for (let i = 1; i <= 6; i++) c.lineTo(2 + (i === 6 ? 0 : i & 1 ? 7.5 : -7.5), foot + (tip - foot) * i / 6);
@@ -6565,7 +6589,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.speedBtn.onclick = () => { this.g.sound.tap(); this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); };
       m.querySelector('[data-m=abre]').onclick = () => { this.g.sound.tap(); this.toggle(true); };
       this.drag(p.querySelector('.d-topo'), p, 'win'); this.drag(m.querySelector('.d-pega'), m, 'mini');
-      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.textContent = 'REC'; rec.title = 'Toque para parar a gravação'; rec.onclick = () => { this.g.sound.tap(); this.record(false); }; ui.appendChild(rec);
+      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.setAttribute('aria-hidden', 'true'); this.btn.appendChild(rec);
       root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
       this.refresh();
@@ -6689,7 +6713,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (const n of this.vel) { n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed)); n.disabled = !on; }
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
       for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
-      this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = this.log.on && !on ? 'REC' : 'DEV';
+      this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = 'DEV';
       this.at.grava.setAttribute('aria-pressed', String(this.log.on)); this.at.grava.textContent = this.log.on ? `Gravando (${this.log.runs.length})` : 'Gravar jogador';
     }
 
@@ -6920,7 +6944,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const hot = Math.max(dive, this.inRun && !r.over ? clamp(r.fireT, 0, 1) * 0.85 : 0);      // mergulho na atmosfera ou aro de fogo
       this.hot = hot;
       this.rider.update(sim, {
-        ball: r.ballT > 0 && !r.held && this.inRun, vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
+        ball: r.ballT > 0 && !r.held && this.inRun, squat: r.veh.pogo ? r.pogoT / CCR.POGO.squat : 0, vx: b.vx, vy: b.vy, a: b.a, w: b.w, ground: r.grounded, hot, win: !!(this.wins && this.wins.distance), hold: r.holding && r.holdT > 0.12 ? r.meter : 0,
         mode: lift || (r.held && r.held.k === 'trapeze') ? 'hang' : this.last || r.over ? 'end' : waiting ? 'idle' : b.touchT < 0.1 ? 'ride' : 'air'
       });
       if (sim > 0) this.juice.flow(sim, hot);

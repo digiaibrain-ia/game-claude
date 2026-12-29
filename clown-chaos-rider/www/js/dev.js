@@ -55,7 +55,7 @@
       this.speedBtn.onclick = () => { this.g.sound.tap(); this.speed = SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]; this.refresh(); };
       m.querySelector('[data-m=abre]').onclick = () => { this.g.sound.tap(); this.toggle(true); };
       this.drag(p.querySelector('.d-topo'), p, 'win'); this.drag(m.querySelector('.d-pega'), m, 'mini');
-      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.textContent = 'REC'; rec.title = 'Toque para parar a gravação'; rec.onclick = () => { this.g.sound.tap(); this.record(false); }; ui.appendChild(rec);
+      const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.setAttribute('aria-hidden', 'true'); this.btn.appendChild(rec);
       root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
       this.refresh();
@@ -179,7 +179,7 @@
       for (const n of this.vel) { n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed)); n.disabled = !on; }
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
       for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
-      this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = this.log.on && !on ? 'REC' : 'DEV';
+      this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = 'DEV';
       this.at.grava.setAttribute('aria-pressed', String(this.log.on)); this.at.grava.textContent = this.log.on ? `Gravando (${this.log.runs.length})` : 'Gravar jogador';
     }
 

@@ -25,7 +25,7 @@ como app usa o Capacitor e o RevenueCat.
 | Ladeira: embalar | Risque para a frente, toque várias vezes ou segure e solte no verde | `→`, ou `Espaço` (toque ou segure) |
 | Ladeira: pular | Risque para cima | `↑` |
 | No ar e no espaço | Encoste e arraste para mirar (o tempo fica lento por até 2 s) e solte: gasta 1 buzina e empurra para lá. Risco curto é leve; longo é forte e continua empurrando | Setas |
-| No asfalto | Segure o dedo parado: em 0,06 s já acelera (até 1250 px/s), sem gastar buzina, enquanto houver fôlego. **Ao soltar, o palhaço é lançado sozinho** para cima e para a frente (mais forte quanto mais tempo acelerou), sem gastar buzina. Em velocidade, atropele vacas, cercas, caixas, pregos e armadilhas | — |
+| No asfalto | Segure o dedo parado: em 0,06 s já acelera (até 1250 px/s), sem gastar buzina, enquanto houver fôlego. Perto do chão (até 170 px) o gás também vale, porque as colinas grandes soltam o palhaço o tempo todo. **Ao soltar, o palhaço é lançado sozinho** para cima e para a frente (mais forte quanto mais tempo acelerou), sem gastar buzina. Em velocidade, atropele vacas, cercas, caixas, pregos e armadilhas | — |
 | Drone passando | Risque na direção dele e ele vem buscar | Setas |
 | Subida no drone | Arraste para os lados | `←` `→` |
 | Chamar o drone | Botão redondo azul (comprado na oficina) | `D` |
@@ -171,3 +171,11 @@ O que estes testes não cobrem: um aparelho físico e o ouvido de alguém.
 
 Fontes Chango e Grandstander, licença SIL Open Font (textos em `fonts/`), reduzidas aos caracteres usados.
 Personagens, nomes, desenhos e sons foram feitos para este jogo.
+
+
+## Pula-pula, planetas e gravação (marco atual)
+
+- **Pula-pula:** a mola não rola nem quica à toa. Ao tocar o chão ela agacha por 0,11 s (a perna encolhe de verdade) e solta o salto sozinha. Com o dedo segurado ela carrega: salta 45% mais alto e ganha avanço.
+- **Planetas:** cada quique abre ou fecha a direção ao acaso (até 0,7 rad) e, com 60% de chance (menos quando o combo cansa), joga o palhaço para cima mesmo que ele tenha batido por baixo.
+- **Gravação:** vem ligada. Uma bolinha vermelha no canto do botão DEV mostra que está gravando; só o botão do painel liga e desliga.
+- **Fim de corrida:** com as rodinhas gastas, engatinhar devagar também conta como parado.

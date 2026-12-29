@@ -232,7 +232,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 /* ================= modo DEV ================= */
 #b-dev { position: absolute; right: var(--pr); top: calc(var(--pt) + 50px); width: 46px; height: 44px; padding: 1px 0; display: grid; place-items: start center; opacity: .75; }
 #b-dev span { padding: 3px 6px 1px; border-radius: 8px; background: rgba(43, 16, 54, .62); color: var(--cream); font: 800 12px/1.2 Grandstander, sans-serif; }
-#b-dev.rec { opacity: 1; } #b-dev.rec span { background: #ff2338; color: #fff; }
+#b-dev.rec { opacity: 1; }
 #b-dev.on { opacity: 1; } #b-dev.on span { background: #17c3b2; color: var(--ink); }
 #dev { position: absolute; left: var(--pl); bottom: var(--pb); width: min(312px, 100% - var(--pl) - var(--pr)); max-height: 44%; border: 2px solid rgba(255, 241, 208, .55); border-radius: 16px; background: rgba(30, 10, 44, .78); color: var(--cream); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; z-index: 6; pointer-events: auto; }
 #dev.no-menu { width: min(400px, 100% - var(--pl) - var(--pr)); background: rgba(30, 10, 44, .95); max-height: min(72%, 520px); }
@@ -385,9 +385,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #testador p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rec { position: fixed; left: 10px; bottom: calc(10px + var(--pb, 0px)); z-index: 40; pointer-events: auto; cursor: pointer; font: 800 13px Grandstander, sans-serif; color: #fff; background: #d5142c; border: 2.5px solid var(--ink); border-radius: 999px; padding: 3px 10px; opacity: .8; }
-#rec::after { content: " · parar"; font-weight: 700; opacity: .85; }
-#rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+/* selo de gravação: uma bolinha vermelha no canto do botão DEV; só enfeite, quem liga e desliga é o botão do painel */
+#rec { position: absolute; left: 2px; top: -5px; width: 13px; height: 13px; border-radius: 50%; background: #ff2338; border: 2.5px solid var(--ink); font-size: 0; pointer-events: none; }
 #rec[hidden] { display: none; }
 @keyframes pisca { to { opacity: .2; } }
 #dev [data-v]:disabled { opacity: .4; }

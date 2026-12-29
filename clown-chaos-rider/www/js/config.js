@@ -95,8 +95,11 @@
     SLOW: 0.35, SLOW_MAX: 2,
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
-    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL: 6, FUEL_BACK: 1.5,
+    /* perto do chão (até GAS_AIR px) o gás também vale: empurra para a frente e puxa para a pista */
+    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, GAS_AIR: 170, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 6, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
+    /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
+    PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -158,7 +161,8 @@
   ];
   /* Pulo automático do pula-pula: força (px/s), quanto sobra da velocidade a cada pulo e
      velocidade mínima para continuar pulando (abaixo dela a corrida pode terminar). */
-  CCR.POGO = { min: 560, max: 820, back: 0.72, keep: 0.92, speed: 150 };
+  /* pula-pula: agacha (squat s) ao tocar o chão e salta sozinho; com o dedo segurado carrega: salta mais alto (charge) e ganha avanço (push) */
+  CCR.POGO = { min: 640, max: 900, back: 0.72, keep: 0.93, speed: 150, squat: 0.11, charge: 1.45, push: 150 };
   CCR.vehicle = id => CCR.VEHICLES.find(v => v.id === id) || CCR.VEHICLES[0];
 
   /* ---------- upgrades: 5 linhas, 5 níveis ---------- */

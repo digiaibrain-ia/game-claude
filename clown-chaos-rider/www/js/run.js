@@ -64,7 +64,7 @@
       this.maxX = 0; this.maxAlt = 0; this.flips = 0; this.boosts = 0; this.hits = 0;
       this.sank = 0;                         // vezes em que a garantia de "não afundar" agiu
       this.launchV = 0; this.lifts = 0; this.visit = 0; this.keepV = 0; this.spaceT = 0;
-      this.mudT = 0; this.ballT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
+      this.mudT = 0; this.ballT = 0; this.pogoT = 0; this.ticket = 1; this.crestCd = 0; this.breakCd = 0;
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
@@ -82,7 +82,9 @@
     get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
-    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && this.grounded; }
+    /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
+    get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
+    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
@@ -145,7 +147,7 @@
        Quanto mais tempo acelerou, mais forte (até GAS_LAUNCH.full s). */
     gasLaunch() {
       const L = C.GAS_LAUNCH, b = this.body;
-      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !this.grounded || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
+      if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !(this.grounded || this.lowFly) || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
       const k = clamp(this.gasT / L.full, 0.45, 1) * (1 - 0.5 * this.wear);
       b.vy -= (L.up + b.speed * L.upV) * k; b.vx += L.fwd * k; b.w -= 2.2 * this.veh.spin;
       this.launchCd = L.cd; this.gasT = 0; this.started = true;
@@ -263,6 +265,10 @@
 
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
+      if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
+        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * (1 - this.wear) * h;
+        if (b.vy > -400) b.vy += C.GAS_PRESS * h;
+      }
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
       if (b.vy > fall) b.vy = damp(b.vy, fall, 5, h);
       const now = b.speed;
@@ -276,15 +282,16 @@
       if (this.world.field) this.hitPlanets(h);
       const spinBefore = b.w;
       const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
-      b.collide(T, rolling ? 0.12 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
+      b.collide(T, rolling ? 0.12 : this.veh.pogo && this.wear < 0.6 ? 0.03 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
       if (b.y > T.height(b.x) - 9) this.sank++;
       if (air) this.spun += spinBefore * h;
       if (b.touchT === 0) {
         this.touchDown(wasAir);
         if (rolling) this.keepRoll(vBefore);
-        if (this.veh.pogo && wasAir > 0.12) this.boing();      // só quem vem do ar quica: rolar de leve não vira pulo
+        if (this.veh.pogo && wasAir > 0.05) this.pogoT = 0;    // pousou: a mola começa a comprimir
       }
 
+      if (this.veh.pogo) this.pogoStep(h);
       this.crossEdges(px, y0);
       if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
@@ -400,11 +407,18 @@
     }
 
     /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
+    /* A mola aperta por P.squat s no chão e solta: salta mesmo, em vez de rolar. Segurar o dedo carrega o salto. */
+    pogoStep(h) {
+      const b = this.body, P = CCR.POGO;
+      if (this.phase !== 'FLYING' || this.over || this.held || this.wear > 0.6 || b.vx < P.speed || b.touchT > 0.06) { if (b.touchT > 0.1) this.pogoT = 0; return; }
+      this.pogoT += h; if (this.pogoT >= P.squat) this.boing();
+    }
     boing() {
       const b = this.body, P = CCR.POGO;
       if (this.phase !== 'FLYING' || this.over || this.held || b.vx < P.speed || this.wear > 0.6) return;
-      const up = clamp(b.hit * P.back, P.min, P.max) * (1 - this.wear * 0.5);
-      b.vy = -up; b.vx *= P.keep; b.touchT = b.wheelT = 0.2;
+      const charged = this.gas && this.fuel > 0, base = clamp(b.hit * P.back, P.min, P.max);
+      const up = base * (charged ? P.charge : 1) * (1 - this.wear * 0.5);
+      b.vy = -up; b.vx = b.vx * P.keep + (charged ? P.push : 0); b.touchT = b.wheelT = 0.2; this.pogoT = 0;
       this.emit('boing', b.x, b.y + FOOT, up);
     }
 
@@ -559,6 +573,10 @@
         const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
         const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
         if (!hit) continue;
+        /* direção com sorte, como num pinball: quicar embaixo do planeta também pode jogar para cima, e todo quique abre ou fecha um pouco */
+        const rr = this.world.giftRnd, sp0 = b.speed;
+        if (b.vy > -120 && rr() < C.PLANET_UP * tired) { const a = -Math.PI / 2 + (rr() - 0.5) * 1.7; b.vx = Math.cos(a) * sp0 * 0.95; b.vy = Math.sin(a) * sp0 * 0.95; }
+        else { const a = (rr() - 0.5) * C.PLANET_JITTER, ca = Math.cos(a), sa = Math.sin(a), ux = b.vx, uy = b.vy; b.vx = ux * ca - uy * sa; b.vy = uy * ca + ux * sa; }
         if (Math.abs(b.vx) < 190) b.vx += (b.vx < -40 ? -1 : 1) * 150;   // evita quicar parado no mesmo topo
         const top = 1450, v = b.speed;
         if (v > top) { b.vx *= top / v; b.vy *= top / v; }
@@ -697,7 +715,7 @@
       if (this.drone.rescue) { this.stopT = 0; return; }
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V && !this.gassing;
+        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.t > C.MAX_TIME) this.finish();

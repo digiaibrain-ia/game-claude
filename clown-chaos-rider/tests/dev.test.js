@@ -71,12 +71,12 @@ test('testador: pergunta o nome na primeira visita, guarda e assina os logs', as
   const href = await g.page.locator('#dev .d-zap').getAttribute('href'); assert(href.startsWith('https://wa.me/?text=') && decodeURIComponent(href).includes('Bia M'));
   await click(g, '[data-d=log]'); assert((await g.page.locator('#dev textarea').inputValue()).includes('Testador: Bia M')); assert.deepStrictEqual(g.errors, []);
 });
-test('DEV: sem o robô a velocidade fica presa em 1x; gravando, o selo REC fica quieto e um toque nele para a gravação', async () => {
+test('DEV: sem o robô a velocidade fica presa em 1x; gravando, o selo REC fica quieto, só de enfeite', async () => {
   const g = await open({ save: SAVE }); await click(g, '#b-dev');
   assert.deepStrictEqual(await g.page.$$eval('#dev [data-v]', l => l.map(b => b.disabled)), [true, true, true]);
   await click(g, '[data-d=auto]'); await click(g, '#d-mini [data-m=vel]'); await click(g, '#b-parar'); assert.strictEqual(await g.page.evaluate(() => __ccr.dev.speed), 1);
   assert.strictEqual(await g.page.evaluate(() => __ccr.dev.log.on), true, 'a gravação deve vir ligada'); await click(g, '[data-d=grava]'); assert(await g.page.evaluate(() => !__ccr.dev.log.on)); assert(await g.page.locator('#rec').isHidden(), 'desligado, o selo some'); await click(g, '[data-d=grava]'); assert(await g.page.locator('#rec').isVisible()); assert.strictEqual(await g.page.$eval('#rec', e => getComputedStyle(e).animationName), 'none', 'não pode piscar');
-  await click(g, '[data-d=fecha]'); await g.page.evaluate(() => __ccr.play()); assert(await g.page.locator('#rec').isVisible(), 'some na corrida'); await g.page.evaluate(() => document.querySelector('#rec').click()); assert(await g.page.evaluate(() => !__ccr.dev.log.on), 'tocar no selo para'); assert(await g.page.locator('#rec').isHidden()); assert.deepStrictEqual(g.errors, []);
+  await click(g, '[data-d=fecha]'); await g.page.evaluate(() => __ccr.play()); assert.strictEqual(await g.page.$eval('#rec', e => getComputedStyle(e).pointerEvents), 'none', 'o selo não é botão'); assert.deepStrictEqual(g.errors, []);
 });
 test('log do WhatsApp: veículos, buzinas e zonas de queda das partidas gravadas', () => {
   const { CCR } = require('./robo'); const p = new CCR.PlayLog(); p.runs = [{ veiculo: 'bmx', d: 320, a: 40, c: { riscos: 3 } }, { veiculo: 'pogo', d: 900, a: 12, c: { riscos: 1, 'riscos sem buzina': 2 } }];
