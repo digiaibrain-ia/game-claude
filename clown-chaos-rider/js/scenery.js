@@ -280,8 +280,10 @@
       const step = Math.max(8, 13 / v.z), L = v.left - 30, R = v.right + 30, y0 = x => x > C.RAMP_X && x <= 0 ? 0 : T.base(x);
       const Z = CCR.ZONES, bottom = v.bottom + 40;
       for (let i = 0; i < Z.length; i++) {
-        const a = i ? Math.max(L, Z[i].from) : L, b = i < Z.length - 1 ? Math.min(R, Z[i + 1].from) : R; if (a >= b) continue;
-        c.beginPath(); c.moveTo(a, bottom); for (let x = a; x < b; x += step) c.lineTo(x, y0(x)); c.lineTo(b, y0(b)); c.lineTo(b, bottom); c.closePath();
+        // a divisa entre dois solos desce ondulada e inclinada, como camadas de terra; o solo seguinte cobre o anterior
+        const from = Z[i].from, seam = i && from > L - 900, a = seam ? from : Math.max(L, i ? from : L), b = i < Z.length - 1 ? Math.min(R, Z[i + 1].from + 900) : R; if (a >= b) continue;
+        c.beginPath(); if (seam) { const k = y0(from); for (let y = Math.max(bottom, k); y > k; y -= 12) c.lineTo(from + (y - k) * 0.34 + Math.sin((y - k) / 38) * Math.min(20, (y - k) * 0.3), y); } else c.moveTo(a, bottom);
+        for (let x = a; x < b; x += step) c.lineTo(x, y0(x)); c.lineTo(b, y0(b)); c.lineTo(b, bottom); c.closePath();
         const m = y0(clamp(v.x, a, b)), g = c.createLinearGradient(0, m - 120, 0, m + 420); g.addColorStop(0, SOIL[i][0]); g.addColorStop(0.45, SOIL[i][1]); g.addColorStop(1, SOIL[i][2]); c.fillStyle = g; c.fill();
       }
       for (let i = Math.floor(L / 270); i <= Math.floor(R / 270); i++) { const h = hash3(i, 88, 2), x = i * 270 + h % 160, y = y0(x) + 96 + (h >>> 8) % 150; c.save(); c.translate(x, y); c.rotate((h >>> 4) % 100 / 60 - 0.8); stamp(c, 'solo' + (h >>> 12) % 5, 0.5, 0.5); c.restore(); }
