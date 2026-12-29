@@ -7,7 +7,7 @@ function chaos(from, to) {
   const { CCR } = require('./robo'), { rng } = CCR.math, V = CCR.VEHICLES.map(v => v.id), out = { n: 0, bad: [], long: 0, lifts: 0, hits: 0, far: 0 };
   for (let s = from; s < to; s++) {
     const r = rng(s * 9176), run = new CCR.Run(), lv = {}; for (const u of CCR.UPGRADES) lv[u.id] = r.int(0, 5);
-    run.start({ seed: s * 7919, vehicle: V[s % V.length], levels: lv, calls: r.int(0, 3), first: s % 9 === 0, gifts: s % 2 === 0 }); let n = 0, why = '';
+    run.start({ seed: s * 7919, vehicle: V[s % V.length], levels: lv, calls: r.int(0, 3), first: s % 9 === 0, gifts: s % 2 === 0, owned: s % 3 === 0 ? V : undefined }); let n = 0, why = '';
     const busy = r();                                       // de quem quase não toca a quem não para de tocar
     while (!run.over && n++ < 60000) {
       if (r() < 0.05 + 0.3 * busy) switch (r.int(0, 9)) {

@@ -202,3 +202,12 @@ Um commit por módulo.
 5. Toda corrida continua terminando sozinha.
 
 **Fora:** roleta no fim da corrida, novos controles.
+
+
+## Marco: gás, pula-pula, planetas e cabine de troca
+
+**Objetivo:** acelerar no chão de verdade (também perto da pista e com botão Gás transparente), pula-pula que salta de verdade, planetas com direção aleatória, bolinha REC só visual e cabine que troca o veículo no meio da corrida.
+
+**Critérios de aceite:** em 4 s com o dedo parado a velocidade média passa de 900 px/s; soltar o dedo lança sem gastar buzina; o fôlego volta com o dedo solto; o pula-pula agacha antes de saltar; quique em planeta joga para cima com sorte; a cabine só aparece com mais de um veículo, troca por outro que a pessoa tem e todas as corridas terminam.
+
+**Fica fora:** elementos de caos novos no solo e nos planetas, e o novo Auto-Aprendiz (próximo marco).

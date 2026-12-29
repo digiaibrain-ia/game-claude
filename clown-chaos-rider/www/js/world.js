@@ -43,7 +43,7 @@
       this.cardRnd = rng(seed ^ 0xCA12D);        // cartas de evolução: sorteio à parte
       // brinquedos no céu: também com sorteio próprio
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
-      this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3; this.swirlAt = -1e9;             // peças das colinas: sorteio à parte
+      this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3; this.swirlAt = -1e9; this.boothAt = -1e9;             // peças das colinas: sorteio à parte
       const tk = rng(seed ^ 0x71C3E7); this.ticketWait = tk.chance(CCR.TICKET.chance) ? tk.range(CCR.TICKET.first[0], CCR.TICKET.first[1]) : Infinity;
       this.buildHill();
       this.extendRoad(0);
@@ -395,6 +395,7 @@
           }
         }
         if (it.k === 'swirl' && it.on) CCR.chaos.update(this, it);
+        if (it.k === 'booth' && it.on) it.t += dt;
         if ((it.k === 'trapeze' || it.k === 'hydrant' || it.k === 'ferris') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
         const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;

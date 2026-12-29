@@ -180,3 +180,4 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Gravação:** vem ligada. Uma bolinha vermelha no canto do botão DEV mostra que está gravando; só o botão do painel liga e desliga.
 - **Fim de corrida:** com as rodinhas gastas, engatinhar devagar também conta como parado.
 - **Botão Gás:** círculo transparente no canto inferior esquerdo, como o de um controle. Segure para acelerar, solte para lançar. O anel mostra o fôlego (fica laranja abaixo de 34%). Com o dedo solto o fôlego volta a 0,45 s por segundo.
+- **Cabine de troca:** um brinquedo de parque (cabine com toldo listrado e um gorila de fantoche na janela). Quem passa por ela com embalo entra, some atrás da cortina por 0,85 s, o gorila sacode os braços e o palhaço sai com **outro veículo que a pessoa tem** (sorteado), com impulso para a frente e para cima. Aparece a partir de 2200 m, no máximo uma a cada 7000 m, e só se houver mais de um veículo na garagem. Cada cabine vale uma vez.

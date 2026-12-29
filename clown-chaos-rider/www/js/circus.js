@@ -153,7 +153,7 @@
       }
       return;
     }
-    if (H.k === 'swirl') return;
+    if (H.k === 'swirl' || H.k === 'booth') return;
     if (H.k === 'cannon') {
       const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
       b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);

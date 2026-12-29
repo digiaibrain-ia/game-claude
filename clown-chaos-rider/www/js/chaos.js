@@ -9,7 +9,7 @@
   const { clamp, lerp, damp, wrap, smooth } = CCR.math;
   const { FOOT } = CCR.physics;
   const K = CCR.CHAOS, C = CCR.CFG;
-  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1, swirl: 1 };
+  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1, swirl: 1, booth: 1 };
 
   /* ---------- colocar no mundo ---------- */
   const add = {
@@ -17,6 +17,7 @@
     lona(w, x) { return w.onRoad('lona', x, K.lona.w, 40); },
     nails(w, x) { return w.onRoad('nails', x, K.nails.w, K.nails.h); },
     trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); },
+    booth(w, x) { const it = w.onRoad('booth', x, K.booth.w, K.booth.h); it.t = 0; return it; },
     swirl(w, x) { const it = w.onRoad('swirl', x, K.swirl.w, K.swirl.h); it.home0 = x; return it; }
   };
   /* Há espaço livre na pista em volta de x? */
@@ -39,6 +40,7 @@
       } else if (a > 0.15 && b <= a && T.baseSlope(x - STEP) < a) {      // o ponto mais inclinado da descida
         const at = r.chance(K.down) ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) add.lona(w, at);
       } else if (a > 0 && b <= 0) {                            // vale
+        if (w.swapOk && x > K.booth.from && x - w.boothAt > K.booth.gap && r.chance(K.booth.chance)) { const bx = spot(w, x, 140); if (bx !== null) { w.boothAt = x; add.booth(w, bx); continue; } }
         if (x > 2600 && x - w.swirlAt > K.swirl.gap && r.chance(K.swirl.chance)) { const sx = spot(w, x, K.swirl.roam + 60); if (sx !== null) { w.swirlAt = x; add.swirl(w, sx); continue; } }
         const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); }
       }
@@ -67,6 +69,7 @@
   }
   /* Preso no redemoinho: sobe girando em volta do funil, cada vez mais rápido, e é cuspido. */
   function hold(run, h) {
+    if (run.held.k === 'booth') return holdBooth(run, h);
     const H = run.held, b = run.body, it = H.it, S = K.swirl; H.t += h;
     const q = clamp(H.t / S.time, 0, 1), base = run.terrain.base(it.x), turn = q * q * S.turns * Math.PI * 2;
     const up = lerp(30, S.h + 20, smooth(q)), rad = lerp(26, 62, q), in0 = smooth(Math.min(1, H.t / 0.12));
@@ -76,6 +79,19 @@
     if (H.t >= S.time) {
       run.held = null; const k = 1 - 0.4 * run.wear;
       fling(run, Math.max(S.min, H.vx + S.vx) * k, -S.up * k, -5); run.emit('swirl-out', b.x, b.y);
+    }
+  }
+
+  /* Cabine: o palhaço entra por trás da cortina, o gorila de fantoche aparece na janela e ele sai com outro veículo. */
+  function holdBooth(run, h) {
+    const H = run.held, b = run.body, it = H.it, S = K.booth; H.t += h;
+    const base = run.terrain.base(it.x), q = smooth(Math.min(1, H.t / 0.18));
+    b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0; b.a = 0;
+    b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, base - FOOT - 4, q); it.hp = H.t;
+    if (!H.swapped && H.t >= S.swap) { H.swapped = true; run.swapVehicle(H.to); run.emit('booth-swap', it.x, base - 90, H.to); }
+    if (H.t >= S.time) {
+      run.held = null; it.hp = 0; const k = 1 - 0.3 * run.wear;
+      fling(run, Math.max(S.min, H.vx * 0.9 + S.vx) * k, -S.up * k, -3); run.emit('booth-out', b.x, b.y);
     }
   }
 
@@ -109,6 +125,13 @@
         if (run.wear <= 0.9 && it.t > 0.25 && Math.abs(dx) < it.w && feet > -56 && b.vx > -40) {
           const v = clamp(b.speed * K.lona.keep + K.lona.push, K.lona.min, K.lona.top) * Math.sqrt(run.veh.tramp) * (1 - 0.35 * run.wear);
           fling(run, Math.cos(K.lona.angle) * v, -Math.sin(K.lona.angle) * v, -1.6); it.t = 0; it.va = 1; run.emit('lona', it.x, it.y, v);
+        }
+        break;
+      case 'booth':
+        if (it.v && run.phase === 'FLYING' && run.owned.length > 1 && Math.abs(dx) < it.w && feet > -it.h && b.vx > 60) {
+          const others = run.owned.filter(id => id !== run.veh.id); if (!others.length) break;
+          it.v = 0; run.held = { k: 'booth', it, t: 0, x0: b.x, y0: b.y, vx: b.vx, v: b.speed, to: run.world.chaosRnd.pick(others), swapped: false };
+          run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('booth-in', it);
         }
         break;
       case 'swirl':

@@ -84,7 +84,7 @@
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0, owned: d.owned });
       this.cam.snap = true;
     }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
@@ -322,9 +322,9 @@
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
       if (swing) circusArt.draw(c, H.it, t, H);
       if (d.mode === 'cross' || d.mode === 'call' || d.mode === 'lift') props.drone(c, d, t, d.mode === 'lift');
-      this.pilot(c, b, holding);
+      if (!(H && H.k === 'booth' && H.t < CCR.CHAOS.booth.swap)) this.pilot(c, b, holding);     // dentro da cabine, o palhaço some até a troca
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
-      if (H && H.k === 'swirl') chaosArt.draw(c, H.it, t, 'front');
+      if (H && (H.k === 'swirl' || H.k === 'booth')) chaosArt.draw(c, H.it, t, 'front');
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

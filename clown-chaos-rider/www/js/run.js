@@ -27,23 +27,18 @@
       const lv = Object.assign({ wheels: 0, horns: 0, bounce: 0, aero: 0, drone: 0 }, opts.levels);
       const up = id => CCR.UPGRADES.find(u => u.id === id).value(lv[id]);
       this.levels = lv;
-      this.veh = CCR.vehicle(opts.vehicle);
-      this.vmax = up('wheels') * this.veh.accel;
-      this.hillDrag = C.HILL_DRAG * (1 - 0.11 * lv.wheels) * this.veh.roll;
-      this.pushK = this.veh.push * (1 + 0.2 * lv.wheels);
-      this.roll = this.veh.roll * (1 - 0.1 * lv.wheels);      // rolamentos bons também rodam mais longe na pista
-      this.spring = (C.SPRING + C.SPRING_LV * lv.bounce) * this.veh.bounce;   // amortecedor devolve parte da pancada para a frente
+      this.swaps = 0;
+      this.owned = Array.isArray(opts.owned) ? opts.owned.slice() : [opts.vehicle];       // veículos que a pessoa tem (para a cabine de troca)
+      this.applyVehicle(opts.vehicle);
       this.maxCharges = up('horns');
       this.charges = this.maxCharges;
-      this.rest = up('bounce') * this.veh.bounce;
-      this.drag = C.DRAG * up('aero') * this.veh.drag;
       this.calls = opts.calls || 0;
       this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
       this.first = !!opts.first;
 
       this.world.tune = opts.tune || CCR.tuning;
       this.world.reset(opts.seed >>> 0, this.first);
-      this.world.gifts = !!opts.gifts;
+      this.world.gifts = !!opts.gifts; this.world.swapOk = this.owned.length > 1;
       this.terrain = this.world.terrain;
       const b = this.body;
       b.setVehicle(this.veh.id);
@@ -248,7 +243,7 @@
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { this.gf = gravityAt(-b.y); (this.held.k === 'swirl' ? CCR.chaos : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { this.gf = gravityAt(-b.y); (this.held.k === 'swirl' || this.held.k === 'booth' ? CCR.chaos : circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -405,6 +400,21 @@
       const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
       this.emit('break', b.hitX, b.y + FOOT, hit);
     }
+
+    /* Tudo que depende do veículo: força, atrito, mola, arrasto. Também serve para trocar de veículo no meio da corrida. */
+    applyVehicle(id) {
+      const lv = this.levels, up = k => CCR.UPGRADES.find(u => u.id === k).value(lv[k]);
+      this.veh = CCR.vehicle(id);
+      this.vmax = up('wheels') * this.veh.accel;
+      this.hillDrag = C.HILL_DRAG * (1 - 0.11 * lv.wheels) * this.veh.roll;
+      this.pushK = this.veh.push * (1 + 0.2 * lv.wheels);
+      this.roll = this.veh.roll * (1 - 0.1 * lv.wheels);      // rolamentos bons também rodam mais longe na pista
+      this.spring = (C.SPRING + C.SPRING_LV * lv.bounce) * this.veh.bounce;   // amortecedor devolve parte da pancada para a frente
+      this.rest = up('bounce') * this.veh.bounce;
+      this.drag = C.DRAG * up('aero') * this.veh.drag;
+      this.body.setVehicle(this.veh.id); this.pogoT = 0;
+    }
+    swapVehicle(id) { if (this.veh.id !== id) { this.applyVehicle(id); this.swaps = (this.swaps || 0) + 1; } }
 
     /* Pula-pula: enquanto há embalo, cada toque no asfalto vira um salto. */
     /* A mola aperta por P.squat s no chão e solta: salta mesmo, em vez de rolar. Segurar o dedo carrega o salto. */

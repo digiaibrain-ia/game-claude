@@ -73,11 +73,40 @@
     }
   }
 
-  const MARGIN = { swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  /* Cabine de metamorfose: madeira pintada, toldo listrado, janela com um gorila de fantoche e cortina na porta. */
+  function booth(c, it, t, layer) {
+    c.scale(1.25, 1.25);                                         // o palhaço precisa caber na porta
+    const hp = it.hp || 0, S = K.booth, open = it.on === 0 ? 0 : clamp((hp - S.swap + 0.1) / 0.25, 0, 1), W = 44;
+    if (layer !== 'front') {
+      oval(c, 0, -3, 62, 9, 0, 'rgba(43,16,54,.25)');
+      rrect(c, -W, -138, W * 2, 138, 6); c.fillStyle = '#b86a2b'; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(80,35,10,.5)'; c.lineWidth = 2;
+      for (let x = -W + 11; x < W; x += 11) { c.beginPath(); c.moveTo(x, -140); c.lineTo(x, 0); c.stroke(); } c.restore(); rrect(c, -W, -138, W * 2, 138, 6); outline(c, 3.6);
+      for (let i = 0; i < 4; i++) { const x0 = -W - 6 + i * 25; c.beginPath(); c.moveTo(x0, -150); c.lineTo(x0 + 25, -150); c.lineTo(x0 + 25, -128); c.quadraticCurveTo(x0 + 12.5, -118, x0, -128); c.closePath(); c.fillStyle = i & 1 ? CREAM : RED; c.fill(); outline(c, 3); }
+      rrect(c, -34, -112, 68, 20, 5); c.fillStyle = PURPLE; c.fill(); outline(c, 3);
+      c.font = '800 14px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('TROCA!', 0, -101); c.fillStyle = YELLOW; c.fillText('TROCA!', 0, -101);
+      c.beginPath(); c.moveTo(-26, -84); c.lineTo(-26, -66); c.quadraticCurveTo(0, -100, 26, -66); c.lineTo(26, -84); c.closePath(); c.save(); c.beginPath(); c.arc(0, -66, 26, Math.PI, 0); c.lineTo(26, -44); c.lineTo(-26, -44); c.closePath(); c.fillStyle = '#2b1036'; c.fill(); c.clip();
+      const pop = 1 + (hp > 0 ? 0.35 * Math.sin(Math.min(1, hp / 0.5) * Math.PI) : 0), bob = Math.sin(t * 3.4 + it.ph) * 3 - (hp > 0 ? 6 : 0), ar = hp > 0 ? Math.sin(t * 22) * 10 : Math.sin(t * 3) * 3;      // o gorila espia; na troca, sacode os braços
+      c.translate(0, -56 + bob); c.scale(pop, pop);
+      line(c, -17, 22, -22, -4 + ar, 8, INK); line(c, -17, 22, -22, -4 + ar, 4, '#4a3224'); line(c, 17, 22, 22, -4 - ar, 8, INK); line(c, 17, 22, 22, -4 - ar, 4, '#4a3224');
+      dot(c, 0, 4, 19, INK); dot(c, 0, 4, 16.4, '#4a3224'); oval(c, 0, 8, 11, 8.5, 0, '#c9a27d'); dot(c, -5, 2, 3.6, '#fff'); dot(c, 5, 2, 3.6, '#fff'); dot(c, -4.6, 2.6, 1.7, INK); dot(c, 5.4, 2.6, 1.7, INK);
+      line(c, -9, -3, -2, -1, 3, INK); line(c, 9, -3, 2, -1, 3, INK); dot(c, -2.5, 8, 1.2, INK); dot(c, 2.5, 8, 1.2, INK); line(c, -5, 13, 5, 13, 2.2, INK); c.restore();
+      c.beginPath(); c.moveTo(-26, -84); c.lineTo(-26, -66); c.quadraticCurveTo(0, -100, 26, -66); c.lineTo(26, -84); c.closePath(); outline(c, 3.2);
+    }
+    if (layer !== 'back') {                                    // cortina da porta: fechada, balança; na troca, sobe e solta fumaça de confete
+      const lift = open * 64, sway = Math.sin(t * 2.2 + it.ph) * 2;
+      c.save(); c.beginPath(); c.rect(-30, -66 - 4, 60, 70); c.clip();
+      for (let i = 0; i < 5; i++) { rrect(c, -30 + i * 12, -64 - lift + sway * (i & 1 ? 1 : -1), 12, 66, 2); c.fillStyle = i & 1 ? CREAM : RED; c.fill(); outline(c, 2.4); }
+      c.restore();
+      if (hp > S.swap - 0.2 && hp < S.swap + 0.5) for (let i = 0; i < 12; i++) { const p = (hp - S.swap + 0.2) / 0.7 + i * 0.07, a = i * 2.4 + t * 3; c.globalAlpha = clamp(1 - p, 0, 1); dot(c, Math.cos(a) * 14 * (1 + p * 3), -50 + Math.sin(a) * 10 - p * 50, 8 + p * 12, i % 3 === 0 ? PINK : i % 3 === 1 ? YELLOW : 'rgba(255,244,230,.95)'); } c.globalAlpha = 1;
+    }
+  }
+
+  const MARGIN = { booth: 160, swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
   function draw(c, it, t, layer) {
     c.save(); c.translate(it.x, it.y);
     switch (it.k) {
       case 'swirl': if (it.on) swirl(c, it, t, layer); break;
+      case 'booth': booth(c, it, t, layer); break;
       case 'keg': {
         const s = Math.sin(t * 1.9 + it.ph); c.translate(s * 5, Math.sin(t * 2.4 + it.ph) * 7); c.rotate(s * 0.05);
         for (const x of [-20, 0, 20]) line(c, x * 0.9, -34, x * 1.7, -84, 2.6, INK);
