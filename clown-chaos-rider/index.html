@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Clown Chaos">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="style.css">
+<noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
 <body>
 <canvas id="tela" aria-label="Clown Chaos Rider: risque o dedo na tela para jogar"></canvas>
@@ -146,7 +147,12 @@
   <p id="aviso" role="status"></p>
 </div>
 
-<noscript>Ative o JavaScript do navegador para jogar.</noscript>
+<!-- aviso que aparece só com CSS se o jogo não começar: prévia de arquivo sem JavaScript ou navegador antigo demais -->
+<div id="parado">
+  <i></i><b>O jogo não roda nesta tela</b>
+  <p>Se for a prévia de um arquivo, abra o arquivo no Chrome ou no Safari.</p>
+  <p>Se já for o navegador, atualize-o e tente de novo.</p>
+</div>
 
 <script src="js/config.js"></script>
 <script src="js/physics.js"></script>

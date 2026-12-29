@@ -25,7 +25,13 @@ html, body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 button:focus { outline: none; }
 button:focus-visible { outline: 4px solid #29e6ff; outline-offset: 3px; border-radius: 14px; }
-noscript { position: fixed; inset: 40% 10% auto; text-align: center; font-size: 20px; }
+/* aviso de jogo parado: não depende de JavaScript e some assim que o jogo começa */
+#parado { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 18px; line-height: 1.35; visibility: hidden; animation: avisa 0s 8s forwards; }
+@keyframes avisa { to { visibility: visible; } }
+.pronto #parado { display: none; }
+#parado i { width: 84px; height: 84px; flex: none; border: 5px solid var(--ink); border-radius: 50%; background: radial-gradient(ellipse 15px 9px at 34% 28%, #ff9aa5 96%, transparent), var(--red); }
+#parado b { margin: 16px 0 10px; font: 26px/1.15 var(--title); color: var(--cream); text-shadow: var(--contorno); }
+#parado p { max-width: 21em; margin-bottom: 6px; }
 canvas { display: block; }
 
 #ui {

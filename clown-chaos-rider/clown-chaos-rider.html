@@ -38,7 +38,13 @@ html, body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 button:focus { outline: none; }
 button:focus-visible { outline: 4px solid #29e6ff; outline-offset: 3px; border-radius: 14px; }
-noscript { position: fixed; inset: 40% 10% auto; text-align: center; font-size: 20px; }
+/* aviso de jogo parado: não depende de JavaScript e some assim que o jogo começa */
+#parado { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 18px; line-height: 1.35; visibility: hidden; animation: avisa 0s 8s forwards; }
+@keyframes avisa { to { visibility: visible; } }
+.pronto #parado { display: none; }
+#parado i { width: 84px; height: 84px; flex: none; border: 5px solid var(--ink); border-radius: 50%; background: radial-gradient(ellipse 15px 9px at 34% 28%, #ff9aa5 96%, transparent), var(--red); }
+#parado b { margin: 16px 0 10px; font: 26px/1.15 var(--title); color: var(--cream); text-shadow: var(--contorno); }
+#parado p { max-width: 21em; margin-bottom: 6px; }
 canvas { display: block; }
 
 #ui {
@@ -292,6 +298,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
 </style>
+<noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
 <body>
 <canvas id="tela" aria-label="Clown Chaos Rider: risque o dedo na tela para jogar"></canvas>
@@ -427,7 +434,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   <p id="aviso" role="status"></p>
 </div>
 
-<noscript>Ative o JavaScript do navegador para jogar.</noscript>
+<!-- aviso que aparece só com CSS se o jogo não começar: prévia de arquivo sem JavaScript ou navegador antigo demais -->
+<div id="parado">
+  <i></i><b>O jogo não roda nesta tela</b>
+  <p>Se for a prévia de um arquivo, abra o arquivo no Chrome ou no Safari.</p>
+  <p>Se já for o navegador, atualize-o e tente de novo.</p>
+</div>
 
 <script>
 /* config.js — números do jogo e utilidades de matemática.
@@ -4292,7 +4304,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const hot = root.claude && root.claude.hot;
     if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); return { save: game.store.data }; });
     const open = data => Promise.race([fonts, wait]).then(() => start(data), () => start(data));
-    if (hot && hot.ready) hot.ready(open); else open((hot && hot.data) || {});
+    // se quem hospeda a página não responder, o jogo começa assim mesmo
+    if (hot && hot.ready) { hot.ready(open); root.setTimeout(() => open((hot.data) || {}), 4000); } else open((hot && hot.data) || {});
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>

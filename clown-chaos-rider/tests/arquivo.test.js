@@ -1,13 +1,23 @@
 'use strict';
 /* arquivo.test.js — o arquivo único e as regras gerais do código entregue. */
 const assert = require('assert'), fs = require('fs'), path = require('path');
-const { open, ROOT } = require('./helpers'), { build, OUT } = require('../tools/build-single');
+const { open, ROOT, getBrowser } = require('./helpers'), { build, OUT } = require('../tools/build-single');
 const files = fs.readdirSync(path.join(ROOT, 'js'));
 
 test('arquivo único: está em dia com o código', () => { assert(fs.existsSync(OUT), 'rode: node tools/build-single.js'); assert(fs.readFileSync(OUT, 'utf8') === build(), 'desatualizado: rode node tools/build-single.js'); });
 test('arquivo único: abre, joga até o fim e salva, sem rede e sem erro', async () => {
   const g = await open({ file: 'clown-chaos-rider.html' }), s = await g.page.evaluate(async () => { await document.fonts.ready; const G = __ccr; G.play(); __until(x => x.state === 'SPACE_PINBALL'); G.draw(); __until(x => x.state === 'SHOP', 60000); G.draw(); return { st: G.state, runs: G.store.data.runs, f: [document.fonts.check('30px Chango'), document.fonts.check('800 20px Grandstander')], saved: !!localStorage.getItem('clown-chaos-rider:v1') }; });
   assert.deepStrictEqual(s, { st: 'SHOP', runs: 1, f: [true, true], saved: true }); assert.deepStrictEqual(g.errors, []); assert.deepStrictEqual(g.ctx.blocked, []);
+});
+test('jogo parado: sem JavaScript ou com o código quebrado aparece um aviso, e com o jogo rodando não', async () => {
+  const b = await getBrowser(), seen = p => p.locator('#parado').evaluate(n => { const r = n.getBoundingClientRect(), q = Array.from(n.children).map(c => c.getBoundingClientRect()); return getComputedStyle(n).visibility === 'visible' && r.width > 0 && q.every(c => c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight); });
+  for (const [w, h] of [[320, 568], [390, 844], [568, 320]]) { const c = await b.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: false }), p = await c.newPage(); await p.goto('file://' + OUT); await p.waitForTimeout(150); assert(await seen(p), `sem JavaScript em ${w}x${h}`); await c.close(); }
+  const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.route('**/js/run.js', r => r.abort()); await p.goto('file://' + path.join(ROOT, 'index.html')); assert(!await seen(p), 'cedo demais'); await p.addStyleTag({ content: '#parado { animation-delay: 0s !important; }' }); await p.waitForTimeout(150); assert(await seen(p), 'código quebrado'); await c.close();
+  const g = await open(); await g.page.addStyleTag({ content: '#parado { animation-delay: 0s !important; }' }); assert(!await seen(g.page), 'aviso por cima do jogo');
+});
+test('hospedagem muda: se a página de fora nunca responder, o jogo começa sozinho', async () => {
+  const c = await (await getBrowser()).newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.addInitScript(() => { window.claude = { hot: { snapshot() {}, ready() {} } }; }); await p.goto('file://' + OUT);
+  assert.notStrictEqual(await p.evaluate(() => __ccr.state), 'MENU'); await p.waitForFunction(() => __ccr.state === 'MENU', null, { timeout: 9000 }); await c.close();
 });
 test('fontes: todo caractere usado nos textos existe nas fontes embutidas', async () => {
   let t = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[^]*?-->|<svg[^]*?<\/svg>|<script[^]*?<\/script>/g, '').replace(/<[^>]+>/g, '');

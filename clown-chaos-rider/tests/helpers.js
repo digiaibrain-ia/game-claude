@@ -37,4 +37,4 @@ async function open(opts) {
   const tap = async (x, y) => { await touch('touchStart', [[x, y]]); await touch('touchEnd', []); };
   return { page, ctx, errors, cdp, touch, swipe, tap };
 }
-module.exports = { ROOT, open, closeBrowser };
+module.exports = { ROOT, open, closeBrowser, getBrowser };

@@ -333,6 +333,7 @@
     const hot = root.claude && root.claude.hot;
     if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); return { save: game.store.data }; });
     const open = data => Promise.race([fonts, wait]).then(() => start(data), () => start(data));
-    if (hot && hot.ready) hot.ready(open); else open((hot && hot.data) || {});
+    // se quem hospeda a página não responder, o jogo começa assim mesmo
+    if (hot && hot.ready) { hot.ready(open); root.setTimeout(() => open((hot.data) || {}), 4000); } else open((hot && hot.data) || {});
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);
