@@ -67,7 +67,7 @@ Música de fundo, ranking online, anúncios, compras com dinheiro, versão de lo
 - Loja VIP no menu e na oficina, com 3 pacotes e "Restaurar Compras".
 - No navegador, compra simulada e avisada como teste. No app, nunca simula: sem chave, a loja fica indisponível.
 - Restaurar devolve os itens permanentes e nunca credita as mesmas estrelas duas vezes.
-- GitHub Actions gera APK de teste e AAB a cada push que mexa no jogo; `DEPLOY.md` explica chaves e segredos.
+- GitHub Actions gera APK de teste e AAB a cada push que mexa no jogo; `docs/DEPLOY.md` explica chaves e segredos.
 
 **Fora:** anúncios, assinaturas, build de iOS na nuvem, envio automático às lojas.
 

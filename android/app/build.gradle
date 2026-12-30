@@ -17,7 +17,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // assinatura de produção: só existe quando o ambiente fornece a chave (veja DEPLOY.md)
+    // assinatura de produção: só existe quando o ambiente fornece a chave (veja docs/DEPLOY.md)
     def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     if (keystorePath) {
         signingConfigs {

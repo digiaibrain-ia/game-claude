@@ -13,7 +13,7 @@ como app usa o Capacitor e o RevenueCat.
   recorde. Os valores ficam em `CCR.GIFTS` e `CCR.MISSIONS`, em `www/js/config.js`.
 - A Loja VIP (menu e oficina) simula as compras no navegador; no app, usa o RevenueCat.
 - `npm ci && npm run sync` atualiza os projetos nativos. O GitHub Actions gera o APK e o AAB.
-- Chaves, assinatura e envio às lojas: veja [DEPLOY.md](DEPLOY.md).
+- Chaves, assinatura e envio às lojas: veja [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Jogar
 
