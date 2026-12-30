@@ -8,6 +8,8 @@
   const INK = CCR.sprites.INK, PI = Math.PI;
   const YELLOW = '#ffc629', CREAM = '#fff1d0', TEAL = '#3fe0cf', PINK = '#ff7ab6', RED = '#ff4a56';
   const SMOKE = ['#ff4f9a', '#ffc629', '#17c3b2', '#7a3df0'];
+  /* fumaça da buzina conforme a peça: normal, bronze, ouro e arco-íris brilhante */
+  const PUFF = [SMOKE, ['#e08a4a', '#ffd9a0', CREAM], ['#ffc629', '#fff3b0', '#ffe45c'], ['#ff7ad0', '#7de9ff', '#ffe45c', '#b48bff']];
 
   CCR.juice = g => {
     const { parts, sound } = g;
@@ -33,8 +35,8 @@
 
       /* ---------- Turbo Buzina ---------- */
       boost(dx, dy, k = 1) {
-        const b = body(), back = Math.atan2(-dy, -dx); g.rider.honk(dx, dy); sound.boost(dx, dy); g.shake(0.3 * k); g.punch(-0.045 * k); g.buzz(Math.round(16 * k)); seen('boost');
-        parts.confetti(b.x - dx * 18, b.y - dy * 18, Math.round(24 * k), back, 0.55, 820 * k, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, Math.round(11 * k), back, 0.38, 520 * k, SMOKE, 34); parts.ring(b.x, b.y, 14, 118 * k, 0.3, 14, CREAM);
+        const b = body(), back = Math.atan2(-dy, -dx); g.rider.honk(dx, dy); sound.boost(dx, dy); const puff = PUFF[(g.rider.tiers && g.rider.tiers.horns) || 0]; g.shake(0.3 * k); g.punch(-0.045 * k); g.buzz(Math.round(16 * k)); seen('boost');
+        parts.confetti(b.x - dx * 18, b.y - dy * 18, Math.round(24 * k), back, 0.55, 820 * k, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, Math.round(11 * k), back, 0.38, 520 * k, puff, 34); parts.ring(b.x, b.y, 14, 118 * k, 0.3, 14, CREAM);
       },
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
@@ -83,7 +85,7 @@
         parts.shout('INGRESSO DOURADO!', 40, YELLOW, 1.9); g.later(0.35, () => parts.shout('TODAS AS ESTRELAS 2x!', 28, CREAM, 1.7)); if (n > 0) parts.tally(n, b.x, b.y, YELLOW); g.ui.nudge('mult');
       },
       'booth-in'() { sound.swirl(); g.shake(0.35); g.buzz([20, 30, 20]); parts.shout('CABINE!', 40, YELLOW, 1); },
-      'booth-swap'(x, y, id) { sound.perfect(); g.rider.set(g.store.data.char, id); g.rider.reset(); g.blink(CREAM, 0.25); g.punch(0.08); parts.shout('TROCOU!', 46, PINK, 1); parts.confetti(x, y, 40, -PI / 2, 1.4, 6); parts.ring(x, y, 12, 140, 0.4, 14, YELLOW); },
+      'booth-swap'(x, y, id) { sound.perfect(); g.slowmo(0.2); g.rider.set(g.store.data.char, id); g.rider.reset(); g.blink(CREAM, 0.25); g.punch(0.08); parts.shout('TROCOU!', 46, PINK, 1); parts.confetti(x, y, 40, -PI / 2, 1.4, 6); parts.ring(x, y, 12, 140, 0.4, 14, YELLOW); },
       'booth-out'(x, y) { sound.fling(); g.shake(0.5); g.punch(0.08); g.buzz([25, 20, 35]); parts.sparks(x, y + 20, 14, -PI / 2, 0.9, 600); },
       'swirl-in'() { sound.swirl(); g.shake(0.4); g.buzz([15, 20, 15, 20, 15]); g.rider.impact(560, false); parts.shout('REDEMOINHO!', 40, PINK, 1); },
       'swirl-out'(x, y) { sound.fling(); g.freeze(45); g.shake(0.6); g.punch(0.1); g.buzz([30, 20, 40]); parts.shout('UUUÔÔÔ!', 46, TEAL, 1); parts.confetti(x, y, 34, -PI / 4, 1.2, 1000); parts.ring(x, y, 20, 180, 0.36, 18, CREAM); parts.pieces(x, y, ['p-nut', 'p-spring', 'p-nut'], 600, 700); },

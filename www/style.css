@@ -447,3 +447,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 @media (orientation: landscape) and (max-height: 400px) { .vip.mostra small { display: none; } }
 /* celular pequeno deitado: o desafio e a versão vão para o canto livre da cena */
 @media (orientation: landscape) and (max-height: 340px) { .pe { position: absolute; left: calc(12px + var(--pl)); bottom: calc(10px + var(--pb)); } }
+/* vitrine das peças e próximo passo no menu */
+.pecas p { font-weight: 800; color: #6b2f63; justify-content: flex-start; }
+.pecas .fila { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.pecas .fila span { display: grid; justify-items: center; gap: 1px; }
+.pecas canvas { opacity: .8; }
+.pecas .tem canvas { opacity: 1; }
+.pecas small { font: 800 12.5px/1.1 Grandstander, sans-serif; color: var(--ink); }
+.meta { text-align: center; color: #3fe0cf; font: 800 15px/1.1 Grandstander, sans-serif; text-shadow: var(--contorno); }
+.meta:empty { display: none; }
+@media (orientation: landscape) and (max-height: 340px) { .meta { display: none; } }

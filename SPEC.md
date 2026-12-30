@@ -211,3 +211,8 @@ Um commit por módulo.
 **Critérios de aceite:** em 4 s com o dedo parado a velocidade média passa de 900 px/s; soltar o dedo lança sem gastar buzina; o fôlego volta com o dedo solto; o pula-pula agacha antes de saltar; quique em planeta joga para cima com sorte; a cabine só aparece com mais de um veículo, troca por outro que a pessoa tem e todas as corridas terminam.
 
 **Fica fora:** elementos de caos novos no solo e nos planetas, e o novo Auto-Aprendiz (próximo marco).
+
+## Marco 0.9.0: faixa dourada, desafio, peças e versão
+**Objetivo:** dar um momento de habilidade claro, um jeito de compartilhar sem login e vontade de evoluir.
+**Critérios de aceite:** faixa com 0,22 s por passagem (0,30 s no máximo da melhoria); sem toque o canhão dispara sozinho; a primeira corrida tem canhão; o código do desafio abre a mesma pista; cada peça muda o desenho nos níveis 10, 20 e 30; a versão aparece no jogo e é a mesma no app.
+**Fora:** replay em vídeo, login, botões DEV e Jogador, novos elementos de caos.

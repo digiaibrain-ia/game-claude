@@ -1,0 +1,65 @@
+# Clown Chaos Rider: documento do projeto
+
+Versão atual: **0.9.0** (30/12/2026). O histórico completo está no `CHANGELOG.md`.
+
+## O jogo em uma frase
+Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Checklist da versão 0.9.0
+
+### Faixa dourada (acertar na hora certa)
+- [x] O cano do canhão balança de 20° a 80°
+- [x] Um toque ou um risco dispara; sem toque, dispara sozinho com força normal
+- [x] Faixa dourada de 40° a 65°, com cerca de 0,22 s por passagem
+- [x] Acertar dá 25% a mais de força e devolve 1 buzina; acertos seguidos somam mais 6% cada
+- [x] Mesma faixa dourada no medidor da ladeira (antes eram 0,09 s, agora 0,22 s)
+- [x] A melhoria Reserva de Buzinas alarga a faixa até 0,30 s
+- [x] Um canhão garantido logo na primeira corrida, com a dica na tela
+- [x] Câmera lenta, confete e o aviso "NA MOSCA!"
+
+### Compartilhar
+- [x] Cartão da corrida em imagem, com um selo engraçado
+- [x] Desafio na mesma pista, por código, sem login e sem dado pessoal
+- [x] Botão de WhatsApp com a mensagem pronta
+- [x] Bandeira do desafio na pista e aviso de vitória
+- [x] Link que já abre o desafio (só funciona quando o jogo estiver numa página própria)
+
+### Evolução
+- [x] 15 peças novas: 5 melhorias, com visual próprio nos níveis 10, 20 e 30
+- [x] Vitrine "Próximas peças" na Oficina
+- [x] Menu mostra o próximo passo ("Falta 1 carta: Rodinhas")
+- [x] Classe do conjunto na Garagem: Acrobático, Cósmico, Lendário
+
+### Versão
+- [x] Número visível no menu, na pausa, nos logs e no cartão
+- [x] Um só lugar para mudar (`node tools/versao.js 0.10.0`), que acerta jogo, Android e iOS
+- [x] `CHANGELOG.md` com o que mudou em cada versão
+
+### Correções
+- [x] A cabine de troca não aparecia nas corridas de verdade
+- [x] O gás não corta mais, e o redemoinho pega sempre (0.8.1)
+
+## O que ficou diferente da proposta do Gemini, e por quê
+| Proposta | Decisão | Motivo |
+|---|---|---|
+| Janela de 85° a 115° e de 265° a 295° | Faixa de 40° a 65° | 90° a 115° joga para trás; 265° a 295° joga contra o chão |
+| 4 peças por veículo | 5 peças que valem para todos | Seriam 24 evoluções separadas, lentas demais, e a cabine de troca viraria castigo |
+| Replay dos últimos 5 segundos | Na fila | É o item mais trabalhoso; o cartão vem primeiro |
+
+## Fila
+1. Botão **DEV** (id sempre `DEV`) e botão **Jogador** (menu para digitar o nome, cria `idJogadorNome`)
+2. Auto-Aprendiz mais simples, com 3 botões: Testar, Relatório, Mais
+3. Mais caos no solo: pedra rolante, carrinho de pipoca, ventilador de circo
+4. Mais caos nos planetas: cometa, buraco de gravidade, chuva de confete (nada novo na Galáxia)
+5. Juntar as branches `login` e `main`
+6. Replay dos últimos segundos
+7. Login e progresso na nuvem
+
+## O que ainda não sabemos
+- Retenção (D1 e D7): o jogo não envia dados, então ainda não há como medir.
+- Se a faixa dourada está no ponto certo: falta testar com pessoas em celulares de verdade.
+
+## Regras do projeto
+- Sem sorteio pago (ECA Digital).
+- Nome, arte e personagens próprios.
+- Uma novidade por vez, testada, com versão nova e anotação no `CHANGELOG.md`.

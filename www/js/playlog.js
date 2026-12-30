@@ -53,7 +53,7 @@
 
     report(screen, name) {
       const n = this.runs.length, sum = f => this.runs.reduce((a, r) => a + f(r), 0), avg = f => (n ? Math.round(sum(f) / n) : 0), back = this.runs.filter(r => r.volta > 0);
-      const L = ['Clown Chaos Rider: log do jogador', `Testador: ${name || 'sem nome'}`, `Tela: ${screen}`, `Partidas: ${n}`];
+      const L = [`Clown Chaos Rider v${CCR.VERSION}: log do jogador`, `Testador: ${name || 'sem nome'}`, `Tela: ${screen}`, `Partidas: ${n}`];
       if (!n) return L.concat('Nenhuma partida gravada ainda.').join('\n');
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...this.runs.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
@@ -68,7 +68,7 @@
   PlayLog.prototype.zap = function (d) {
     const R = this.runs, name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
     for (const r of R) { used[r.veiculo] = (used[r.veiculo] || 0) + 1; const z = Math.floor(r.d / 500) * 500; zones[z] = (zones[z] || 0) + 1; }
-    const horns = sum('riscos'), L = ['*Clown Chaos Rider*', `Testador: ${d.tester || 'sem nome'}`,
+    const horns = sum('riscos'), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `Testador: ${d.tester || 'sem nome'}`,
       `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
       `Partidas: ${d.runs} no total, ${R.length} gravadas`,
       `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];

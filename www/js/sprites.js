@@ -243,16 +243,18 @@
 
       if (girl) this.tail(c, 1, headX + 12, headY - 6, L.hairB, L.hairB2);
       this.arm(c, 1, neckX - 3, neckY + 4, L);
+      CCR.gear.behind(c, this, neckX, neckY, hipX, hipY);
       const back = this.lost > 0.2 ? 0 : 1 - this.lost / 0.2 + Math.sin(this.lost / 0.2 * Math.PI) * 0.5;       // remontando: passa do tamanho e assenta
       const ride = fn => { if (back <= 0.05) return; if (this.lost <= 0) { fn(); return; } c.save(); c.translate(0, 20); c.scale(back, back); c.translate(0, -20); fn(); c.restore(); };
       if (bmx) ride(() => this.bike(c)); else if (uni) ride(() => this.uni(c)); else if (pogo) this.pogo(c, this.coil);
       this.leg(c, 1, hipX + 2, hipY + 3, feet[1], L, girl, true);
       if (!pedal && !pogo && this.veh !== 'patins') ride(() => this.board(c, dk, dkA));
+      if (back > 0.5) CCR.gear.wheels(c, this);
       this.leg(c, 0, hipX - 3, hipY + 3, feet[0], L, girl, false);
       if (girl) this.bodyGirl(c, hipX, hipY, neckX, neckY, lean, L); else this.bodyBoy(c, hipX, hipY, neckX, neckY, lean, L);
       const headTilt = clamp(this.head.x * 0.03 + lean * 0.35 - this.effort * 0.1, -0.4, 0.4);
       this.arm(c, 0, neckX + 1, neckY + 5, L);              // antes da cabeça: o ombro nunca tapa o rosto
-      c.save(); c.translate(headX, headY); c.rotate(headTilt);
+      c.save(); c.translate(headX, headY); c.rotate(headTilt); CCR.gear.head(c, this, 0, 0);
       if (girl) this.headGirl(c, L); else this.headBoy(c, L);
       c.restore();
       if (girl) this.tail(c, 0, headX - 13, headY - 4, L.hairA, L.hairA2);
@@ -341,6 +343,7 @@
       line(c, 2, -4, 5, 0.6, 1.5, back ? INK : '#fff');
     }
     skate(c, back) {
+      if (this.tiers) for (const x of [-7, 14]) CCR.gear.wheel(c, this.t, this.tiers.wheels, x, 14.5, 5);
       // bota de cano alto sobre uma base com quatro rodinhas
       c.beginPath(); c.moveTo(-7, -9); c.lineTo(5, -9); c.quadraticCurveTo(6, -2, 12, -1); c.quadraticCurveTo(17, 1, 16, 7); c.lineTo(-8, 7); c.closePath();
       c.fillStyle = back ? '#0e8d86' : '#17c3b2'; c.fill(); outline(c, 2.4);

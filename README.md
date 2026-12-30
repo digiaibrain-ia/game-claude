@@ -182,3 +182,11 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Botão Gás:** círculo transparente no canto inferior esquerdo, como o de um controle. Segure para acelerar, solte para lançar. O anel mostra o fôlego (fica laranja abaixo de 34%). O fôlego só enfraquece o gás (nunca abaixo de 35%), não o corta; com o dedo solto ele volta a 1 s por segundo. O gás também vale até 240 px acima da pista.
 - **Cabine de troca:** um brinquedo de parque (cabine com toldo listrado e um gorila de fantoche na janela). Quem passa por ela com embalo entra, some atrás da cortina por 0,85 s, o gorila sacode os braços e o palhaço sai com **outro veículo que a pessoa tem** (sorteado), com impulso para a frente e para cima. Aparece a partir de 2200 m, no máximo uma a cada 7000 m, e só se houver mais de um veículo na garagem. Cada cabine vale uma vez.
 - **Redemoinho:** pega em qualquer desgaste das rodinhas (a força cai com o desgaste) e some da pista depois de usado.
+
+## Versão, faixa dourada, desafio e peças (0.9.0)
+- **Documento do projeto:** `docs/PROJETO.md` (checklist e fila). **Histórico:** `CHANGELOG.md`.
+- **Versão:** a fonte é `www/js/version.js`; troque com `node tools/versao.js 0.10.0`, anote no `CHANGELOG.md` e rode `node tools/build-single.js`.
+- **Canhão:** `CCR.CIRCUS.cannon` no `config.js` (balanço, faixa, força). Regras em `circus.js` (`sweep`, `goldZone`, `fire`).
+- **Medidor da ladeira:** `METER_*` e `GOLD_WIDE` no `config.js`.
+- **Desafio:** `challenge.js` transforma semente e distância num código de 12 letras; `card.js` desenha o cartão e abre as janelas. No aplicativo ainda não há compartilhamento direto da imagem.
+- **Peças:** `gear.js` (só visual; a força continua no `config.js`).
