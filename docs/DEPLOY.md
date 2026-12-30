@@ -25,7 +25,8 @@ Crie na Play Console e no App Store Connect, com **exatamente** estes IDs, e imp
 |---|---|---|---|
 | `pack_stars_1000` | R$ 4,90 | consumível | 1.000 estrelas |
 | `pack_drone_pro` | R$ 9,90 | não consumível | Drone Turbo (para sempre) + 500 estrelas |
-| `remove_ads` | R$ 14,90 | não consumível | `isPremium` (para sempre) |
+| `pack_gems_20` | R$ 7,90 | consumível | 20 diamantes |
+| `pack_cards` | R$ 5,90 | consumível | 10 cartas de cada melhoria |
 
 O tipo importa: um item permanente marcado como consumível não volta em "Restaurar Compras".
 Os preços do app vêm da loja; os do código só aparecem na simulação.
@@ -57,7 +58,7 @@ sai como `aab-sem-assinatura` e a Play Console recusa.
 1. Crie o app na Play Console, ative o **Play App Signing** e envie o `aab-assinado` num teste interno.
 2. Crie os produtos (item 3) e adicione sua conta em **Testadores de licença** para comprar sem cobrança.
 3. Preencha ficha da loja, classificação, segurança dos dados e política de privacidade.
-4. Teste no aparelho: comprar os três itens, cancelar uma compra, reinstalar e restaurar.
+4. Teste no aparelho: comprar os quatro itens, cancelar uma compra, reinstalar e restaurar.
 
 ## 6. iOS (App Store)
 
@@ -65,17 +66,20 @@ Precisa de um Mac com Xcode e conta no Apple Developer Program. O build do iOS *
 
 ```bash
 npm ci
+node tools/set-public.js          # desliga o DEV (não grave essa mudança no Git)
 REVENUECAT_IOS_KEY=appl_... npm run sync
 npm run ios
 ```
 
 No Xcode: escolha seu time em **Signing & Capabilities**, adicione **In-App Purchase**, gere em
-**Product → Archive** e envie. Na primeira versão, anexe os três produtos à revisão.
+**Product → Archive** e envie. Na primeira versão, anexe os quatro produtos à revisão.
 
 ## Antes de publicar
 
-- Trocar `CCR.DEV` para `false` em `www/js/config.js`, para esconder o painel de desenvolvimento.
-- **Passe Livre (Sem Anúncios):** o jogo ainda não mostra anúncios. Vender a remoção de algo que não
-  existe tende a ser recusado na revisão. Coloque anúncios (respeitando `isPremium`) ou tire o pacote.
-- As estrelas ficam salvas só no aparelho. Se o jogador apagar os dados do app, os itens permanentes
-  voltam em "Restaurar Compras", mas as estrelas não.
+- **Modo DEV:** o AAB sai sem o painel DEV; o `apk-de-teste` mantém. Para o teste fechado com DEV,
+  rode o workflow à mão marcando `modo_dev`, e gere outro sem a marca antes de publicar.
+- **Privacidade:** preencher o e-mail de contato em `www/index.html` e publicar o mesmo texto numa
+  página da web (as duas lojas pedem o endereço). Depois, `npm run build`.
+- **Anúncios:** a primeira versão sai sem anúncios e sem o pacote "Sem Anúncios".
+- O progresso fica no aparelho. "Restaurar Compras" devolve os itens permanentes; as estrelas só voltam
+  se o backup do celular as tiver (testar num aparelho).

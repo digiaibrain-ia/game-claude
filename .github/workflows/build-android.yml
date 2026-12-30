@@ -6,6 +6,11 @@ on:
       - '**'
       - '.github/workflows/build-android.yml'
   workflow_dispatch:
+    inputs:
+      modo_dev:
+        description: Manter o painel DEV no AAB (só para o teste fechado)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,8 +47,14 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      - name: Compilar APK de teste e AAB de produção
-        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Compilar APK de teste (com DEV)
+        run: ./gradlew --no-daemon assembleDebug
+        working-directory: android
+      - name: Desligar o modo DEV para o AAB
+        if: ${{ !inputs.modo_dev }}
+        run: node tools/set-public.js && npx cap sync android
+      - name: Compilar AAB de produção
+        run: ./gradlew --no-daemon bundleRelease
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

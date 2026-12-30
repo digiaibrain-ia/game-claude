@@ -1,4 +1,4 @@
-/* store.js — Loja VIP: os três pacotes e a compra.
+/* store.js — Loja VIP: os pacotes e a compra.
    No aplicativo (Capacitor) a compra passa pelo RevenueCat, chamado pela ponte nativa, sem
    empacotador. No navegador tudo é simulado, para testar a loja sem cobrar ninguém.
    Regra de segurança: dentro do aplicativo NUNCA se simula; sem chave a loja fica fechada.
@@ -12,8 +12,7 @@
     { id: 'pack_stars_1000', icon: 'star', name: 'Baú de 1.000 Estrelas', desc: '1.000 estrelas na hora', price: 'R$ 4,90', stars: 1000, flag: null },
     { id: 'pack_drone_pro', icon: 'drone', name: 'Super Drone Turbo + 500 Estrelas', desc: 'Drone mais vezes e 1 chamado grátis por corrida', price: 'R$ 9,90', stars: 500, flag: 'dronePro' },
     { id: 'pack_gems_20', icon: 'gem', name: 'Saco de 20 Diamantes', desc: 'Para as evoluções de patamar', price: 'R$ 7,90', stars: 0, gems: 20, flag: null },
-    { id: 'pack_cards', icon: 'card', name: 'Baú de Cartas', desc: '10 cartas de cada melhoria', price: 'R$ 5,90', stars: 0, cards: 10, flag: null },
-    { id: 'remove_ads', icon: 'vip', name: 'Passe Livre (Sem Anúncios)', desc: 'Premium para sempre: nenhum anúncio', price: 'R$ 14,90', stars: 0, flag: 'isPremium' }
+    { id: 'pack_cards', icon: 'card', name: 'Baú de Cartas', desc: '10 cartas de cada melhoria', price: 'R$ 5,90', stars: 0, cards: 10, flag: null }
   ];
   const CANCELLED = '1', ALREADY = '6', PENDING = '20';          // códigos de erro do RevenueCat
   const SANDBOX_KEY = 'clown-chaos-rider:sandbox';               // o "recibo da loja" da simulação

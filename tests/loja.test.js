@@ -11,7 +11,7 @@ test('loja: abre pelo menu e pela oficina, fecha e volta para onde estava', asyn
   const g = await open({ save: JSON.stringify(SEEN) }), shown = () => g.page.evaluate(() => ['menu', 'oficina', 'loja'].filter(i => !document.getElementById(i).hidden));
   await g.page.click('#b-loja'); assert.deepStrictEqual(await shown(), ['loja']); await g.page.keyboard.press('Escape'); assert.deepStrictEqual(await shown(), ['menu']);
   await g.page.click('#b-oficina'); await g.page.click('#b-loja2'); assert.deepStrictEqual(await shown(), ['loja']); await g.page.click('#b-fecha-loja'); assert.deepStrictEqual(await shown(), ['oficina']);
-  assert.strictEqual(await g.page.locator('.pacote').count(), 5); assert.deepStrictEqual(g.errors, []);
+  assert.strictEqual(await g.page.locator('.pacote').count(), 4); assert.deepStrictEqual(g.errors, []);
 });
 test('loja simulada: cancelar não entrega; o baú credita 1.000 a cada compra e fica salvo', async () => {
   const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja');
@@ -19,15 +19,15 @@ test('loja simulada: cancelar não entrega; o baú credita 1.000 a cada compra e
   await buy(g, 'pack_stars_1000'); await buy(g, 'pack_stars_1000'); assert.strictEqual((await data(g)).stars, 2000);
   await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); assert.strictEqual((await data(g)).stars, 2000);
 });
-test('loja simulada: Passe Livre liga isPremium; Drone Turbo dá 500 uma vez só', async () => {
+test('loja simulada: Drone Turbo dá 500 uma vez só', async () => {
   const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja');
-  await buy(g, 'remove_ads'); await buy(g, 'pack_drone_pro'); let d = await data(g); assert.deepStrictEqual([d.isPremium, d.dronePro, d.stars], [true, true, 500]);
+  await buy(g, 'pack_drone_pro'); let d = await data(g); assert.deepStrictEqual([d.dronePro, d.stars], [true, 500]);
   await g.page.click('.pacote[data-id=pack_drone_pro]'); d = await data(g); assert.strictEqual(d.stars, 500); assert(await g.page.evaluate(() => document.getElementById('l-sim').hidden), 'ofereceu de novo o que já é seu');
 });
 test('loja simulada: restaurar devolve os itens permanentes sem dar estrelas de novo', async () => {
-  const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja'); await buy(g, 'remove_ads'); await buy(g, 'pack_drone_pro');
-  const r = await g.page.evaluate(async () => { Object.assign(__ccr.store.data, { isPremium: false, dronePro: false, stars: 0, purchases: [] }); const r = await __ccr.ui.restore(); return [r.status, r.restored.length, __ccr.store.data.isPremium, __ccr.store.data.dronePro, __ccr.store.data.stars, (await __ccr.ui.restore()).status]; });
-  assert.deepStrictEqual(r, ['ok', 2, true, true, 0, 'none']);
+  const g = await open({ save: JSON.stringify(SEEN) }); await g.page.click('#b-loja'); await buy(g, 'pack_drone_pro');
+  const r = await g.page.evaluate(async () => { Object.assign(__ccr.store.data, { dronePro: false, stars: 0, purchases: [] }); const r = await __ccr.ui.restore(); return [r.status, r.restored.length, __ccr.store.data.dronePro, __ccr.store.data.stars, (await __ccr.ui.restore()).status]; });
+  assert.deepStrictEqual(r, ['ok', 1, true, 0, 'none']);
 });
 test('drone turbo: passa mais vezes e dá um chamado grátis por corrida, sem gastar o guardado', async () => {
   const g = await open({ save: JSON.stringify(Object.assign({ calls: 1 }, SEEN)) }), run = pro => g.page.evaluate(pro => { const G = __ccr; G.quit(); G.store.data.dronePro = pro; G.store.data.calls = 1; G.play(); __until(x => x.state === 'FLYING'); const r = G.run; r.lifts = 0; G.run.world.airRnd = () => 0.5; const wait = r.droneWait(1), left = r.callsLeft; r.callDrone(); __ticks(2); G.bank(); return { wait, left, kept: G.store.data.calls }; }, pro);
@@ -67,8 +67,8 @@ test('aplicativo: compra paga mas interrompida é entregue depois, uma vez só',
 });
 test('aplicativo: aparelho novo restaura os permanentes e não recredita estrelas', async () => {
   const g = await open({ save: JSON.stringify(SEEN) }); await native(g);
-  const r = await g.page.evaluate(async () => { pay('pack_stars_1000'); pay('pack_drone_pro'); const r = await __ccr.iap.restore(); return [r.status, __ccr.store.data.dronePro, __ccr.store.data.isPremium, __ccr.store.data.stars, window.calls.includes('restorePurchases')]; });
-  assert.deepStrictEqual(r, ['ok', true, false, 0, true]);
+  const r = await g.page.evaluate(async () => { pay('pack_stars_1000'); pay('pack_drone_pro'); const r = await __ccr.iap.restore(); return [r.status, __ccr.store.data.dronePro, __ccr.store.data.stars, window.calls.includes('restorePurchases')]; });
+  assert.deepStrictEqual(r, ['ok', true, 0, true]);
 });
 
 test('loja simulada: diamantes e baú de cartas entram no saldo a cada compra', async () => {
