@@ -150,7 +150,13 @@
 
       /* ---------- circo ---------- */
       'cannon-in'() { const b = body(); sound.fuse(); g.rider.impact(420, true); g.shake(0.42); g.buzz(30); parts.dust(b.x, b.y, 5, 'rgba(255,241,208,.9)'); },
+      /* tiro na faixa dourada: câmera lenta curta, estouro de confete e o acerto seguido em número */
+      'cannon-gold'(n) {
+        const b = body(), a = Math.atan2(b.vy, b.vx); sound.perfect(); g.slowmo(0.22); g.blink('#ffe45c', 0.4); g.punch(0.1); g.buzz([20, 20, 60]);
+        parts.shout(n > 1 ? `NA MOSCA x${n}!` : 'NA MOSCA!', 48, YELLOW, 1.2); parts.confetti(b.x, b.y, 40, a, 0.8, 900); parts.ring(b.x, b.y, 20, 230, 0.5, 20, YELLOW); parts.ring(b.x, b.y, 10, 150, 0.4, 12, PINK); g.ui.nudge('horns');
+      },
       'cannon-out'() {
+        seen('cannon', 3);
         const b = body(), a = Math.atan2(b.vy, b.vx); sound.cannon(); g.rider.honk(0.7, -0.7); g.shake(0.95); g.punch(0.12); g.freeze(35); g.blink('#ffe9a8', 0.35); g.buzz([40, 20, 30]);
         parts.shout('BUM!', 54, YELLOW, 1.1); parts.ring(b.x, b.y, 16, 190, 0.36, 24, CREAM); parts.smoke(b.x, b.y, 16, a, 0.5, 640, [CREAM, '#cbb8dd', '#8a6fa8'], 40); parts.smoke(b.x - 90, b.y + 90, 8, a + PI, 0.8, 260, ['#cbb8dd', '#8a6fa8'], 30);
         parts.confetti(b.x, b.y, 34, a, 0.42, 1150); parts.sparks(b.x, b.y, 14, a, 0.5, 900);

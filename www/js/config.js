@@ -65,7 +65,9 @@
 
     /* embalo na ladeira */
     HILL_VMAX: 940, HILL_DRAG: 0.74, PUSH: 92, HOP: 440, MIN_HILL_V: 430, MIN_RAMP_V: 600,
-    METER_T: 1.15, METER_LO: 0.80, METER_HI: 0.955,
+    /* medidor: vai e volta em METER_T s, em velocidade constante. A faixa dourada dura GOLD_T s por passagem,
+       centrada em METER_MID; a Reserva de Buzinas alarga a faixa (a do canhão também) em até GOLD_WIDE vezes. */
+    METER_T: 1.5, METER_MID: 0.75, METER_LO: 0.603, METER_HI: 0.897, GOLD_WIDE: 0.30 / 0.22,
 
     /* Turbo Buzina */
     BOOST: 640, BOOST_CD: 0.15,
@@ -231,7 +233,10 @@
 
   /* ---------- circo: canhão, trapézio, aro de fogo e tenda ---------- */
   CCR.CIRCUS = {
-    cannon: { fuse: 0.4, angle: Math.PI / 4, speed: 1600, top: 2200, len: 118 },     // fuse em s; velocidades em px/s
+    /* canhão: o cano balança de lo a hi (graus) em `sweep` s; um toque dispara. Sem toque, dispara sozinho em
+       `fuse` s, passando pelos 45°. Faixa dourada: centro `mid` (graus) e `gold` s de duração a cada passagem;
+       acertar vale `perfect` vezes a força, mais `combo` por acerto seguido (até `chain`) e devolve 1 buzina. */
+    cannon: { angle: Math.PI / 4, lo: 20, hi: 80, mid: 52.5, sweep: 0.53, safe: 0.3, gold: 0.22, perfect: 1.25, combo: 0.06, chain: 3, speed: 1600, top: 2200, len: 118 },
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
@@ -244,6 +249,8 @@
     globe: { r: 128, om: 6.5, laps: 2, enter: 480, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
+  /* Disparo sozinho: terceira passagem pelos 45°, já na descida (dá tempo de duas tentativas). */
+  { const k = CCR.CIRCUS.cannon; k.fuse = k.sweep * (3 + (k.hi - 45) / (k.hi - k.lo)); }
 
   /* ---------- caos da ladeira (chaos.js) ---------- */
   CCR.CHAOS = {

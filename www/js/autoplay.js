@@ -28,6 +28,7 @@
 
     step(dt) {
       const run = this.run; if (run.over) return;
+      if (run.held && run.held.k === 'cannon') { this.cannon(); return; }
       switch (run.phase) {
         case 'LAUNCH': this.hill(); break;
         case 'DRONE_ASCENT': this.lift(); break;
@@ -35,11 +36,11 @@
       }
     }
 
-    /* Largada perfeita: enche o medidor e solta no meio do verde, vez após vez. */
+    /* Largada perfeita: enche o medidor e solta no meio do dourado, vez após vez. */
     hill() {
-      const run = this.run, b = run.body, aim = C.METER_LO + (C.METER_HI - C.METER_LO) * (0.4 + (1 - this.skill) * (this.r() - 0.5) * 3);
+      const run = this.run, b = run.body, z = run.meterZone, aim = z[0] + (z[1] - z[0]) * (0.4 + (1 - this.skill) * (this.r() - 0.5) * 3);
       if (!run.holding) { if (b.touchT < 0.12) run.holdStart(); }
-      else if (run.meter >= aim || run.holdT > 0.62) run.holdEnd();
+      else if (run.meter >= aim || run.holdT > 0.72) run.holdEnd();
       if (run.veh.smash) return;
       for (const it of run.world.items) {
         if (!it.on || !(it.k === 'cone' || it.k === 'barricade' || it.k === 'mud')) continue;
@@ -54,6 +55,12 @@
       run.steer(best ? clamp((best.x - b.x) / 160, -1, 1) * this.skill : 0);
     }
 
+    /* Canhão: espera a faixa dourada; o menos hábil erra parte dos tiros. */
+    cannon() {
+      const run = this.run, H = run.held, z = CCR.circus.goldZone(run); if (H.t < CCR.CIRCUS.cannon.sweep) return;
+      if (this.shot !== H) { this.shot = H; this.off = (1 - this.skill) * (this.r() - 0.5) * 1.6; }
+      const m = (z[0] + z[1]) / 2 + this.off; if (Math.abs(H.a - m) < 0.05) CCR.circus.fire(run);
+    }
     fly(dt) {
       const run = this.run, b = run.body; if (run.held) { this.stuck = 0; return; }
       if (run.sos > 0) { if (run.sos < 2.3) run.rescue(); return; }       // o robô pede socorro depois de um instante

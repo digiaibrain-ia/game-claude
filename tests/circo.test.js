@@ -11,7 +11,7 @@ function fly(o) {
   return { run, ev, w, b: run.body, has: n => ev.some(e => e[0] === n), until: (f, max) => { let n = 0; while (!f() && n++ < (max || 600)) run.step(DT); return n * DT; } };
 }
 
-test('canhão: segura por 0,4 s e dispara a 45°, no céu e na pista', () => {
+test('canhão: sem toque, dispara sozinho a 45° com força normal, no céu e na pista', () => {
   for (const speed of [120, 700, 2000]) for (const road of [false, true]) {
     const f = fly(road ? { vx: speed, alt: 0 } : { vx: speed }), { run, b, w } = f; let it;
     if (road) { b.place(6000, w.terrain.base(6000) - FOOT); b.vx = speed; it = CCR.circus.add.roadCannon(w, 6200); } else it = CCR.circus.add.cannon(w, 6000 + 110 + speed * 0.12, -2470);
@@ -19,6 +19,21 @@ test('canhão: segura por 0,4 s e dispara a 45°, no céu e na pista', () => {
     const a = Math.atan2(-b.vy, b.vx) * 180 / Math.PI; assert(Math.abs(a - 45) < 4, 'ângulo ' + a); assert(b.speed > Math.max(1500, speed), 'fraco: ' + b.speed); assert(!it.v && f.has('cannon-in') && f.has('cannon-out'));
     for (let i = 0; i < 40; i++) run.step(DT); assert.strictEqual(f.ev.filter(e => e[0] === 'cannon-in').length, 1, 'entrou de novo'); assert.strictEqual(run.sank, 0);
   }
+});
+test('canhão: o toque na faixa dourada sai mais forte, devolve buzina e soma em sequência; fora dela a força é a normal', () => {
+  const shot = (when, opts) => {
+    const f = fly(Object.assign({ vx: 700 }, opts)), { run, b, w } = f; CCR.circus.add.cannon(w, 6000 + 110 + 700 * 0.12, -2470); run.charges = 2; run.chain = (opts && opts.chain) || 0;
+    f.until(() => run.held); assert.strictEqual(CCR.circus.fire(run), false, 'disparou ao entrar'); const z = CCR.circus.goldZone(run);
+    f.until(() => run.held && run.held.t > 0.55 && when(run.held.a, z)); assert.strictEqual(run.boost(1, 0), true); return { v: b.speed, a: Math.atan2(-b.vy, b.vx), z, run, f };
+  };
+  const inn = shot((a, z) => a > z[0] + 0.05 && a < z[1] - 0.05), out = shot((a, z) => a > z[1] + 0.1);
+  assert(inn.v > out.v * 1.2, `${inn.v} x ${out.v}`); assert(inn.f.has('cannon-gold') && !out.f.has('cannon-gold')); assert.deepStrictEqual([inn.run.charges, out.run.charges, inn.run.golds, out.run.golds, out.run.chain], [3, 2, 1, 0, 0]);
+  const seq = shot((a, z) => a > z[0] + 0.05 && a < z[1] - 0.05, { chain: 1 }); assert(seq.v > inn.v + 40, 'a sequência não somou'); assert.strictEqual(seq.run.chain, 2);
+  // a faixa dura 0,22 s por passagem e chega a 0,30 s com a Reserva de Buzinas completa
+  const time = z => (z[1] - z[0]) / ((K.cannon.hi - K.cannon.lo) * Math.PI / 180 / K.cannon.sweep); assert(Math.abs(time(inn.z) - 0.22) < 0.002, time(inn.z)); const big = shot((a, z) => a > z[0] && a < z[1], { levels: { horns: 5 } }); assert(Math.abs(time(big.z) - 0.30) < 0.002, time(big.z));
+});
+test('canhão: na primeira corrida há um garantido na ladeira', () => {
+  for (let s = 1; s <= 30; s++) { const ev = [], run = new CCR.Run(e => ev.push(e)); run.start({ seed: s * 37, first: true }); let n = 0; while (!ev.includes('cannon-in') && run.phase === 'LAUNCH' && n++ < 1800) { if (n % 12 === 0) run.tap(); run.step(DT); } assert(ev.includes('cannon-in'), 'semente ' + s * 37); assert(run.t < 15, 'demorou ' + run.t); }
 });
 test('trapézio: balança como um pêndulo por meio ciclo e arremessa para a frente e para cima', () => {
   for (const speed of [150, 700, 2400]) {

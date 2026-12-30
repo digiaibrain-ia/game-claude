@@ -13,6 +13,7 @@
     drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
     space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] },
+    cannon: { text: ['Toque na tela quando a seta', 'passar na faixa dourada'], path: [0, 0, 0, 0] },
     gas: { text: ['Segure o dedo na tela', 'para acelerar no chão'], path: [0, 0, 0, 0] }
   };
 
@@ -81,17 +82,19 @@
       c.globalAlpha = 1;
     }
 
-    /* Medidor: um mostrador de força de parque, com a faixa certa em verde. */
+    /* Medidor: um mostrador de força de parque, com a faixa dourada (a mesma do canhão). */
     meter(c, v, r) {
       const b = r.body, R = clamp(v.w * 0.17, 58, 84), x = clamp(v.sx(b.x), R + 16, v.w - R - 16), y = Math.max(v.head + R + 40, v.sy(b.y) - 96 * v.z - 26), at = q => Math.PI + q * Math.PI;
       const arc = (a, z, w, col) => { c.beginPath(); c.arc(x, y, R, at(a), at(z)); c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'butt'; c.stroke(); };
       c.beginPath(); c.arc(x, y, R + 17, Math.PI, TAU); c.lineTo(x + R + 17, y + 13); c.lineTo(x - R - 17, y + 13); c.closePath(); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
-      arc(0, 0.45, 18, '#ff8a4c'); arc(0.45, C.METER_LO, 18, '#ffc629'); arc(C.METER_LO, C.METER_HI, 18, '#1fae5b'); arc(C.METER_HI, 1, 18, '#e8263a');
-      for (const q of [0, C.METER_LO, C.METER_HI, 1]) { const a = at(q); line(c, x + Math.cos(a) * (R - 10), y + Math.sin(a) * (R - 10), x + Math.cos(a) * (R + 10), y + Math.sin(a) * (R + 10), 3, INK); }
-      const a = at(r.meter), ok = r.meter >= C.METER_LO && r.meter <= C.METER_HI;
-      line(c, x, y, x + Math.cos(a) * (R + 3), y + Math.sin(a) * (R + 3), 9, INK); line(c, x, y, x + Math.cos(a) * R, y + Math.sin(a) * R, 3.4, ok ? '#7dffb0' : '#fff');
+      const z = r.meterZone, ok = r.meter >= z[0] && r.meter <= z[1];
+      arc(0, z[0], 18, '#ffe6c2'); arc(z[1], 1, 18, '#e8263a'); arc(z[0], z[1], 18, ok ? '#ffe45c' : '#ffc629');
+      { const m = at((z[0] + z[1]) / 2); starPath(c, x + Math.cos(m) * R, y + Math.sin(m) * R, ok ? 12 : 9, 0.45, m + Math.PI / 2, 5); c.fillStyle = '#fff'; c.fill(); outline(c, 3); }
+      for (const q of [0, z[0], z[1], 1]) { const a = at(q); line(c, x + Math.cos(a) * (R - 10), y + Math.sin(a) * (R - 10), x + Math.cos(a) * (R + 10), y + Math.sin(a) * (R + 10), 3, INK); }
+      const a = at(r.meter);
+      line(c, x, y, x + Math.cos(a) * (R + 3), y + Math.sin(a) * (R + 3), 9, INK); line(c, x, y, x + Math.cos(a) * R, y + Math.sin(a) * R, 3.4, ok ? '#ffe45c' : '#fff');
       dot(c, x, y, 13, INK); dot(c, x, y, 9.4, '#ff2338'); dot(c, x - 3, y - 3, 2.6, '#ffc9cd');
-      c.font = '800 16px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = INK; c.lineJoin = 'round'; const s = 'Solte no verde'; c.strokeText(s, x, y + 32); c.fillStyle = '#fff'; c.fillText(s, x, y + 32);
+      c.font = '800 16px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = INK; c.lineJoin = 'round'; const s = 'Solte no dourado'; c.strokeText(s, x, y + 32); c.fillStyle = '#fff'; c.fillText(s, x, y + 32);
     }
 
     /* Altímetro: faixa com as cores do céu; a cabeça do piloto sobe até o planeta no topo. */
@@ -119,6 +122,7 @@
     /* ---------- dicas da primeira vez ---------- */
     pick(r) {
       const s = this.g.store.data.seen; if (this.g.robot || r.galaxy || r.sos > 0 || this.g.aiming) return '';
+      if (r.held) return r.held.k === 'cannon' && s.cannon < 3 ? 'cannon' : '';
       switch (this.g.state) {
         case 'LAUNCH': return s.launch < 3 && r.body.x < -1500 ? 'launch' : '';
         case 'FLYING':

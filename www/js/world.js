@@ -120,7 +120,7 @@
     buildHill() {
       const r = this.rnd, spots = [-3180, -2640, -2170, -1640, -1120];
       // na primeira corrida a ladeira é gentil; depois, no máximo 2 obstáculos ruins
-      const plans = this.first ? [['trilha', 'rampa', 'trilha', 'cones', 'trilha']] : [
+      const plans = this.first ? [['trilha', 'rampa', 'trilha', 'cones', 'canhao']] : [
         ['trilha', 'cones', 'rampa', 'lama', 'trilha'], ['cones', 'rampa', 'trilha', 'barril', 'trilha'],
         ['trilha', 'barreira', 'rampa', 'trilha', 'cones'], ['rampa', 'lama', 'trilha', 'cama', 'trilha'],
         ['trilha', 'hidrante', 'cones', 'rampa', 'trilha'], ['cones', 'trilha', 'barreira', 'rampa', 'trilha'],

@@ -18,7 +18,7 @@
       char: r.char === 'palhaca' ? 'palhaca' : 'palhaco',
       owned: CCR.VEHICLES.filter(v => v.price === 0 || (Array.isArray(r.owned) && r.owned.indexOf(v.id) >= 0)).map(v => v.id),
       vehicle: 'skate', levels: {}, calls: int(r.calls, CCR.DRONE_CALL.max), mute: r.mute === true,
-      seen: { launch: int(seen.launch, 9), boost: int(seen.boost, 9), steer: int(seen.steer, 9), space: int(seen.space, 9), drone: int(seen.drone, 9), gas: int(seen.gas, 9) }
+      seen: { launch: int(seen.launch, 9), boost: int(seen.boost, 9), steer: int(seen.steer, 9), space: int(seen.space, 9), drone: int(seen.drone, 9), gas: int(seen.gas, 9), cannon: int(seen.cannon, 9) }
     };
     if (d.owned.indexOf(r.vehicle) >= 0) d.vehicle = r.vehicle;
     // compras: itens permanentes, transações já entregues e a compra que ficou no meio do caminho

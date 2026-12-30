@@ -74,6 +74,7 @@
       const g = this.g, f = { id }; this.fresh(f, x, y, t); this.fingers.set(id, f);
       if (g.paused) return;
       if (!g.inRun) { g.poke(x, y); return; }
+      if (CCR.circus.fire(g.run)) { f.fired = true; return; }             // no canhão, vale o instante em que o dedo encosta
       if (f.mode === 'LAUNCH') g.run.holdStart();
     }
     move(id, x, y, t) {

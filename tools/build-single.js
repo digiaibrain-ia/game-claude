@@ -8,7 +8,9 @@ const WWW = path.join(ROOT, 'www'), read = f => fs.readFileSync(path.join(WWW, f
 
 function build() {
   const css = read('style.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(WWW, f)).toString('base64')})`);
+  const v = /VERSION = '([^']+)'/.exec(read('js/version.js'))[1];
   const html = read('index.html')
+    .replace('<meta charset="utf-8">', m => `${m}\n<meta name="version" content="${v}">`)
     .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}</style>`)
     .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => {
       const js = read(f); if (/<\/script/i.test(js)) throw new Error(f + ' contém </script'); return `<script>\n${js}</script>`;

@@ -35,6 +35,8 @@
       this.calls = opts.calls || 0;
       this.pro = !!opts.dronePro; this.free = this.pro ? CCR.DRONE_PRO.free : 0;      // o chamado grátis não vai para o cofre
       this.first = !!opts.first;
+      this.goldWide = 1 + (C.GOLD_WIDE - 1) * clamp(lv.horns / 5, 0, 1);      // faixa dourada: cresce com a Reserva de Buzinas
+      this.golds = 0; this.chain = 0;        // acertos na faixa dourada: total e em sequência
 
       this.world.tune = opts.tune || CCR.tuning;
       this.world.reset(opts.seed >>> 0, this.first);
@@ -113,17 +115,21 @@
       return ok;
     }
     holdStart() {
+      if (this.held && this.held.k === 'cannon') { circus.fire(this); return; }
       if (this.phase !== 'LAUNCH' || this.over) return;
       this.holding = true; this.holdT = 0; this.meter = 0;
     }
     holdCancel() { this.holding = false; this.holdT = 0; this.meter = 0; }
+    /* Faixa dourada do medidor, de 0 a 1. */
+    get meterZone() { const half = (C.METER_HI - C.METER_LO) / 2 * this.goldWide; return [C.METER_MID - half, C.METER_MID + half]; }
     /* Soltar o medidor. Na faixa certa o empurrão vale bem mais. */
     holdEnd() {
       if (!this.holding) return 0;
-      const m = this.meter, sweet = m >= C.METER_LO && m <= C.METER_HI;
+      const m = this.meter, z = this.meterZone, sweet = m >= z[0] && m <= z[1];
       this.holdCancel();
       if (this.phase !== 'LAUNCH') return 0;
       const ok = this.push(sweet ? 560 : 70 + 260 * m);
+      if (sweet) this.golds++;
       if (!ok) this.queued = 2;
       this.emit(sweet ? 'perfect' : 'push', sweet ? 1 : 0.4 + m * 0.5);
       return sweet ? 2 : 1;
@@ -168,6 +174,7 @@
       const k = power > 0 ? clamp(power, C.SWIPE_MIN, C.SWIPE_MAX) : 1;     // sem força informada (teclado, robô): normal
       if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
+      if (this.held && this.held.k === 'cannon') return circus.fire(this);      // riscar também dispara o canhão
       if (this.held) { if (this.held.k !== 'trapeze' || this.held.t < 0.15 || this.charges <= 0) return false; circus.letGo(this); }   // riscar no trapézio solta antes da hora
       if (this.boostCd > 0) return false;
       const len = Math.hypot(dx, dy);
@@ -229,7 +236,7 @@
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
       if (this.wear > 0.3 && !this.smoking) { this.smoking = true; this.emit('wear'); }
-      if (this.holding) { this.holdT += dt; this.meter = 0.5 - 0.5 * Math.cos(this.holdT / C.METER_T * TAU); }
+      if (this.holding) { this.holdT += dt; const q = this.holdT / C.METER_T % 1; this.meter = q < 0.5 ? q * 2 : 2 - q * 2; }
       const n = Math.max(1, Math.ceil(dt / C.SUB - 1e-6)), h = dt / n;
       for (let i = 0; i < n; i++) this.sub(h);
       this.stepDrone(dt);
@@ -746,7 +753,7 @@
     summary() {
       return {
         distance: this.distance, altitude: Math.floor(this.maxAlt), combo: this.comboBest,
-        stars: this.stars, flips: this.flips, time: this.t
+        stars: this.stars, flips: this.flips, time: this.t, golds: this.golds
       };
     }
   }

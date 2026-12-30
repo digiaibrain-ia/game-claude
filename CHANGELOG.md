@@ -1,0 +1,40 @@
+# Histórico de versões: Clown Chaos Rider
+
+A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
+Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
+As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
+
+## 0.9.0 (30/12/2026)
+- **Canhão que balança:** o cano oscila de 20° a 80° e um toque dispara. Na faixa dourada o tiro sai mais forte e devolve 1 buzina; acertos seguidos somam força.
+- **Ladeira com faixa dourada**, com cerca de 0,22 s para acertar (antes, 0,09 s).
+- **Cartão da corrida** para compartilhar e **desafio "mesma pista"** por código ou link, sem login.
+- **Peças que mudam de visual** nos níveis 10, 20 e 30 de cada melhoria, com prévia da próxima.
+- **Número de versão** visível no jogo.
+- Correção: a cabine de troca de veículo não aparecia nas corridas de verdade.
+
+## 0.8.1 (30/12/2026)
+- O gás não é mais cortado quando o fôlego acaba; o redemoinho pega com qualquer desgaste; sai a barra de fôlego repetida.
+
+## 0.8.0 (29/12/2026)
+- Cabine de troca de veículo, botão Gás com anel, lançamento ao soltar o dedo, pula-pula de mola, planetas com direção sorteada.
+
+## 0.7.0 (29/12/2026)
+- Ladeira em ondas, caos na pista, redemoinho, palhaço-bola e Ingresso Dourado. Log do jogador automático.
+
+## 0.6.0 (29/12/2026)
+- Socorro do drone, Galáxia pelo canhão dourado, monociclo, tráfego espacial, painel DEV flutuante.
+
+## 0.5.0 (29/12/2026)
+- Circo no ar (canhão, trapézio, aro de fogo, tenda), constelações e modo DEV com Auto-Aprendiz.
+
+## 0.4.0 (29/12/2026)
+- Baú diário, balão-presente, missões e presente de recorde.
+
+## 0.3.0 (29/12/2026)
+- Aplicativo Android e iOS, Loja VIP e geração do APK na nuvem.
+
+## 0.2.0 (29/12/2026)
+- Telas, som, controles, câmera, equilíbrio e arquivo único.
+
+## 0.1.0 (28/12/2026)
+- Base do jogo: física, mundo, regras, personagens e cenário.

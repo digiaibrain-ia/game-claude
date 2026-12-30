@@ -155,15 +155,10 @@
     }
     if (H.k === 'swirl' || H.k === 'booth') return;
     if (H.k === 'cannon') {
-      const A = K.cannon.angle, q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it);
+      const q = smooth(Math.min(1, H.t / 0.13)), y = axisY(it), A = H.a = it.aim = lerp(K.cannon.angle, sweep(H.t), q);
       b.vx = b.vy = 0; b.x = lerp(H.x0, it.x + Math.cos(A) * 46, q); b.y = lerp(H.y0, y - Math.sin(A) * 46, q);
       b.a = lerp(wrap(b.a), Math.PI / 2 - A, q);
-      if (H.t >= K.cannon.fuse) {
-        const v = clamp(H.v * 1.05 + 150, K.cannon.speed, K.cannon.top) * (1 - 0.3 * run.wear);
-        b.x = it.x + Math.cos(A) * K.cannon.len; b.y = y - Math.sin(A) * K.cannon.len;
-        leave(run, Math.cos(A) * v, -Math.sin(A) * v); run.emit('cannon-out', it);
-        if (it.gold) CCR.galaxy.enter(run);
-      }
+      if (H.t >= K.cannon.fuse) shoot(run, false);
       return;
     }
     // pêndulo de verdade: a gravidade puxa para baixo e o embalo faz o resto
@@ -174,6 +169,28 @@
     b.a = damp(wrap(b.a), -H.th, 16, h);
     if (H.th >= K.trapeze.end || (H.om <= 0 && H.th > 0) || H.t > 3) letGo(run);
   }
+  /* ---------- canhão: mira que balança ---------- */
+  const RAD = Math.PI / 180;
+  /* Ângulo do cano t segundos depois de entrar: sobe e desce em velocidade constante. */
+  function sweep(t) { const n = t / K.cannon.sweep, k = n % 2; return (K.cannon.lo + (K.cannon.hi - K.cannon.lo) * (k < 1 ? k : 2 - k)) * RAD; }
+  /* Faixa dourada [de, até] em radianos: a largura é medida em tempo e cresce com a Reserva de Buzinas. */
+  function gold(run) { const k = K.cannon, half = k.gold * run.goldWide / k.sweep * (k.hi - k.lo) / 2; return [(k.mid - half) * RAD, (k.mid + half) * RAD]; }
+  /* O toque do jogador. Devolve false se ainda não dá (acabou de entrar). */
+  function fire(run) {
+    const H = run.held; if (!H || H.k !== 'cannon' || H.t < (run.first ? K.cannon.sweep : K.cannon.safe)) return false;
+    const z = gold(run); shoot(run, H.a >= z[0] && H.a <= z[1]); return true;
+  }
+  function shoot(run, perfect) {
+    const H = run.held, it = H.it, b = run.body, A = H.a, y = axisY(it);
+    run.chain = perfect ? Math.min(K.cannon.chain, run.chain + 1) : 0; if (perfect) run.golds++;
+    const more = perfect ? K.cannon.perfect + K.cannon.combo * (run.chain - 1) : 1;
+    const v = clamp(H.v * 1.05 + 150, K.cannon.speed, K.cannon.top) * more * (1 - 0.3 * run.wear);
+    b.x = it.x + Math.cos(A) * K.cannon.len; b.y = y - Math.sin(A) * K.cannon.len;
+    leave(run, Math.cos(A) * v, -Math.sin(A) * v); run.emit('cannon-out', it);
+    if (perfect) { if (run.charges < run.maxCharges) run.charges++; run.emit('cannon-gold', run.chain); }
+    if (it.gold) CCR.galaxy.enter(run);
+  }
+
   /* Solta o trapézio: no alto do balanço, ou antes se o jogador riscar a tela. */
   function letGo(run) {
     const H = run.held, it = H.it, dir = clamp(H.th, 0.35, K.trapeze.end);
@@ -195,5 +212,5 @@
     else { it.va -= (C.G / K.trapeze.rope * Math.sin(it.a) + 0.9 * it.va) * dt; it.a += it.va * dt; }
   }
 
-  CCR.circus = { KINDS, hub, orb, add, sky, touch, hydrant, hold, letGo, update, pivot, axisY, REACH };
+  CCR.circus = { KINDS, hub, orb, add, sky, touch, hydrant, hold, letGo, fire, sweep, goldZone: gold, update, pivot, axisY, REACH };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

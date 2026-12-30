@@ -36,7 +36,7 @@ test('DEV: sem partidas, explica o que fazer; com partidas, compara, aplica ou m
   await click(g, '[data-d=padrao]'); assert.deepStrictEqual(await g.page.evaluate(() => [JSON.stringify(CCR.tuning) === JSON.stringify(CCR.cleanTuning(null)), __ccr.dev.data.runs.length]), [true, 0]); assert.deepStrictEqual(g.errors, []);
 });
 test('DEV: com CCR.DEV = false não há botão nem painel, e o jogo roda igual', async () => {
-  const g = await open({ save: SAVE }); await g.page.addInitScript(() => { let c; Object.defineProperty(window, 'CCR', { configurable: true, get: () => c, set: v => { c = v; Object.defineProperty(v, 'DEV', { get: () => false, set() {} }); } }); }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU');
+  const g = await open({ save: SAVE }); await g.page.addInitScript(() => { let c; Object.defineProperty(window, 'CCR', { configurable: true, get: () => c, set: v => { c = v; Object.defineProperty(v, 'DEV', { configurable: true, get: () => false, set() {} }); } }); }); await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU');
   assert.deepStrictEqual(await g.page.evaluate(() => { __ccr.play(); __until(x => x.state === 'SHOP', 60000); __ccr.draw(); return [document.getElementById('b-dev'), document.getElementById('dev'), __ccr.dev, __ccr.state]; }), [null, null, null, 'SHOP']); assert.deepStrictEqual(g.errors, []);
 });
 test('DEV: com o robô ligado há sempre um "parar" à vista, que já entrega o relatório', async () => {

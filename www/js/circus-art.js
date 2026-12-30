@@ -66,7 +66,7 @@
   const spent = it => (it.v ? 1 : clamp(1.4 - it.t * 0.5, 0.35, 1));
 
   function cannon(c, it, t, held) {
-    const y = it.air ? 0 : -46, A = K.cannon.angle, lit = held ? clamp(held.t / K.cannon.fuse, 0, 1) : 0, fired = !it.v && !held, back = fired ? Math.exp(-it.t * 7) * Math.min(1, it.t * 30) : 0;
+    const y = it.air ? 0 : -46, A = it.v ? K.cannon.angle : it.aim, lit = held ? clamp(held.t / K.cannon.fuse, 0, 1) : 0, fired = !it.v && !held, back = fired ? Math.exp(-it.t * 7) * Math.min(1, it.t * 30) : 0;
     if (it.gold) {                                              // brilho que gira: não dá para confundir
       c.save(); c.translate(0, y); c.rotate(t * 0.8); c.globalAlpha *= 0.55; c.fillStyle = '#ffe680';
       for (let i = 0; i < 10; i++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(0, 0); c.lineTo(150, -17); c.lineTo(150, 17); c.closePath(); c.fill(); }
@@ -84,6 +84,20 @@
     if (it.v || held) { const L = 26 * (1 - lit), fx = -34 - L * 0.7, fy = -22 - L * 0.5; c.beginPath(); c.moveTo(-26, -20); c.quadraticCurveTo(-34, -34, fx, fy); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); if (held) { starPath(c, fx, fy, 15 + 5 * Math.sin(t * 70), 0.42, t * 9, 7); c.fillStyle = '#fff6c9'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#ff7a1f'; c.stroke(); } }
     c.restore();
     c.save(); c.translate(0, it.air ? 4 : -34); c.rotate(-back * 0.5); stamp(c, 'wheel', 0.5, 0.5, it.air ? 0.8 : 1); c.restore();
+  }
+
+  /* Arco da mira: trilho claro, faixa dourada e ponteiro na boca do cano. zone em radianos. */
+  function aim(c, it, held, zone, t) {
+    c.save(); c.translate(it.x, it.y); aimArc(c, it, held, zone, t); c.restore();
+  }
+  function aimArc(c, it, held, zone, t) {
+    const y = it.air ? 0 : -46, R = 186, lo = K.cannon.lo * Math.PI / 180, hi = K.cannon.hi * Math.PI / 180, on = held.a >= zone[0] && held.a <= zone[1], q = clamp(held.t / 0.15, 0, 1);
+    const arc = (a, b, w, col) => { c.beginPath(); c.arc(0, y, R, -b, -a); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+    c.save(); c.globalAlpha *= q; c.lineCap = 'round'; arc(lo, hi, 30, INK); arc(lo, hi, 21, CREAM); c.lineCap = 'butt';
+    arc(zone[0], zone[1], 21, on ? '#ffe45c' : YELLOW); for (const a of zone) line(c, Math.cos(a) * (R - 13), y - Math.sin(a) * (R - 13), Math.cos(a) * (R + 13), y - Math.sin(a) * (R + 13), 4, INK);
+    if (on) { c.globalAlpha *= 0.5 + 0.3 * Math.sin(t * 40); arc(zone[0], zone[1], 42, '#fff3b0'); c.globalAlpha = q; }
+    const m = (zone[0] + zone[1]) / 2; c.save(); c.translate(Math.cos(m) * R, y - Math.sin(m) * R); starPath(c, 0, 0, 15 + (on ? 6 : 0), 0.45, 0, 5); c.fillStyle = '#fff'; c.fill(); outline(c, 4); c.restore();
+    c.translate(0, y); c.rotate(-held.a); c.beginPath(); c.moveTo(R + 13, 0); c.lineTo(R + 42, -17); c.lineTo(R + 42, 17); c.closePath(); c.fillStyle = on ? '#fff' : RED; c.fill(); outline(c, 5); c.restore();
   }
 
   function trapeze(c, it, t) {
@@ -205,5 +219,5 @@
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
   const MARGIN = { ferris: 560, globe: 300, cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
-  CCR.circusArt = { prepare, draw, galaxy, constel, balloon, MARGIN };
+  CCR.circusArt = { prepare, draw, galaxy, constel, balloon, aim, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
