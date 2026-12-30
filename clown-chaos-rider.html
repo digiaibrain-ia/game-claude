@@ -174,6 +174,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #oficina .cofre canvas { width: 19px !important; height: 19px !important; }
 #oficina .cofre b { font-size: 15px; line-height: 19px; }
 @media (max-height: 440px) { #bau .balcao { gap: 5px; padding: 18px 14px 10px; } #bau canvas { display: none; } }
+#ad-sim { z-index: 50; pointer-events: auto; }
+#ad-sim p { margin: 0; }
+#ad-sim .bt:disabled { opacity: .5; }
+.bt.dobrar { flex: none; width: 100%; background: var(--yellow); color: var(--ink); }
+.bt.dobrar[hidden] { display: none; }
 .ganho { flex: none; text-align: center; font: 800 14px/1.2 Grandstander, sans-serif; color: var(--yellow); }
 .cartas { grid-column: 1 / -1; position: relative; height: 17px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #e2c9b4; }
 .cartas[hidden] { display: none; }
@@ -418,12 +423,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #dev [data-v]:disabled { opacity: .4; }
 #dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
 #dev .d-zap[hidden] { display: none; }
-#l-sim[hidden], #bau[hidden], #testador[hidden] { display: none; }
-#l-sim, #bau, #testador { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa, #bau .caixa, #testador .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao, #bau .balcao, #testador .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2, #bau h2, #testador h2 { font-size: 22px; }
-#l-sim .bt, #bau .bt, #testador .bt { color: var(--ink); }
+#l-sim[hidden], #bau[hidden], #testador[hidden], #ad-sim[hidden] { display: none; }
+#l-sim, #bau, #testador, #ad-sim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa, #testador .caixa, #ad-sim .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao, #testador .balcao, #ad-sim .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2, #testador h2, #ad-sim h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt, #testador .bt, #ad-sim .bt { color: var(--ink); }
 #l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
@@ -585,10 +590,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       <details id="l-priv">
         <summary>Privacidade</summary>
         <div class="rola">
-          <p>O jogo não pede nome, e-mail nem cadastro e não mostra anúncios.</p>
+          <p>O jogo não pede nome, e-mail nem cadastro.</p>
           <p>O progresso fica salvo no aparelho. O backup do próprio celular pode guardar uma cópia na sua conta Google ou Apple.</p>
           <p>As compras são cobradas pelo Google ou pela Apple e conferidas pelo serviço RevenueCat, que recebe um código anônimo do aparelho e o histórico de compras.</p>
-          <p>Dúvidas ou pedido de exclusão: [E-MAIL DE CONTATO]</p>
+          <p>Há anúncios opcionais do Google AdMob: você só assiste se quiser o prêmio. Pedimos anúncios sem personalização, mas o Google recebe dados técnicos, como endereço IP, modelo do aparelho e identificadores, para exibir o anúncio e evitar fraude.</p>
+          <p>Dúvidas ou pedido de exclusão: digiaibrain@gmail.com</p>
         </div>
       </details>
     </div>
@@ -3510,6 +3516,57 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* ads.js — anúncio premiado: a pessoa escolhe assistir e ganha a recompensa.
+   No aplicativo usa o AdMob pela ponte nativa (como a loja faz com o RevenueCat).
+   No navegador é uma simulação, para ver o fluxo sem conta e sem anúncio de verdade.
+   Os códigos abaixo são os de TESTE do Google: troque pelos da conta AdMob antes de publicar
+   (o do aplicativo fica no AndroidManifest/strings.xml e no Info.plist). */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const REWARDED = { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' };
+  const SIM_SECONDS = 3;
+
+  class Ads {
+    constructor(env) { this.env = env || root; this.busy = false; this.started = null; }
+    get native() { const c = this.env.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); }
+    call(method, options) { return this.env.Capacitor.nativePromise('AdMob', method, options || {}); }
+    /* Público com adolescentes: conteúdo até "Teen" e anúncios sem personalização. */
+    init() {
+      if (!this.started) this.started = this.call('initialize', { maxAdContentRating: 'Teen' }).catch(e => { this.started = null; throw e; });
+      return this.started;
+    }
+    /* Resolve 'ok' (ganhou), 'cancel' (fechou antes), 'busy' ou 'error'. Só 'ok' dá recompensa. */
+    rewarded() {
+      if (this.busy) return Promise.resolve('busy');
+      this.busy = true;
+      const done = r => { this.busy = false; return r; };
+      return (this.native ? this.showNative() : this.showSim()).then(done, e => done(e && e.code === 'REWARDED_AD_CANCELLED' ? 'cancel' : 'error'));
+    }
+    showNative() {
+      const adId = REWARDED[this.env.Capacitor.getPlatform()];
+      return this.init().then(() => this.call('prepareRewardVideoAd', { adId, npa: true })).then(() => this.call('showRewardVideoAd', { adId })).then(() => 'ok');
+    }
+    showSim() {
+      const doc = this.env.document, box = doc.createElement('div');
+      box.id = 'ad-sim'; box.setAttribute('role', 'dialog');
+      box.innerHTML = '<div class="caixa"><div class="toldo"></div><div class="balcao"><h2>Anúncio de teste</h2><p>Aqui passa o vídeo de um anunciante.</p><p id="ad-tempo"></p>' +
+        '<button class="bt" id="ad-ok" disabled>Receber prêmio</button><button class="bt" id="ad-fecha">Fechar sem ganhar</button></div></div>';
+      doc.getElementById('ui').appendChild(box);
+      const time = box.querySelector('#ad-tempo'), ok = box.querySelector('#ad-ok');
+      return new Promise(resolve => {
+        let left = SIM_SECONDS, timer = 0;
+        const tick = () => { time.textContent = left > 0 ? `Espere ${left} s` : 'Pronto!'; ok.disabled = left > 0; if (left-- <= 0) this.env.clearInterval(timer); };
+        const end = r => { this.env.clearInterval(timer); box.remove(); resolve(r); };
+        ok.onclick = () => end('ok'); box.querySelector('#ad-fecha').onclick = () => end('cancel');
+        timer = this.env.setInterval(tick, 1000); tick();
+      });
+    }
+  }
+  CCR.Ads = Ads;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* gifts.js — os brindes: baú diário, missões e presente de recorde. Só regras, sem desenho.
    (O balão-presente nasce em world.js e é pego em run.js.) Tudo de graça: não há sorteio pago. */
 (function (root) {
@@ -6267,6 +6324,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
       this.buildGifts();
+      this.ads = new CCR.Ads(root);
+      this.double = make('button', 'bt dobrar'); this.double.id = 'b-dobrar'; this.double.hidden = true; this.double.onclick = () => this.doubleStars();
       this.gain = make('p', 'ganho'); this.gain.hidden = true; this.el['o-lista'].insertBefore(this.gain, this.el['o-lista'].firstChild);
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' || id === 'monociclo' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, monociclo: 1.02, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
@@ -6497,11 +6556,32 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* ================= resumo animado ================= */
     openShop() {
       const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
-      e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
+      e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; this.offerDouble(); if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';
       if (this.g.calm) { this.count = { rows, i: 0, t: 0, wallet, won: s.stars }; this.endCount(); return; }
       this.held = wallet - s.stars; this.count = { rows, i: 0, t: -0.25, wallet, won: s.stars };
+    }
+    /* Anúncio premiado no fim da corrida: uma vez por corrida, dobra as estrelas pegas nela. */
+    offerDouble() {
+      const L = this.g.last, b = this.double, show = !!L && !L.doubled && L.s.stars > 0;
+      b.hidden = !show;
+      if (!show) return;
+      b.textContent = `Ver anúncio e ganhar +${fmt(L.s.stars)} estrelas`;
+      this.el['o-lista'].insertBefore(b, this.el['o-lista'].firstChild);
+    }
+    doubleStars() {
+      const g = this.g, L = g.last;
+      if (!L || L.doubled || this.ads.busy) return Promise.resolve('busy');
+      this.endCount(); g.sound.tap(); g.sound.sleep();
+      return this.ads.rewarded().then(r => {
+        g.sound.wake();
+        if (r === 'ok' && !L.doubled) {
+          L.doubled = true; g.store.earn(L.s.stars); g.store.save(); this.double.hidden = true; this.refresh(); g.sound.stamp();
+          this.toast(`+${fmt(L.s.stars)} estrelas!`);
+        } else if (r === 'error') this.toast('Anúncio indisponível agora. Tente mais tarde');
+        return r;
+      });
     }
     tickCount(dt) {
       const k = this.count; k.t += dt; if (k.t < 0) return;

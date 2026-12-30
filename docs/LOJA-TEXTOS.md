@@ -18,4 +18,4 @@ e pegue carona num drone até o espaço, onde os planetas rebatem você como num
 
 **Palavras-chave (Apple, até 100 letras):** palhaço,arcade,voar,rampa,espaço,circo,pinball,drone,corrida,casual
 
-**Categoria:** Jogos > Arcade. **Público:** 13 anos ou mais. **Anúncios:** não. **Compras no app:** sim.
+**Categoria:** Jogos > Arcade. **Público:** 13 anos ou mais. **Anúncios:** sim, opcionais. **Compras no app:** sim.

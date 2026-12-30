@@ -86,6 +86,8 @@
       this.tickets.push(this.ticket('call', 'drone', 'Chamado de Drone', () => this.buy('call')));
       this.buildStore();
       this.buildGifts();
+      this.ads = new CCR.Ads(root);
+      this.double = make('button', 'bt dobrar'); this.double.id = 'b-dobrar'; this.double.hidden = true; this.double.onclick = () => this.doubleStars();
       this.gain = make('p', 'ganho'); this.gain.hidden = true; this.el['o-lista'].insertBefore(this.gain, this.el['o-lista'].firstChild);
     }
     rideIcon(id, px) { const r = new CCR.sprites.Rider('palhaco', id); return icon('', px, c => { c.translate(32, id === 'bmx' || id === 'monociclo' ? 28 : id === 'patins' ? 23 : 18); const k = { skate: 0.8, patins: 1.04, monociclo: 1.02, bmx: 0.78, snowboard: 0.62 }[id]; c.scale(k, k); r.drawVehicle(c); }); }
@@ -316,11 +318,32 @@
     /* ================= resumo animado ================= */
     openShop() {
       const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
-      e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
+      e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; this.offerDouble(); if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';
       if (this.g.calm) { this.count = { rows, i: 0, t: 0, wallet, won: s.stars }; this.endCount(); return; }
       this.held = wallet - s.stars; this.count = { rows, i: 0, t: -0.25, wallet, won: s.stars };
+    }
+    /* Anúncio premiado no fim da corrida: uma vez por corrida, dobra as estrelas pegas nela. */
+    offerDouble() {
+      const L = this.g.last, b = this.double, show = !!L && !L.doubled && L.s.stars > 0;
+      b.hidden = !show;
+      if (!show) return;
+      b.textContent = `Ver anúncio e ganhar +${fmt(L.s.stars)} estrelas`;
+      this.el['o-lista'].insertBefore(b, this.el['o-lista'].firstChild);
+    }
+    doubleStars() {
+      const g = this.g, L = g.last;
+      if (!L || L.doubled || this.ads.busy) return Promise.resolve('busy');
+      this.endCount(); g.sound.tap(); g.sound.sleep();
+      return this.ads.rewarded().then(r => {
+        g.sound.wake();
+        if (r === 'ok' && !L.doubled) {
+          L.doubled = true; g.store.earn(L.s.stars); g.store.save(); this.double.hidden = true; this.refresh(); g.sound.stamp();
+          this.toast(`+${fmt(L.s.stars)} estrelas!`);
+        } else if (r === 'error') this.toast('Anúncio indisponível agora. Tente mais tarde');
+        return r;
+      });
     }
     tickCount(dt) {
       const k = this.count; k.t += dt; if (k.t < 0) return;

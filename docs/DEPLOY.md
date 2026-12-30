@@ -80,6 +80,9 @@ No Xcode: escolha seu time em **Signing & Capabilities**, adicione **In-App Purc
   rode o workflow à mão marcando `modo_dev`, e gere outro sem a marca antes de publicar.
 - **Privacidade:** preencher o e-mail de contato em `www/index.html` e publicar o mesmo texto numa
   página da web (as duas lojas pedem o endereço). Depois, `npm run build`.
-- **Anúncios:** a primeira versão sai sem anúncios e sem o pacote "Sem Anúncios".
+- **Anúncios:** criar a conta no AdMob, um aplicativo para cada sistema e um bloco "Premiado". Trocar os
+  códigos de teste em `www/js/ads.js`, `strings.xml` e `Info.plist`, e declarar anúncios e coleta de dados
+  nos formulários das lojas. O AdMob também pede um `app-ads.txt` no site do desenvolvedor.
+  Para distribuir na Europa, falta a tela de consentimento.
 - O progresso fica no aparelho. "Restaurar Compras" devolve os itens permanentes; as estrelas só voltam
   se o backup do celular as tiver (testar num aparelho).

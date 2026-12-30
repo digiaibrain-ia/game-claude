@@ -160,6 +160,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #oficina .cofre canvas { width: 19px !important; height: 19px !important; }
 #oficina .cofre b { font-size: 15px; line-height: 19px; }
 @media (max-height: 440px) { #bau .balcao { gap: 5px; padding: 18px 14px 10px; } #bau canvas { display: none; } }
+#ad-sim { z-index: 50; pointer-events: auto; }
+#ad-sim p { margin: 0; }
+#ad-sim .bt:disabled { opacity: .5; }
+.bt.dobrar { flex: none; width: 100%; background: var(--yellow); color: var(--ink); }
+.bt.dobrar[hidden] { display: none; }
 .ganho { flex: none; text-align: center; font: 800 14px/1.2 Grandstander, sans-serif; color: var(--yellow); }
 .cartas { grid-column: 1 / -1; position: relative; height: 17px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #e2c9b4; }
 .cartas[hidden] { display: none; }
@@ -404,12 +409,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #dev [data-v]:disabled { opacity: .4; }
 #dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
 #dev .d-zap[hidden] { display: none; }
-#l-sim[hidden], #bau[hidden], #testador[hidden] { display: none; }
-#l-sim, #bau, #testador { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa, #bau .caixa, #testador .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao, #bau .balcao, #testador .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2, #bau h2, #testador h2 { font-size: 22px; }
-#l-sim .bt, #bau .bt, #testador .bt { color: var(--ink); }
+#l-sim[hidden], #bau[hidden], #testador[hidden], #ad-sim[hidden] { display: none; }
+#l-sim, #bau, #testador, #ad-sim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa, #testador .caixa, #ad-sim .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao, #testador .balcao, #ad-sim .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2, #testador h2, #ad-sim h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt, #testador .bt, #ad-sim .bt { color: var(--ink); }
 #l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }

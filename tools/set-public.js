@@ -7,4 +7,5 @@ const file = path.resolve(__dirname, '..', 'www', 'js', 'config.js'), src = read
 if (!/CCR\.DEV = (true|false);/.test(src)) { console.error('CCR.DEV não encontrado em config.js'); process.exit(1); }
 fs.writeFileSync(file, src.replace('CCR.DEV = true;', 'CCR.DEV = false;'));
 console.log('Modo DEV desligado para a versão pública.');
-if (read('index.html').includes('[E-MAIL DE CONTATO]')) console.log('::warning::Falta o e-mail de contato na política de privacidade (www/index.html).');
+const manifest = fs.readFileSync(path.resolve(__dirname, '..', 'android/app/src/main/res/values/strings.xml'), 'utf8');
+if ((read('js/ads.js') + manifest).includes('ca-app-pub-3940256099942544')) console.log('::warning::Os anúncios ainda usam os códigos de teste do Google. Troque antes de publicar.');
