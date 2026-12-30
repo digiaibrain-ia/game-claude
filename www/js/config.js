@@ -260,8 +260,14 @@
     nails: { w: 62, h: 24, keep: 0.62, hop: 330 },                   // cama de pregos
     trap: { w: 30, h: 30, keep: 0.5, hop: 260, ring: 215, r: 84 },   // armadilha no chão e argola `ring` px acima
     near: 330, prize: 4,                                             // folga (px) que conta como salto por cima e o prêmio
+    /* pedra rolante: desce contra o piloto. roll: velocidade; de frente vira bola (keep, hop); por cima dá impulso (up, vx) */
+    rock: { r: 46, roll: -200, keep: 0.58, hop: 430, up: 860, vx: 180, see: 1500 },
+    /* carrinho de pipoca desgovernado: quem encosta sobe em cima e desce a ladeira por `time` s, até `top` px/s; no fim explode */
+    cart: { w: 32, h: 86, roll: 330, time: 1.4, top: 1120, up: 740, vx: 120, see: 1100 },
+    /* ventilador de circo: sopra para cima quem cai na coluna de ar de `h` px */
+    fan: { w: 92, h: 480, up: 900, vx: 110 },
     /* chance de cada peça por colina; `every`: segundos de voo entre impulsos de emergência */
-    crest: { nails: 0.32, trap: 0.3 }, down: 0.8, valley: 0.5, sky: 0.55, every: [5, 8],
+    crest: { nails: 0.3, trap: 0.27, rock: 0.24 }, down: { lona: 0.56, cart: 0.36 }, valley: 0.5, vent: 0.36, sky: 0.55, every: [5, 8],
     /* redemoinho: passeia `roam` px para cada lado, segura por `time` s girando até `h` px e cospe */
     /* cabine de metamorfose (brinquedo de parque, só a mecânica): o palhaço entra, o gorila de fantoche aparece na janela e ele sai
        com outro veículo que a pessoa tem. time: duração; hide/swap: quando some e quando troca (s); vx/up: saída */

@@ -1,9 +1,23 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.9.1** (30/12/2026). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.10.0** (30/12/2026). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Checklist da versão 0.10.0
+- [x] Botão **Jogador**: menu para digitar o nome, cria `idJogadorNome`, gravação e log por pessoa
+- [x] Botão **DEV**: só o robô, identificação sempre `DEV`
+- [x] Auto-Aprendiz com 3 botões: Testar, Relatório, Mais
+- [x] Pedra rolante: de frente vira bola; por cima impulsiona; acelerando, esmaga
+- [x] Carrinho de pipoca desgovernado: dá carona, acelera e explode
+- [x] Ventilador de circo: sopra para cima quem cai no vento
+- [x] Cometa: carona para cima
+- [x] Buraco de gravidade: puxa, gira e cospe
+- [x] Estrela-surpresa: chuva de confete e estrelas
+- [x] Nada novo na Galáxia
+- [x] Replay do melhor momento, com câmera lenta
+- [x] Corrigido: corrida que não terminava depois de socorro e Galáxia juntos
 
 ## Checklist da versão 0.9.0
 
@@ -44,16 +58,13 @@ Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos
 |---|---|---|
 | Janela de 85° a 115° e de 265° a 295° | Faixa de 40° a 65° | 90° a 115° joga para trás; 265° a 295° joga contra o chão |
 | 4 peças por veículo | 5 peças que valem para todos | Seriam 24 evoluções separadas, lentas demais, e a cabine de troca viraria castigo |
-| Replay dos últimos 5 segundos | Na fila | É o item mais trabalhoso; o cartão vem primeiro |
+| Replay dos últimos 5 segundos | Feito na 0.10.0, dentro do jogo | Mostra o melhor momento, não só o fim. Ainda não vira arquivo de vídeo |
 
 ## Fila
-1. Botão **DEV** (id sempre `DEV`) e botão **Jogador** (menu para digitar o nome, cria `idJogadorNome`)
-2. Auto-Aprendiz mais simples, com 3 botões: Testar, Relatório, Mais
-3. Mais caos no solo: pedra rolante, carrinho de pipoca, ventilador de circo
-4. Mais caos nos planetas: cometa, buraco de gravidade, chuva de confete (nada novo na Galáxia)
-5. Juntar as branches `login` e `main`
-6. Replay dos últimos segundos
-7. Login e progresso na nuvem
+1. Juntar as branches `login` e `main` (a `login` está em uso para outro assunto; não mexer nela até avisarem)
+2. Login e progresso na nuvem (depende da conta e das chaves de quem é dono do projeto)
+3. Exportar o replay como vídeo
+4. Página própria do jogo, para o link do desafio abrir direto na pista
 
 ## O que ainda não sabemos
 - Retenção (D1 e D7): o jogo não envia dados, então ainda não há como medir.

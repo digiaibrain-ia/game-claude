@@ -79,7 +79,7 @@
       <div class="par">
         <button class="bt" id="b-garagem">Garagem</button>
         <button class="bt" id="b-oficina">Oficina</button>
-        <button class="bt" id="b-testador" hidden>Testador</button>
+        <button class="bt" id="b-testador" hidden>Jogador</button>
       </div>
       <p class="meta" id="m-meta"></p>
       <div class="pe"><button id="b-desafio">Desafio</button><span><b class="recorde" id="m-rec"></b><span class="versao"></span></span></div>
@@ -197,10 +197,21 @@
     <div class="caixa">
       <div class="toldo"></div>
       <div class="balcao">
-        <h2 id="t-tit">Quem está testando?</h2>
-        <p>Seu nome ou apelido entra nos logs do jogo. Fica só neste aparelho até você copiar ou enviar.</p>
+        <h2 id="t-tit">Jogador</h2>
+        <p>Seu nome ou apelido entra no log das suas partidas. Fica só neste aparelho até você copiar ou enviar.</p>
         <input id="t-nome" type="text" maxlength="24" autocomplete="off" autocapitalize="words" aria-label="Nome ou apelido" placeholder="Nome ou apelido">
-        <button class="bt" id="b-t-salvar">Salvar</button>
+        <p class="t-id">Sua identificação: <b id="t-id"></b></p>
+        <button class="bt" id="b-t-salvar">Salvar nome</button>
+        <div id="t-mais" hidden>
+          <p id="t-quantas"></p>
+          <button class="bt" id="t-grava" aria-pressed="true">Gravação ligada</button>
+          <button class="bt" id="t-zap">Copiar resumo</button>
+          <a class="bt zap" id="t-abre" target="_blank" rel="noopener" hidden>Abrir o WhatsApp</a>
+          <button class="bt" id="t-log">Copiar log completo</button>
+          <button class="bt" id="t-apaga">Apagar log</button>
+          <p id="t-diz" role="status"></p>
+          <textarea id="t-texto" readonly hidden aria-label="Log do jogador"></textarea>
+        </div>
         <button class="bt" id="b-t-pular">Agora não</button>
       </div>
     </div>
@@ -235,6 +246,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ================= replay ================= -->
+  <div id="replay" role="dialog" aria-label="Replay da corrida" hidden><b>Replay</b><button class="bt" id="b-replay-fecha">Fechar</button></div>
 
   <p id="aviso" role="status"></p>
 </div>
@@ -275,9 +289,11 @@
 <script src="js/overlay.js"></script>
 <script src="js/input.js"></script>
 <script src="js/card.js"></script>
+<script src="js/replay.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/playlog.js"></script>
 <script src="js/dev.js"></script>
+<script src="js/player.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ test('jogo: botão de socorro na tela, um toque salva; gravação do jogador de 
   const b = await p.locator('#b-sos').boundingBox(); assert(b && b.height >= 60 && Math.abs(b.x + b.width / 2 - 195) < 12, 'botão ausente ou fora do centro: ' + JSON.stringify(b)); await g.tap(b.x + b.width / 2, b.y + b.height / 2);
   assert.deepStrictEqual(await p.evaluate(() => { __ticks(5); return [__ccr.run.sos, __ccr.run.drone.rescue, document.getElementById('b-sos').hidden, __ccr.run.over]; }), [0, true, true, false]);
   await p.evaluate(() => { __until(x => x.state === 'SHOP', 60000); __ccr.play(); __ticks(200); __ccr.quit(); });
-  await q('#b-dev'); await q('[data-d=log]'); const text = await p.evaluate(() => document.querySelector('.d-texto').value); for (const w of ['Partidas: 2', 'socorro aceito 1', 'fim: parou', 'fim: saiu', 'Quis jogar de novo: 1 vezes', 'voltou em']) assert(text.includes(w), w + '\n' + text); assert.deepStrictEqual(g.errors, []);
+  await q('#b-testador'); await q('#t-log'); const text = await p.evaluate(() => document.querySelector('#t-texto').value); for (const w of ['Partidas: 2', 'socorro aceito 1', 'fim: parou', 'fim: saiu', 'Quis jogar de novo: 1 vezes', 'voltou em']) assert(text.includes(w), w + '\n' + text); assert.deepStrictEqual(g.errors, []);
 });
 test('jogo: a Galáxia desenha sem erro, com contagem, e volta', async () => {
   const g = await open({ save: JSON.stringify({ runs: 5 }) });

@@ -36,6 +36,7 @@
   const FUNNY = {
     planet: ['planeta', 'planetas', 1], hydrant: ['hidrante', 'hidrantes', 5], cow: ['vaca', 'vacas', 7], 'swirl-in': ['redemoinho', 'redemoinhos', 6],
     'ferris-in': ['roda-gigante', 'rodas-gigantes', 6], 'globe-in': ['globo da morte', 'globos da morte', 7], 'booth-in': ['troca com gorila', 'trocas com gorila', 8],
+    bonk: ['pedra na cara', 'pedras na cara', 8], 'cart-in': ['carona de pipoca', 'caronas de pipoca', 8], fan: ['ventilador', 'ventiladores', 5], comet: ['cometa', 'cometas', 8], 'hole-in': ['buraco de gravidade', 'buracos de gravidade', 9], party: ['chuva de confete', 'chuvas de confete', 6],
     'trapeze-in': ['trapézio', 'trapézios', 3], 'cannon-in': ['canhão', 'canhões', 3], ring: ['aro de fogo', 'aros de fogo', 4], keg: ['barril', 'barris', 3],
     popcorn: ['chuva de pipoca', 'chuvas de pipoca', 4], meteor: ['meteoro', 'meteoros', 5], sat: ['satélite', 'satélites', 5], galaxy: ['Galáxia', 'Galáxias', 20], tramp: ['cama elástica', 'camas elásticas', 2]
   };

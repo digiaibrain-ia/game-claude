@@ -11,7 +11,35 @@
   /* Listras na diagonal dentro do recorte atual. */
   function stripes(c, x, y, w, h, step, col) { c.fillStyle = col; for (let k = x - h; k < x + w; k += step * 2) { c.beginPath(); c.moveTo(k, y + h); c.lineTo(k + h, y); c.lineTo(k + h + step, y); c.lineTo(k + step, y + h); c.fill(); } }
 
+  /* Ventilador deitado, soprando para cima: tambor listrado, pás girando e fitas ao vento. */
+  function fan(c, it, t) {
+    const H = K.fan.h, on = it.va ? clamp(1.6 - it.t, 0.25, 1) : 1, spin = t * 17 * on;
+    c.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {                       // riscos de vento subindo
+      const p = (t * 1.3 * on + i / 6 + it.ph) % 1, x = -66 + i * 26.4, y = -40 - p * (H - 90); c.globalAlpha = Math.sin(p * Math.PI) * 0.75;
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.sin(t * 5 + i) * 14, y - 34, x + Math.sin(t * 4 + i) * 8, y - 70); c.lineWidth = 9; c.strokeStyle = '#4f8fd0'; c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.stroke();
+    }
+    c.globalAlpha = 1;
+    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {      // fitas presas na borda
+      const x = s * (60 + k * 14), h = 96 + k * 34, w = t * 14 + k * 2 + s; c.beginPath(); c.moveTo(x, -30); for (let q = 1; q <= 5; q++) c.lineTo(x + Math.sin(w - q * 1.2) * q * 3.4, -30 - h * q / 5);
+      c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK; c.stroke(); c.lineWidth = 4.6; c.strokeStyle = [PINK, YELLOW][k]; c.stroke();
+    }
+    oval(c, 0, -32, 80, 15, 0, INK); oval(c, 0, -32, 74, 11, 0, '#4b2a66');
+    for (let i = 0; i < 4; i++) { const a = spin + i * Math.PI / 2, at = (q, r) => [Math.cos(q) * r, -32 + Math.sin(q) * r * 0.15]; c.beginPath(); c.moveTo(0, -32); c.lineTo(...at(a - 0.42, 62)); c.lineTo(...at(a, 71)); c.lineTo(...at(a + 0.42, 62)); c.closePath(); c.fillStyle = i & 1 ? TEAL : CREAM; c.fill(); }
+    oval(c, 0, -34, 12, 5, 0, INK); oval(c, 0, -35, 8.5, 3.4, 0, RED);
+    const drum = () => { c.beginPath(); c.moveTo(-80, -32); c.quadraticCurveTo(0, -8, 80, -32); c.lineTo(72, 2); c.quadraticCurveTo(0, 14, -72, 2); c.closePath(); };
+    drum(); c.fillStyle = RED; c.fill(); c.save(); c.clip(); c.fillStyle = CREAM; for (let i = 0; i < 6; i++) c.fillRect(-72 + i * 26, -40, 13, 60); c.restore(); drum(); outline(c, 3.6);
+  }
+
   function prepare() {
+    // pedra rolante: bola de pedra com rachaduras e uma estrela de circo desbotada
+    bake('rock', 104, 104, c => {
+      const shape = () => { c.beginPath(); for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, r = 45 + (i % 14 % 3 - 1) * 2.4; c.lineTo(52 + Math.cos(a) * r, 52 + Math.sin(a) * r); } c.closePath(); };
+      shape(); c.fillStyle = '#d9a86c'; c.fill(); c.save(); c.clip(); oval(c, 68, 74, 44, 38, 0, '#b9824c'); oval(c, 36, 32, 24, 17, -0.6, '#f0cd98'); c.restore();
+      starPath(c, 54, 52, 21, 0.48, 0.2); c.fillStyle = '#e8414f'; c.fill();
+      for (const l of [[20, 40, 32, 50, 28, 64], [74, 18, 70, 32, 82, 40], [62, 88, 66, 76, 80, 74]]) { c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); c.lineTo(l[4], l[5]); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 3.4; c.strokeStyle = '#7a4a26'; c.stroke(); }
+      shape(); outline(c, 4.4);
+    });
     // cama de pregos: 132 de largura, chão em y = 52
     bake('nails', 144, 64, c => {
       for (const x of [20, 124]) { line(c, x, 38, x, 52, 11, INK); line(c, x, 38, x, 50, 5, '#c97b3d'); }
@@ -101,12 +129,21 @@
     }
   }
 
-  const MARGIN = { booth: 160, swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  const MARGIN = { rock: 80, cart: 120, fan: 500, booth: 160, swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
   function draw(c, it, t, layer) {
     c.save(); c.translate(it.x, it.y);
     switch (it.k) {
       case 'swirl': if (it.on) swirl(c, it, t, layer); break;
       case 'booth': booth(c, it, t, layer); break;
+      case 'rock': c.translate(0, -K.rock.r); c.rotate(it.free ? it.a : it.x / K.rock.r); stamp(c, 'rock', 0.5, 0.5); break;
+      case 'fan': c.rotate(it.a * 0.6); fan(c, it, t); break;
+      case 'cart': {                      // carrinho sem dono: rodas girando, tremendo, com risquinhos de susto
+        c.rotate(it.free ? it.a : it.a + Math.sin(t * 23) * 0.05); c.translate(0, -8 + Math.abs(Math.sin(t * 19)) * -4); if (it.free) { stamp(c, 'popcorn', 0.5, 0.55); break; }
+        stamp(c, 'popcorn', 0.5, 0.94);
+        for (const x of [-22, 22]) { dot(c, x, 0, 12, INK); dot(c, x, 0, 8.4, YELLOW); for (let k = 0; k < 2; k++) { const a = it.x / 12 + k * Math.PI / 2; line(c, x - Math.cos(a) * 7, -Math.sin(a) * 7, x + Math.cos(a) * 7, Math.sin(a) * 7, 2.2, INK); } dot(c, x, 0, 3, RED); }
+        for (let i = 0; i < 3; i++) { const y = -24 - i * 22, w = 16 + 10 * Math.sin(t * 17 + i * 2); line(c, -48, y, -48 - w, y, 4, '#fff'); }
+        break;
+      }
       case 'keg': {
         const s = Math.sin(t * 1.9 + it.ph); c.translate(s * 5, Math.sin(t * 2.4 + it.ph) * 7); c.rotate(s * 0.05);
         for (const x of [-20, 0, 20]) line(c, x * 0.9, -34, x * 1.7, -84, 2.6, INK);

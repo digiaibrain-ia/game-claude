@@ -240,8 +240,8 @@ test('ingresso dourado: raro, no máximo um por corrida, dobra o que já tinha e
 });
 test('caos: o mundo espalha todas as peças pelas colinas, sem encavalar', () => {
   const w = new CCR.World(), seen = {}; w.reset(11, false); for (let x = 0; x < 90000; x += 1500) { w.extendRoad(x); for (const i of w.items) if (!i.seen) { i.seen = true; seen[i.k] = (seen[i.k] || 0) + 1; } for (let i = w.items.length - 1; i >= 0; i--) if (w.items[i].x < x - 2600) { w.items[i].seen = false; w.drop(i); } }
-  for (const k of ['swirl', 'keg', 'lona', 'nails', 'trap', 'popcorn', 'barrel']) assert(seen[k] >= 5, `${k}: ${seen[k]}`);
-  const road = w.items.filter(i => /lona|nails|trap/.test(i.k)); for (const a of road) for (const b of w.items) if (a !== b && !b.air && b.k !== 'star' && b.k !== 'ramp') assert(Math.abs(a.x - b.x) > a.w + b.w, `${a.k} em cima de ${b.k}`);
+  for (const k of ['swirl', 'keg', 'lona', 'nails', 'trap', 'popcorn', 'barrel', 'rock', 'cart', 'fan']) assert(seen[k] >= 5, `${k}: ${seen[k]}`);
+  const road = w.items.filter(i => /lona|nails|trap|rock|cart|fan/.test(i.k)); for (const a of road) for (const b of w.items) if (a !== b && !b.air && b.k !== 'star' && b.k !== 'ramp') assert(Math.abs(a.x - b.x) > a.w + b.w, `${a.k} em cima de ${b.k}`);
 });
 test('redemoinho: passeia pela pista, pega o palhaço, gira cerca de um segundo e cospe para a frente e para o alto', () => {
   const f = fly({ vx: 700, alt: 0 }), { run, b, w, ev } = f, T = w.terrain; b.place(6000, T.base(6000) - FOOT); b.a = T.angle(6000); b.vx = 700; b.vy = 700 * T.baseSlope(6000); b.touchT = 0;
@@ -285,4 +285,21 @@ test('cabine de troca: com vários veículos, aparece em quase toda corrida long
   let withBooth = 0, n = 0; for (let s = 1; s <= 12; s++) { const run = new CCR.Run(); run.start({ seed: s * 211, vehicle: 'skate', owned: ['skate', 'bmx'] }); const w = run.world; n++;
     for (let x = 0; x < 30000; x += 400) w.extendRoad(x); if (w.items.some(i => i.k === 'booth')) withBooth++; }
   assert(withBooth >= 8, 'só ' + withBooth + ' de ' + n);
+});
+test('pedra rolante: vem de encontro ao piloto; de frente vira bola, por cima impulsiona, acelerando é esmagada', () => {
+  const f = near('rock', { vx: 0 }); f.b.place(5000, -4000); const x0 = f.it.x; f.w.update(0.5, f.run); assert(f.it.x < x0 - 60, 'não rolou');
+  const a = near('rock', { vx: 700 }); until(a, () => a.has('bonk')); assert(a.has('bonk') && a.run.ballT > 0 && a.b.vy < -200 && a.b.vx > 200, 'frente');
+  const c = near('rock', { vx: 0, vy: 500, up: 330 }); c.it.x = c.b.x + 90; until(c, () => c.has('rock-top')); assert(c.has('rock-top') && c.b.vy < -700, 'por cima ' + c.b.vy);
+  const e = near('rock', { vx: 900 }); e.run.gas = true; until(e, () => e.has('rock')); assert(e.has('rock') && !e.has('bonk') && e.it.free, 'esmagar');
+});
+test('carrinho desgovernado: leva o piloto cada vez mais rápido, explode e solta no alto', () => {
+  const f = near('cart', { vx: 600 }); until(f, () => f.run.held); assert.strictEqual(f.run.held.k, 'cart'); const x0 = f.b.x, v0 = f.b.vx; let n = 0, top = 0; while (f.run.held && n++ < 600) { f.run.step(DT); if (f.run.held) top = Math.max(top, f.b.vx); assert(f.b.y < f.w.terrain.height(f.b.x) - FOOT + 1, 'afundou'); }
+  assert(n * DT <= CCR.CHAOS.cart.time + 0.1 && f.b.x - x0 > 700 && top > v0, `${n * DT} s, ${f.b.x - x0} px`); assert(f.has('cart-pop') && f.has('cart-out') && f.b.vy < -400 && !f.it.on);
+});
+test('ventilador: sopra para cima quem cai na coluna de ar, uma vez só, e não pega quem passa longe', () => {
+  const f = near('fan', { vx: 0, vy: 300, up: 380 }); f.b.x = f.it.x; until(f, () => f.has('fan'), 30); assert(f.has('fan') && f.b.vy < -500, 'vy ' + f.b.vy); const n = f.ev.filter(e => e[0] === 'fan' || e === 'fan').length; f.b.place(f.it.x, f.it.y - 200); f.b.vy = 200; f.run.step(DT); assert(f.b.vy > 0, 'soprou duas vezes');
+  const far = near('fan', { vx: 0, vy: 0, up: 900 }); far.b.x = far.it.x; far.run.step(DT); assert(!far.has('fan'));
+});
+test('socorro: se o drone some no meio do caminho, a corrida ainda termina', () => {
+  const f = fly({ vx: 0, alt: 0 }), r = f.run; r.t = 60; r.sos = 2; r.sosUsed = true; assert(r.rescue()); r.drone.mode = 'off'; r.drone.wait = 1e9; r.charges = 0; let n = 0; while (!r.over && n++ < 20000) { r.charges = 0; r.step(1 / 60); } assert(r.over, 'não terminou');
 });

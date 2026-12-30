@@ -8,29 +8,34 @@
   const CCR = root.CCR, doc = root.document, T = CCR.telemetry;
   const { TAU, clamp } = CCR.math;
   const LINES = ['#5ff3ff', '#ff7ad9', '#ffe45c', '#8dff8a', '#b69bff', '#ffa45c', '#7ab8ff', '#ffffff'];
-  const TRACKS = 30, SPEEDS = [1, 2, 4], LEAST = 3;            // pistas por comparação; partidas mínimas para sugerir
+  const TRACKS = 30, SPEEDS = [1, 2, 4];            // pistas por comparação
   const NAME = { horn: 'Buzinas', cannon: 'Canhões', trapeze: 'Trapézios', ring: 'Aros de fogo', constel: 'Constelações' };
   const num = v => CCR.UI.fmt(Math.round(v)), dec = v => v.toFixed(1).replace('.', ','), pct = v => Math.round(v * 100) + '%';
 
+  /* Três botões: Testar, Relatório e Mais. O resto mora dentro de "Mais". */
   const HTML = `
-    <div class="d-topo" title="Arraste para mover"><span class="d-pega" aria-hidden="true"></span><b>Auto-Aprendiz</b><button class="d-x" data-d="fecha" aria-label="Minimizar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
+    <div class="d-topo" title="Arraste para mover"><span class="d-pega" aria-hidden="true"></span><b>Auto-Aprendiz</b><small>ID: DEV</small><button class="d-x" data-d="fecha" aria-label="Minimizar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
     <div class="d-corpo rola">
-    <div class="d-linha"><button data-d="auto" aria-pressed="false">Auto-Play</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span></div>
-    <div class="d-linha"><button data-d="grava" aria-pressed="false">Gravar jogador</button><button data-d="log">Copiar log do jogador</button></div>
-    <button data-d="zap">Copiar Log para WhatsApp</button>
-    <button data-d="linhas" aria-pressed="false">Mostrar Trajetórias & Zonas Mortas</button>
-    <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
-    <p class="d-partes"></p>
-    <button class="d-ok" data-d="aplica">Aplicar Melhor Posicionamento de Itens</button>
+    <button class="d-ok" data-d="aplica">Testar</button>
     <div class="d-barra" hidden><i></i></div>
     <p class="d-diz" role="status"></p>
-    <a class="d-zap" target="_blank" rel="noopener" hidden>Abrir o WhatsApp com o log</a>
-    <div class="d-linha"><button data-d="exporta">Exportar relatório</button><button data-d="padrao">Voltar ao padrão</button></div>
+    <div class="d-linha"><button data-d="exporta">Relatório</button><button data-d="mais" aria-expanded="false">Mais</button></div>
     <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>
+    <div class="d-mais" hidden>
+    <button data-d="auto" aria-pressed="false">Assistir ao robô</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span>
+    <button data-d="linhas" aria-pressed="false">Mostrar trajetórias</button>
+    <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
+    <p class="d-partes"></p>
+    <button data-d="padrao">Voltar ao padrão</button>
+    </div>
     </div>`;
+  const HELLO = 'Toque em Testar: o robô joga sozinho, compara posições dos brinquedos e só troca se ficar mais divertido.';
   /* Barra pequena que fica na tela enquanto o robô joga. */
   const MINI = `<span class="d-pega" title="Arraste para mover"></span><button id="b-parar">Parar</button><button data-m="vel" aria-label="Mudar a velocidade">1x</button><button data-m="abre">Painel</button>`;
   const split = v => T.PARTS.map((p, i) => `${p[0]} ${Math.round(v[i])}/${p[1]}`).join(', ');
+
+  /* Põe o texto na caixa, já selecionado, e tenta copiar. */
+  CCR.copyText = (area, text) => { area.value = text; area.focus({ preventScroll: true }); area.select(); area.setSelectionRange(0, text.length); area.scrollTop = 0; try { return doc.execCommand('copy'); } catch (e) { return false; } };
 
   class Dev {
     constructor(game) {
@@ -43,11 +48,10 @@
       b.id = 'b-dev'; b.innerHTML = '<span>DEV</span>'; b.setAttribute('aria-label', 'Abrir o painel DEV'); b.onclick = () => this.toggle(!this.open);
       p.id = 'dev'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
       this.at = {}; for (const n of p.querySelectorAll('[data-d]')) this.at[n.dataset.d] = n; for (const n of p.querySelectorAll('[data-n]')) this.at['n-' + n.dataset.n] = n;
-      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes'); this.link = p.querySelector('.d-zap');
+      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes'); this.more = p.querySelector('.d-mais');
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
-      on('grava', () => this.record(!this.log.on)); on('log', () => this.share(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, this.g.store.data.tester), 'Log do jogador'));
-      on('zap', () => this.zap());
+      on('mais', () => this.expand(this.more.hidden));
       on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
       const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
       this.speedBtn = m.querySelector('[data-m=vel]');
@@ -58,8 +62,9 @@
       const rec = this.badge = doc.createElement('div'); rec.id = 'rec'; rec.hidden = true; rec.setAttribute('aria-hidden', 'true'); this.btn.appendChild(rec);
       root.addEventListener('resize', () => { this.place(p, 'win'); this.place(m, 'mini'); });
       for (const n of this.vel) n.onclick = () => { this.g.sound.tap(); this.speed = Number(n.dataset.v); this.refresh(); };
-      this.refresh();
+      this.tell(HELLO); this.refresh();
     }
+    expand(on) { this.more.hidden = !on; this.at.mais.setAttribute('aria-expanded', String(on)); this.at.mais.textContent = on ? 'Menos' : 'Mais'; }
     /* ---------- janelas flutuantes ---------- */
     drag(handle, el, key) {
       let id = null, ox = 0, oy = 0;
@@ -91,11 +96,8 @@
     show(state) { const ok = state === 'MENU' || !!CCR.Game.RUNNING[state]; this.btn.hidden = !ok; if (!ok && this.open) this.toggle(false); else this.refresh(); for (const n of [this.box, this.btn]) n.classList.toggle('no-menu', state === 'MENU'); }
 
     /* ================= jogador de verdade ================= */
-    record(on) {
-      if (on && this.g.robot) this.g.quit();
-      this.log.set(on); this.text.hidden = true;
-      this.tell(on ? `Gravando. Feche este painel e entregue o celular para a pessoa jogar (${this.log.runs.length} partidas no caderno).` : 'Gravação parada. O caderno continua guardado.'); this.refresh();
-    }
+    /* Liga ou desliga a gravação; quem chama é o menu Jogador. */
+    record(on) { if (on && this.g.robot) this.g.quit(); this.log.set(on); this.refresh(); }
     event(e) { this.tele.event(e); if (!this.g.robot) this.log.event(e); }
 
     /* ================= robô ================= */
@@ -112,7 +114,7 @@
       const g = this.g; this.tele.on = false; g.run.world.probe = null;
       this.bot = robot ? new CCR.AutoPlayer(g.run, g.seed, 1) : null;
       if (robot || this.data.on) this.tele.begin(g.run, robot);
-      if (!robot) this.log.start(g.run, Date.now());
+      if (!robot) this.log.start(g.run, Date.now(), CCR.playerId(g.store.data.tester));
       this.refresh();
     }
     before(dt) { if (this.bot) this.bot.step(dt); }
@@ -123,46 +125,42 @@
     }
 
     /* ================= otimizador ================= */
+    /* Um toque faz tudo: mede o posicionamento de agora, monta duas propostas a partir do que mediu e
+       compara nas mesmas pistas. Não precisa ter jogado antes. */
     learn() {
-      const g = this.g, runs = this.data.runs; if (this.trial) return;
-      if (runs.length < LEAST) { this.tell(`Preciso de ${LEAST} partidas para aprender. Ligue o Auto-Play em 4x e espere um pouco.`); return; }
-      if (g.inRun) g.quit();
-      const d = g.store.data, seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0), two = T.propose(runs, CCR.tuning).slice(0, 2);
-      this.trial = new T.Trial([CCR.tuning].concat(two), seeds, { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true }); this.bar.hidden = false;
-      this.tell('Jogando as mesmas pistas com cada posicionamento...'); this.refresh();
+      const g = this.g; if (this.trial) return; if (g.inRun) g.quit();
+      const d = g.store.data; this.text.hidden = true; this.bar.hidden = false; this.base = null;
+      this.seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0); this.opts = { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true };
+      this.trial = new T.Trial([CCR.tuning], this.seeds, this.opts); this.tell('Testando: o robô está jogando. Espere um pouco...'); this.refresh();
     }
     /* Um pedacinho por quadro. Devolve true enquanto estiver ocupado. */
     work(ms) {
       const t = this.trial; if (!t) return false;
-      this.bar.firstChild.style.width = pct(t.work(ms)); if (t.done) { this.trial = null; this.bar.hidden = true; this.judge(t); } return true;
+      const q = t.work(ms); this.bar.firstChild.style.width = pct(this.base ? (1 + 2 * q) / 3 : q / 3); if (!t.done) return true;
+      if (!this.base) { this.base = t; this.trial = new T.Trial(T.propose(t.res[0], CCR.tuning).slice(0, 2), this.seeds, this.opts); return true; }
+      const all = { tunes: this.base.tunes.concat(t.tunes), res: this.base.res.concat(t.res) }; this.trial = null; this.bar.hidden = true; this.judge(all); return true;
     }
     judge(t) {
-      const s = t.stats(); let k = 0; s.forEach((q, i) => { if (q.fun > s[k].fun) k = i; });
+      const s = t.res.map(T.stats); let k = 0; s.forEach((q, i) => { if (q.fun > s[k].fun) k = i; });
       const v = T.versus(t.res[0], t.res[k]), n = v.n;
       this.result = { before: s[0], after: s[k], kept: k === 0 || v.gain < Math.max(0.5, v.noise * 0.8) };      // ganho que cabe na sorte não conta
-      if (this.result.kept) { this.tell(`Testei ${n} pistas com 3 posicionamentos: nenhum supera o atual com folga (nota ${dec(s[0].fun)}).`); this.refresh(); return; }
+      if (this.result.kept) { this.data.runs = t.res[0].slice(-T.KEEP); this.data.test = true; this.zones = null; this.save(); this.tell(`Pronto: nada mudou. O jogo de agora já é o melhor dos 3 testados em ${n} pistas (diversão ${dec(s[0].fun)} de 100).`); this.refresh(); return; }
       CCR.tuning = this.data.tune = t.tunes[k]; this.data.runs = t.res[k].slice(-T.KEEP); this.data.test = true; this.zones = null; this.save();      // o relatório passa a mostrar o ajuste novo
       const sure = v.gain > v.noise * 2 ? '' : ' Diferença pequena: rode de novo para confirmar.';
-      this.tell(`Aplicado! Diversão ${dec(s[0].fun)} para ${dec(s[k].fun)}, distância ${num(s[0].d)} para ${num(s[k].d)} m. Melhor em ${v.wins} de ${n} pistas.${sure}`); this.refresh();
+      this.tell(`Pronto: melhorei os brinquedos! Diversão ${dec(s[0].fun)} para ${dec(s[k].fun)}, distância ${num(s[0].d)} para ${num(s[k].d)} m. Melhor em ${v.wins} de ${n} pistas.${sure}`); this.refresh();
     }
-    reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.data.test = false; this.data.max = { n: 0, d: 0, a: 0 }; this.zones = null; this.result = null; this.text.hidden = true; this.log.clear(); this.save(); this.tell('Posicionamento de fábrica de volta; medições e log do jogador apagados. Vale a partir da próxima partida.'); this.refresh(); }
+    reset() { if (this.trial) return; CCR.tuning = CCR.cleanTuning(null); this.data.tune = null; this.data.runs = []; this.data.test = false; this.data.max = { n: 0, d: 0, a: 0 }; this.zones = null; this.result = null; this.text.hidden = true; this.save(); this.tell('Posicionamento de fábrica de volta. Vale a partir da próxima partida.'); this.refresh(); }
 
-    /* Resumo pronto para o WhatsApp: copia e oferece o atalho. Nada sai do aparelho sem a pessoa tocar. */
-    zap() {
-      const text = this.log.zap(this.g.store.data);
-      this.share(text, 'Log para WhatsApp'); this.link.href = 'https://wa.me/?text=' + encodeURIComponent(text); this.link.hidden = false;
-    }
     report() {
-      const s = T.stats(this.data.runs), t = CCR.tuning, L = [`Clown Chaos Rider v${CCR.VERSION}: relatório do Auto-Aprendiz`, `Testador: ${this.g.store.data.tester || 'sem nome'}`, `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}` + (this.data.test ? ' (do teste de comparação, não as que você viu)' : ''), `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Como a nota foi somada: ${split(s.parts)}`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
-      if (!s.n) L.splice(L.findIndex(x => x.startsWith('Partidas nas médias')), Infinity, 'Nenhuma partida completa ainda: deixe o robô terminar pelo menos uma para ter as médias.');
+      const s = T.stats(this.data.runs), t = CCR.tuning, L = [`Clown Chaos Rider v${CCR.VERSION}: relatório do Auto-Aprendiz`, 'ID: DEV', ...(this.result ? [this.result.kept ? 'Último teste: nada mudou, o atual já era o melhor' : `Último teste: melhorou de ${dec(this.result.before.fun)} para ${dec(this.result.after.fun)}`] : []), `Partidas completas do robô: ${this.data.max.n}`, `Maior distância do robô: ${num(this.data.max.d)} m`, `Maior altitude do robô: ${num(this.data.max.a)} m`, `Partidas nas médias: ${s.n}` + (this.data.test ? ' (do teste de comparação, não as que você viu)' : ''), `Distância Média: ${num(s.d)} m`, `Altitude Média: ${num(s.a)} m`, `Taxa de Coleta: ${pct(s.pick)}`, `Índice de Diversão: ${dec(s.fun)} de 100`, `Como a nota foi somada: ${split(s.parts)}`, `Tempo sem nada acontecer: ${pct(s.dead)}`, `Constelações completas por partida: ${dec(s.con)}`, 'Coleta por tipo:'];
+      if (!s.n) L.splice(L.findIndex(x => x.startsWith('Partidas nas médias')), Infinity, 'Nenhuma partida completa ainda: toque em Testar para ter as médias.');
       for (const k in NAME) if (s.rate[k] !== undefined) L.push(`  ${NAME[k]}: ${pct(s.rate[k])}`);
       L.push('Posicionamento em uso:'); for (const k in t) L.push(`  ${NAME[k]}: quantidade ${dec(t[k].freq)}x, ` + (t[k].alt ? `altitude ${num(t[k].alt / 10)} m` : `${Math.abs(Math.round(t[k].dy / 10))} m ${t[k].dy > 0 ? 'abaixo' : 'acima'} do voo`));
       L.push('Dados: ' + JSON.stringify(t)); this.share(L.join('\n'), 'Relatório');
     }
     /* Mostra o texto, já selecionado, e tenta copiar. */
     share(text, what) {
-      this.text.hidden = false; this.text.value = text; this.text.focus({ preventScroll: true }); this.text.select(); this.text.setSelectionRange(0, text.length);
-      let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
+      this.text.hidden = false; const ok = CCR.copyText(this.text, text);
       this.tell(ok ? what + ' copiado. É só colar numa mensagem.' : 'Segure o texto abaixo para copiar.'); this.text.scrollTop = 0; this.body.scrollTop = this.say.offsetTop - this.body.offsetTop - 8;
     }
 
@@ -170,7 +168,7 @@
     tell(s) { this.say.textContent = s; }
     refresh() {
       const g = this.g, on = !!g.robot, s = T.stats(this.data.runs), busy = !!this.trial, put = (k, v) => { this.at['n-' + k].textContent = v; };
-      this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar e gerar relatório' : 'Ligar Auto-Play';
+      this.at.auto.setAttribute('aria-pressed', String(on)); this.at.auto.textContent = on ? 'Parar e gerar relatório' : 'Assistir ao robô';
       if (!on) this.speed = 1;                  // acelerar é só com o robô jogando
       this.badge.hidden = !(this.log.on && !on);
       this.mini.hidden = !on || this.open; this.speedBtn.textContent = this.speed + 'x'; this.place(this.mini, 'mini');
@@ -178,9 +176,8 @@
       this.why.textContent = s.n ? (this.data.test ? 'Números do teste de comparação. ' : '') + 'A nota soma: ' + split(s.parts) + '.' : 'A nota vai de 0 a 100 e aparece depois da primeira partida inteira.'; this.at.linhas.setAttribute('aria-pressed', String(this.data.lines));
       for (const n of this.vel) { n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed)); n.disabled = !on; }
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
-      for (const k of ['auto', 'aplica', 'padrao']) this.at[k].disabled = busy;
+      for (const k of ['auto', 'aplica', 'padrao', 'exporta']) this.at[k].disabled = busy; this.at.aplica.textContent = busy ? 'Testando...' : 'Testar';
       this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = 'DEV';
-      this.at.grava.setAttribute('aria-pressed', String(this.log.on)); this.at.grava.textContent = this.log.on ? `Gravando (${this.log.runs.length})` : 'Gravar jogador';
     }
 
     /* ================= desenho no cenário ================= */

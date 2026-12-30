@@ -1,6 +1,6 @@
-/* playlog.js — caderno das partidas de um jogador de verdade (modo DEV, "Gravar jogador").
-   Fica só no aparelho, sem nome nem outro dado pessoal; sai como texto quando alguém pede.
-   Sem tela e sem DOM: quem chama é o dev.js. */
+/* playlog.js — caderno das partidas de jogadores de verdade (menu "Jogador").
+   Fica só no aparelho; cada partida leva a identificação de quem jogou (idJogadorNome), e o texto
+   só sai quando alguém pede. Sem tela e sem DOM: quem chama é o dev.js e o player.js. */
 (function (root) {
   'use strict';
   const CCR = root.CCR;
@@ -9,15 +9,18 @@
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
+
+  /* "Ana Lúcia" vira idJogadorAnaLucia. */
+  CCR.playerId = name => 'idJogador' + (String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('') || 'SemNome');
 
   const num = v => (isFinite(v) && v > 0 ? Math.round(v) : 0);
   function clean(r) {
     if (!r || typeof r !== 'object') return null;
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
     for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax']) q[k] = num(r[k]);
-    q.fase = String(r.fase || '').slice(0, 14);
+    q.fase = String(r.fase || '').slice(0, 14); if (r.id) q.id = String(r.id).slice(0, 40);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
   }
@@ -31,14 +34,16 @@
     }
     save() { try { root.localStorage.setItem(KEY, JSON.stringify({ on: this.on, runs: this.runs })); } catch (e) { /* sem espaço: segue sem guardar */ } }
     set(on) { this.on = on; if (!on) this.cur = null; this.save(); }
-    clear() { this.runs = []; this.cur = this.last = null; this.save(); }
+    /* Partidas de uma pessoa; as antigas, sem identificação, valem para qualquer uma. */
+    mine(name) { const id = CCR.playerId(name); return this.runs.filter(r => !r.id || r.id === id); }
+    clear(id) { this.runs = id ? this.runs.filter(r => r.id && r.id !== id) : []; this.cur = this.last = null; this.save(); }
 
-    start(run, now) {
+    start(run, now, id) {
       if (!this.on) return;
       if (this.cur) this.end('recomeçou', now);
-      if (this.last) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
+      if (this.last && (!id || this.last.id === id)) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
       this.run = run; this.frames = 0; this.time = 0; this.vmax = 0;
-      this.cur = { veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0 };
+      this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0 };
     }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++; }
@@ -52,13 +57,13 @@
     }
 
     report(screen, name) {
-      const n = this.runs.length, sum = f => this.runs.reduce((a, r) => a + f(r), 0), avg = f => (n ? Math.round(sum(f) / n) : 0), back = this.runs.filter(r => r.volta > 0);
-      const L = [`Clown Chaos Rider v${CCR.VERSION}: log do jogador`, `Testador: ${name || 'sem nome'}`, `Tela: ${screen}`, `Partidas: ${n}`];
+      const R = this.mine(name), n = R.length, sum = f => R.reduce((a, r) => a + f(r), 0), avg = f => (n ? Math.round(sum(f) / n) : 0), back = R.filter(r => r.volta > 0);
+      const L = [`Clown Chaos Rider v${CCR.VERSION}: log do jogador`, `ID: ${CCR.playerId(name)}`, `Jogador: ${name || 'sem nome'}`, `Tela: ${screen}`, `Partidas: ${n}`];
       if (!n) return L.concat('Nenhuma partida gravada ainda.').join('\n');
-      L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...this.runs.map(r => r.d))} m`,
+      L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...R.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
-      this.runs.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` +
+      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }
@@ -66,9 +71,9 @@
   /* Resumo curto para mandar numa conversa. `d` é o que o jogo já guarda (nome, veículo, recordes);
      buzinas e zonas de queda só existem para as partidas gravadas. */
   PlayLog.prototype.zap = function (d) {
-    const R = this.runs, name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
+    const R = this.mine(d.tester), name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
     for (const r of R) { used[r.veiculo] = (used[r.veiculo] || 0) + 1; const z = Math.floor(r.d / 500) * 500; zones[z] = (zones[z] || 0) + 1; }
-    const horns = sum('riscos'), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `Testador: ${d.tester || 'sem nome'}`,
+    const horns = sum('riscos'), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `ID: ${CCR.playerId(d.tester)}`, `Jogador: ${d.tester || 'sem nome'}`,
       `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
       `Partidas: ${d.runs} no total, ${R.length} gravadas`,
       `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];

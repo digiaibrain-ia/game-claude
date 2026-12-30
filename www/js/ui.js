@@ -117,8 +117,7 @@
       on('b-desafio', () => { s.tap(); if (g.challenge) { g.challenge = null; g.seed = g.newSeed(); this.refresh(); this.toast('Desafio desligado'); } else g.card.ask(); });
       for (const n of doc.querySelectorAll('.versao')) n.textContent = 'v' + CCR.VERSION;
       if (CCR.DEV) { e['b-testador'].hidden = false; e['b-testador'].parentNode.classList.add('tres'); }
-      on('b-testador', () => { s.tap(); this.askTester(); }); on('b-t-salvar', () => { s.tap(); this.saveTester(e['t-nome'].value); }); on('b-t-pular', () => { s.back(); this.saveTester(null); });
-      e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.saveTester(e['t-nome'].value); });
+      on('b-testador', () => { s.tap(); this.askTester(); }); 
       for (const b of doc.querySelectorAll('.mudo')) b.onclick = () => g.toggleMute();
       for (const b of doc.querySelectorAll('.voltar')) b.onclick = () => this.back();
       // no meio da corrida, o drone responde ao encostar o dedo, sem esperar soltar
@@ -161,21 +160,19 @@
       g.sound.unlock(); g.sound.unlockRide(); g.buzz([20, 30, 40]); this.refresh(); this.toast(`+${c.stars} estrelas!`); this.offerTester();
     }
 
-    /* ---------- nome do testador (só com o modo DEV) ---------- */
+    /* ---------- menu do jogador (player.js; só com o modo DEV) ---------- */
     offerTester() { const d = this.g.store.data; if (CCR.DEV && !root.__noAsk && !d.asked && !d.tester) this.askTester(); }
-    askTester() { const e = this.el; e['t-nome'].value = this.g.store.data.tester; e.testador.hidden = false; }
-    saveTester(name) {
-      const g = this.g, d = g.store.data; if (name !== null) d.tester = String(name).replace(/\s+/g, ' ').trim().slice(0, 24);
-      d.asked = true; g.store.save(); this.el['t-nome'].blur(); this.el.testador.hidden = true; this.refresh();
-    }
+    askTester() { if (this.g.player) this.g.player.open(); }
 
     /* ================= Loja VIP ================= */
     buildStore() {
       const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas, cartas, drone</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
       e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
       // cartão da corrida: só no fim de uma corrida, no alto da lista
-      const sh = this.share = make('button', 'vip larga mostra', '<b>Mostrar corrida</b><small>Cartão e desafio</small>'); sh.id = 'b-cartao'; sh.insertBefore(icon('star', 36), sh.firstChild); sh.onclick = () => { g.sound.tap(); this.endCount(); g.card.open(); };
-      e['o-lista'].insertBefore(sh, entry);
+      const sh = this.share = make('button', 'vip larga mostra', '<b>Cartão</b>'); sh.id = 'b-cartao'; sh.setAttribute('aria-label', 'Cartão da corrida e desafio'); sh.insertBefore(icon('star', 36), sh.firstChild); sh.onclick = () => { g.sound.tap(); this.endCount(); g.card.open(); };
+      const duo = this.duo = make('div', 'duo'); duo.appendChild(sh); e['o-lista'].insertBefore(duo, entry);
+      const re = this.again = make('button', 'vip larga mostra', '<b>Ver replay</b>'); re.id = 'b-replay'; re.insertBefore(icon('star', 36), re.firstChild); re.onclick = () => { this.endCount(); g.replay.open(); };
+      duo.insertBefore(re, sh);
       this.packs = CCR.IAP.PRODUCTS.map(p => {
         const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
         a.appendChild(icon(p.icon, 44)); a.appendChild(t); b.appendChild(a); b.appendChild(s); b.onclick = () => this.purchase(p.id); e['l-lista'].appendChild(b); return { p, b, s };
@@ -254,7 +251,7 @@
       for (const b of doc.querySelectorAll('.eu')) b.setAttribute('aria-pressed', String(b.dataset.eu === d.char));
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
-      e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) this.share.hidden = !this.g.last;
+      e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) { this.share.hidden = this.duo.hidden = !this.g.last; this.again.hidden = !(this.g.last && this.g.replay.clip); }
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
       const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);

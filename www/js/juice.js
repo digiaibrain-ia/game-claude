@@ -15,7 +15,7 @@
     const { parts, sound } = g;
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
-    const seen = (k, n) => { if (g.robot) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
+    const seen = (k, n) => { if (g.robot || g.replay.on) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
     let sparkT = 0, waterT = 0;
 
     return {
@@ -87,6 +87,13 @@
       'booth-in'() { sound.swirl(); g.shake(0.35); g.buzz([20, 30, 20]); parts.shout('CABINE!', 40, YELLOW, 1); },
       'booth-swap'(x, y, id) { sound.perfect(); g.slowmo(0.2); g.rider.set(g.store.data.char, id); g.rider.reset(); g.blink(CREAM, 0.25); g.punch(0.08); parts.shout('TROCOU!', 46, PINK, 1); parts.confetti(x, y, 40, -PI / 2, 1.4, 6); parts.ring(x, y, 12, 140, 0.4, 14, YELLOW); },
       'booth-out'(x, y) { sound.fling(); g.shake(0.5); g.punch(0.08); g.buzz([25, 20, 35]); parts.sparks(x, y + 20, 14, -PI / 2, 0.9, 600); },
+      bonk(x, y) { sound.bonk(); g.rider.impact(820, false); g.rider.scatter(0.7); g.freeze(75); g.shake(0.6); g.buzz([50, 20, 20]); parts.shout('PÓIM!', 48, '#c9b8dc', 1); parts.ring(x, y, 14, 140, 0.35, 16, CREAM); parts.twinkle(x, y - 40, 12, 320, YELLOW); parts.dust(x, y + 20, 8, 'rgba(201,184,220,.9)'); },
+      'rock-top'(x, y) { sound.bonk(); sound.boing(); g.rider.impact(600, true); g.freeze(35); g.shake(0.4); g.punch(0.08); g.buzz(24); parts.shout('PULOU NA PEDRA!', 36, TEAL, 1); parts.ring(x, y, 16, 160, 0.34, 16, TEAL); parts.dust(x, y, 10, 'rgba(201,184,220,.9)'); },
+      rock(x, y, n) { sound.barrel(); g.freeze(45); g.shake(0.6); g.buzz(30); parts.dust(x, y, 18, 'rgba(201,184,220,.95)'); parts.sparks(x, y, 16, -PI / 2, 1.6, 760); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU A PEDRA!', 36, '#ffb36b', 0.9); },
+      'cart-in'(x, y) { sound.corn(); g.rider.impact(420, true); g.shake(0.35); g.buzz([15, 15, 15]); parts.shout('CARRINHO DOIDO!', 38, YELLOW, 1.1); parts.corn(x, y - 80, 14, 560); },
+      'cart-pop'(x, y) { sound.corn(); parts.corn(x, y, 7, 640); parts.dust(x - 30, y + 80, 3, 'rgba(255,241,208,.9)'); g.shake(0.14); },
+      'cart-out'(x, y) { sound.barrel(); sound.corn(); g.freeze(60); g.slowmo(0.15); g.shake(0.75); g.punch(0.12); g.buzz([30, 20, 50]); parts.boom(x, y + 40, 0.9); parts.corn(x, y + 20, 40, 1050); parts.confetti(x, y, 26, -PI / 2, 1.3, 900); parts.shout('PIPOCOU!', 50, YELLOW, 1.1); },
+      fan(x, y) { sound.gust(); g.rider.impact(300, true); g.shake(0.25); g.punch(-0.05); g.buzz(20); parts.shout('FUUUUM!', 42, '#c9f1ff', 1); parts.confetti(x, y - 40, 40, -PI / 2, 0.35, 1200); parts.smoke(x, y - 30, 8, -PI / 2, 0.4, 620, ['#ffffff', '#c9f1ff'], 26); },
       'swirl-in'() { sound.swirl(); g.shake(0.4); g.buzz([15, 20, 15, 20, 15]); g.rider.impact(560, false); parts.shout('REDEMOINHO!', 40, PINK, 1); },
       'swirl-out'(x, y) { sound.fling(); g.freeze(45); g.shake(0.6); g.punch(0.1); g.buzz([30, 20, 40]); parts.shout('UUUÔÔÔ!', 46, TEAL, 1); parts.confetti(x, y, 34, -PI / 4, 1.2, 1000); parts.ring(x, y, 20, 180, 0.36, 18, CREAM); parts.pieces(x, y, ['p-nut', 'p-spring', 'p-nut'], 600, 700); },
       crest(x, y) { parts.dust(x, y - 4, 6, 'rgba(255,241,208,.9)'); g.rider.impact(200, true); },
@@ -172,6 +179,10 @@
       },
       junk(x, y) { sound.cone(); g.shake(0.2); g.rider.impact(300, false); parts.sparks(x, y, 9, -PI / 2, 3, 460); },
       sat(x, y) { sound.crash(); sound.boost(0, -1); g.freeze(35); g.shake(0.35); g.rider.impact(560, true); g.buzz(18); parts.shout('SATÉLITE!', 30, TEAL, 1); parts.ring(x, y, 16, 150, 0.4, 14, TEAL); parts.sparks(x, y, 14, -PI / 2, 3, 700); },
+      comet(x, y) { const b = body(); sound.comet(); g.freeze(40); g.shake(0.45); g.punch(0.09); g.rider.impact(600, true); g.blink('#7de9ff', 0.3); g.buzz([20, 20, 50]); parts.shout('CARONA NO COMETA!', 36, '#7de9ff', 1.2); parts.ring(x, y, 18, 210, 0.45, 20, '#7de9ff'); parts.confetti(b.x, b.y, 26, PI / 2, 0.6, 700); parts.twinkle(x, y, 14, 460, '#d6fff8'); },
+      'hole-in'(x, y) { sound.hole(); g.shake(0.4); g.punch(0.12); g.rider.impact(500, false); g.buzz([15, 25, 15, 25, 15, 25, 40]); parts.shout('SUGADO!', 42, '#b48bff', 1); parts.ring(x, y, 220, 20, 0.6, 14, '#b48bff'); },
+      'hole-out'(x, y) { sound.hole(true); g.freeze(60); g.slowmo(0.15); g.shake(0.8); g.punch(-0.1); g.blink('#b48bff', 0.4); g.buzz([40, 20, 60]); parts.shout('CUSPIDO!', 50, YELLOW, 1.2); parts.ring(x, y, 20, 280, 0.5, 26, '#ff7ad0'); parts.ring(x, y, 10, 180, 0.4, 14, '#7de9ff'); parts.sparks(x, y, 20, -PI / 2, 2.4, 900); },
+      party(x, y) { sound.constel(); sound.corn(); g.freeze(40); g.slowmo(0.2); g.blink('#ff7ad0', 0.3); g.buzz([20, 20, 20, 20, 40]); parts.shout('CHUVA DE CONFETE!', 38, PINK, 1.4); parts.confetti(x, y, 50, -PI / 2, PI, 950); for (let i = 1; i < 6; i++) g.later(i * 0.18, () => { const b = body(); parts.confetti(b.x + (Math.random() - 0.5) * 700, b.y - 420, 16, PI / 2, 0.8, 380); }); },
       meteor(x, y) { sound.barrel(); g.freeze(45); g.shake(0.55); g.punch(0.07); g.rider.impact(700, true); g.buzz([20, 20, 30]); parts.shout('CAOS!', 40, '#ff6a2b', 1.1); parts.ring(x, y, 20, 190, 0.4, 20, '#ff6a2b'); parts.smoke(x, y, 8, -PI / 2, 2, 260, ['#8a6fa8', '#ff9a4a'], 26); },
       gold() { sound.constel(); parts.shout('CANHÃO DOURADO!', 30, '#ffc629', 1.4); },
       sos() { sound.empty(); g.buzz([60, 40, 60]); },

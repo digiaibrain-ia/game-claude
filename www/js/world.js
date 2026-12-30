@@ -394,7 +394,7 @@
             if (it.y > g) { it.y = g; it.vy *= -0.42; it.vx *= 0.6; it.va *= 0.5; }
           }
         }
-        if (it.k === 'swirl' && it.on) CCR.chaos.update(this, it);
+        if (it.on && CCR.chaos.MOVES[it.k]) CCR.chaos.update(this, it, dt, run);
         if (it.k === 'booth' && it.on) it.t += dt;
         if ((it.k === 'trapeze' || it.k === 'hydrant' || it.k === 'ferris') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);

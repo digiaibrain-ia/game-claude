@@ -109,11 +109,11 @@ test('espaço: satélite rebate e devolve buzina, sucata vira estrelas, meteoro 
   const m = hit('meteor'); assert(m.b.vx > m.before.vx + 400 && m.b.w > 5); const x = m.it.x; for (let i = 0; i < 100; i++) m.run.step(DT); assert(!m.run.world.items.includes(m.it) && m.it.x > x, 'não sumiu');
 });
 test('espaço: o tráfego nasce fora dos planetas, some com o campo e não muda os planetas de lugar', () => {
-  const n = { sat: 0, junk: 0, meteor: 0 };
+  const n = { sat: 0, junk: 0, meteor: 0, comet: 0, hole: 0, party: 0 };
   for (let s = 1; s <= 30; s++) { const { run, w } = fly({ seed: s * 77, alt: 18700, vx: 240 }); run.enterSpace(); const mine = w.items.filter(i => CCR.space.KINDS[i.k]); for (const it of mine) { n[it.k]++; for (const p of w.planets) assert(Math.hypot(p.x - it.x, p.y - it.y) > p.r + 60, `${it.k} dentro de ${p.type}`); }
     const at = () => w.planets.map(p => `${p.x | 0},${p.y | 0}`).sort().join(); const with_ = at(), fill = CCR.space.fill; CCR.space.fill = () => {}; const g = fly({ seed: s * 77, alt: 18700, vx: 240 }); g.run.enterSpace(); CCR.space.fill = fill; assert.strictEqual(g.w.planets.map(p => `${p.x | 0},${p.y | 0}`).sort().join(), with_);
     w.clearField(); assert(!w.items.some(i => CCR.space.KINDS[i.k]), 'sobrou tráfego'); }
-  assert(n.sat > 20 && n.junk > 30 && n.meteor > 15, JSON.stringify(n));
+  assert(n.sat > 20 && n.junk > 30 && n.meteor > 15 && n.comet > 7 && n.hole > 5 && n.party > 5, JSON.stringify(n));
 });
 test('monociclo: quica e salta mais que o skate, e é o quarto da garagem em preço', () => {
   const v = CCR.vehicle('monociclo'), s = CCR.vehicle('skate'); assert(v.price === 250 && v.bounce > s.bounce * 1.15 && v.rampPop > s.rampPop && !v.smash);
@@ -133,3 +133,13 @@ test('globo da morte: embalado, dá duas voltas por dentro e sai na diagonal; de
   assert(f.has('globe-out')); assert(Math.abs(turned) > Math.PI * 3.4, 'voltas ' + turned / 6.28); assert(b.vx > 700 && b.vy < -700 && Math.abs(b.vx + b.vy) < 80, `saída ${b.vx} ${b.vy}`);
 });
 test('pista: o mundo também monta roda-gigante e globo da morte', () => { const seen = new Set(); for (let s = 1; s < 6; s++) { const w = new CCR.World(); w.reset(s, false); for (let x = 0; x < 60000; x += 2000) { w.extendRoad(x); for (const i of w.items) seen.add(i.k); } } assert(seen.has('ferris') && seen.has('globe')); });
+test('espaço: cometa leva para cima, estrela-surpresa chove estrelas, buraco puxa, gira e cospe para o alto', () => {
+  const put = (k, dx, dy) => { const f = fly({ alt: 15000, vx: 0 }), { run, w, b } = f; run.phase = 'SPACE_PINBALL'; w.field = true; w.fillField = () => {}; w.planets.length = 0; for (let i = w.items.length - 1; i >= 0; i--) w.drop(i); const it = w.add(k, b.x + dx, b.y - 18 + dy); it.cell = 0; w.cells.set(0, true); it.hx = it.x; it.hy = it.y; it.w = 1; f.it = it; return f; };
+  const c = put('comet', 20, 0); CCR.space.touch(c.run, c.it, DT); assert(c.has('comet') && c.b.vy < -800 && !c.it.on); const t = put('comet', 20, 0); t.run.combo = 30; CCR.space.touch(t.run, t.it, DT); assert(t.b.vy > c.b.vy * 0.5, 'combo longo tem de enfraquecer');
+  const p = put('party', 20, 0); CCR.space.touch(p.run, p.it, DT); assert(p.has('party') && p.w.items.filter(i => i.k === 'star').length >= 15);
+  const h = put('hole', 250, 0); h.b.vy = -200; let n = 0; while (!h.run.held && n++ < 300) h.run.step(DT); assert(h.run.held && h.run.held.k === 'hole', 'não puxou'); n = 0; while (h.run.held && n++ < 300) h.run.step(DT); assert(n * DT < 1.1 && h.has('hole-out') && h.b.vy < -500, `${n} ${h.b.vy}`);
+});
+test('Galáxia: não recebe cometa, buraco nem estrela-surpresa', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../www/js/galaxy.js'), 'utf8'); assert(!/comet|hole|party/.test(src));
+  const f = fly({ alt: 18700, vx: 240 }); f.run.enterSpace(); f.w.clearField(); assert(!f.w.items.some(i => /comet|hole|party/.test(i.k)));
+});

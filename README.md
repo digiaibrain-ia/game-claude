@@ -190,3 +190,10 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Medidor da ladeira:** `METER_*` e `GOLD_WIDE` no `config.js`.
 - **Desafio:** `challenge.js` transforma semente e distância num código de 12 letras; `card.js` desenha o cartão e abre as janelas. No aplicativo ainda não há compartilhamento direto da imagem.
 - **Peças:** `gear.js` (só visual; a força continua no `config.js`).
+
+## Jogador, DEV, novo caos e replay (0.10.0)
+- **Jogador:** `player.js` (menu, `idJogadorNome`, gravação e log). As partidas ficam em `playlog.js`, com o `id` de quem jogou.
+- **DEV:** `dev.js` cuida só do robô; `CCR.DEV = false` tira os dois botões da versão da loja.
+- **Pedra, carrinho e ventilador:** regras em `chaos.js`, medidas em `CCR.CHAOS`, desenho em `chaos-art.js`.
+- **Cometa, buraco e estrela-surpresa:** regras em `space.js`, desenho em `circus-art.js`.
+- **Replay:** `replay.js` anota posições 20 vezes por segundo e reencena; os pesos de cada momento estão em `WORTH`.

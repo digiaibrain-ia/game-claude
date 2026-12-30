@@ -398,8 +398,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #rec[hidden] { display: none; }
 @keyframes pisca { to { opacity: .2; } }
 #dev [data-v]:disabled { opacity: .4; }
-#dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
-#dev .d-zap[hidden] { display: none; }
 #l-sim[hidden], #bau[hidden], #testador[hidden], #cartao[hidden], #desafio[hidden] { display: none; }
 #l-sim, #bau, #testador, #cartao, #desafio { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
 #l-sim .caixa, #bau .caixa, #testador .caixa, #cartao .caixa, #desafio .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
@@ -444,7 +442,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #pausa .versao { text-align: center; color: #6b2f63; text-shadow: none; }
 .vip.mostra { background: #3fe0cf; }
 .vip[hidden] { display: none; }
-@media (orientation: landscape) and (max-height: 400px) { .vip.mostra small { display: none; } }
 /* celular pequeno deitado: o desafio e a versão vão para o canto livre da cena */
 @media (orientation: landscape) and (max-height: 340px) { .pe { position: absolute; left: calc(12px + var(--pl)); bottom: calc(10px + var(--pb)); } }
 /* vitrine das peças e próximo passo no menu */
@@ -457,3 +454,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .meta { text-align: center; color: #3fe0cf; font: 800 15px/1.1 Grandstander, sans-serif; text-shadow: var(--contorno); }
 .meta:empty { display: none; }
 @media (orientation: landscape) and (max-height: 340px) { .meta { display: none; } }
+/* menu do jogador e painel DEV de três botões */
+#t-mais { display: grid; gap: 8px; } #t-mais[hidden], #t-mais [hidden] { display: none; }
+#testador .t-id b { overflow-wrap: anywhere; } #testador .zap { background: #25d366; }
+#t-texto { width: 100%; height: 110px; border: 3px solid var(--ink); border-radius: 12px; font: 12px/1.35 monospace; -webkit-user-select: text; user-select: text; }
+#t-grava[aria-pressed="true"] { background: #17c3b2; }
+#dev .d-mais { display: flex; flex-direction: column; gap: 8px; } #dev .d-mais[hidden] { display: none; }
+#dev .d-topo small { font: 800 12px/1 Grandstander, sans-serif; opacity: .8; }
+/* replay: a tela é toda do jogo, só com a etiqueta e o botão de sair */
+#replay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: calc(14px + var(--pt)) calc(14px + var(--pr)) 0 calc(14px + var(--pl)); touch-action: none; }
+#replay[hidden] { display: none; }
+#replay > b { padding: 11px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #ff2338; color: #fff; font: 18px/1 var(--title); }
+#replay .bt { flex: none; min-width: 96px; }
+.duo { flex: none; display: flex; gap: 10px; } .duo[hidden] { display: none; }
+.duo .vip { flex: 1 1 0; min-width: 0; justify-content: center; }
+#testador:not([hidden]) ~ #b-dev, #cartao:not([hidden]) ~ #b-dev, #desafio:not([hidden]) ~ #b-dev { display: none; }
+@media (max-width: 379px), (orientation: landscape) and (max-height: 400px) { .duo canvas { display: none; } }

@@ -104,6 +104,7 @@
     /* ---------- teclado ---------- */
     key(e, down, t) {
       if (e.target && e.target.tagName === 'INPUT') return;              // digitando o nome
+      if (this.g.replay.on) { if (down && e.key === 'Escape') this.g.replay.close(); return; }
       const g = this.g, k = e.key, typing = e.target && e.target.closest && e.target.closest('button');
       const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
       if (down && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {

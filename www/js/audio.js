@@ -199,6 +199,12 @@
     /* Redemoinho: vento que sobe em voltas. */
     swirl() { if (!this.ok('swirl', 0.3)) return; const t = this.now(); this.puff('bandpass', 300, 2600, t, 1.05, 0.5, { q: 2.4, a: 0.1 }); this.tone('sine', 180, 900, t, 1.0, 0.16, { vib: 9, depth: 90 }); [0.2, 0.45, 0.66, 0.82].forEach(k => this.tone('triangle', 500 + k * 700, 900 + k * 800, t + k, 0.07, 0.12)); }
 
+    /* Pedra na testa, sopro do ventilador, cometa e buraco de gravidade. */
+    bonk() { if (!this.ok('bonk', 0.2)) return; const t = this.now(); this.tone('sine', 150, 62, t, 0.2, 0.5); this.wood(t, 0.4); this.bell(720, t + 0.05, 0.5, 0.12); this.tone('triangle', 900, 1500, t + 0.16, 0.4, 0.1, { vib: 11, depth: 120 }); }
+    gust() { if (!this.ok('gust', 0.2)) return; const t = this.now(); this.puff('bandpass', 420, 1900, t, 0.8, 0.5, { q: 0.8, a: 0.05 }); this.tone('triangle', 120, 260, t, 0.6, 0.18, { vib: 28, depth: 30 }); }
+    comet() { if (!this.ok('comet', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 6200, t, 0.7, 0.24, { a: 0.03 }); [0, 4, 7, 12, 16].forEach((s, i) => this.tone('triangle', note(620, s), note(620, s + 5), t + i * 0.055, 0.32, 0.13, { echo: 0.3 })); }
+    hole(out) { if (!this.ok('hole', 0.2)) return; const t = this.now(); if (out) { this.tone('sawtooth', 70, 900, t, 0.45, 0.24, { lp: 1800 }); this.puff('lowpass', 300, 2600, t, 0.4, 0.5); } else { this.tone('sine', 640, 60, t, 0.95, 0.34, { vib: 8, depth: 40 }); this.puff('bandpass', 1600, 160, t, 0.9, 0.34, { q: 2 }); } }
+
     /* Vaca: um "muuu" grave que abre e fecha a boca. */
     moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
 

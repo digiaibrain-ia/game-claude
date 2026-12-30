@@ -47,6 +47,14 @@
       c.beginPath(); c.moveTo(140, 32); c.quadraticCurveTo(90, 36, 46, 50); c.quadraticCurveTo(90, 64, 140, 68); c.closePath(); c.fillStyle = '#ffe680'; c.fill();
       dot(c, 145, 50, 36, INK); dot(c, 145, 50, 32, '#8a5a6e'); for (const [x, y, r] of [[136, 40, 8], [158, 56, 10], [140, 66, 5]]) dot(c, x, y, r, '#5e3b4e'); dot(c, 156, 32, 4, '#e2b8c8');
     });
+    bake('comet', 220, 110, c => {
+      for (const [col, h, x0] of [['#7a3df0', 40, 6], ['#3fa8ff', 29, 36], ['#d6fff8', 17, 74]]) { c.beginPath(); c.moveTo(170, 55 - h); c.quadraticCurveTo(90, 55 - h * 0.8, x0, 55); c.quadraticCurveTo(90, 55 + h * 0.8, 170, 55 + h); c.closePath(); c.fillStyle = col; c.fill(); }
+      dot(c, 170, 55, 42, INK); dot(c, 170, 55, 37.5, '#7de9ff'); oval(c, 160, 44, 15, 10, -0.5, '#e6fdff'); dot(c, 184, 70, 7, '#46b9e8'); dot(c, 158, 74, 4.6, '#46b9e8'); dot(c, 178, 48, 5, INK); dot(c, 192, 52, 5, INK); c.beginPath(); c.arc(184, 60, 8, 0.1, 2.6); c.lineWidth = 3.4; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke();
+    });
+    bake('party', 150, 150, c => {
+      starPath(c, 75, 78, 62, 0.56); outline(c, 9); c.fillStyle = '#ffc629'; c.fill(); c.save(); c.clip(); ['#ff4f9a', '#3fe0cf', '#ffc629', '#ff2338', '#7a3df0'].forEach((k, i) => { c.fillStyle = k; c.fillRect(0, 16 + i * 25, 150, 13); }); c.restore();
+      dot(c, 75, 80, 22, INK); dot(c, 75, 80, 17.6, '#fff1d0'); c.fillStyle = INK; c.font = '26px Chango, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 75, 82);
+    });
     bake('tent', 220, 176, c => {
       const roof = () => { c.beginPath(); c.moveTo(110, 20); c.quadraticCurveTo(76, 62, 10, 84); c.lineTo(210, 84); c.quadraticCurveTo(144, 62, 110, 20); c.closePath(); };
       const wall = () => { c.beginPath(); c.moveTo(24, 84); c.lineTo(16, 168); c.lineTo(204, 168); c.lineTo(196, 84); c.closePath(); };
@@ -148,6 +156,17 @@
       line(c, -28, -4, 28, -4, 2.5, CREAM); line(c, -13, -22, 0, 26, 2.5, CREAM); line(c, 13, -22, 0, 26, 2.5, CREAM); dot(c, -10, -15, 3.5, '#fff');
       return;
     }
+    if (it.k === 'comet') { c.rotate(it.free ? Math.atan2(it.vy, it.vx) : Math.atan2(-420, 760 * it.w)); stamp(c, 'comet', 168 / 220, 0.5); for (let i = 0; i < 4; i++) { const p = (t * 1.4 + i / 4) % 1; starPath(c, -30 - p * 130, Math.sin(i * 2.4 + t * 3) * 22, 7 * (1 - p), 0.35, t * 3, 4); c.fillStyle = '#ffffff'; c.fill(); } return; }
+    if (it.k === 'party') {                // estrela-surpresa: cheia de tiras coloridas, balançando
+      c.rotate(Math.sin(t * 3 + it.ph) * 0.22); const q = 1 + 0.06 * Math.sin(t * 6); c.scale(q, q); stamp(c, 'party', 0.5, 0.5);
+      for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5, x = Math.cos(a) * 50, y = Math.sin(a) * 50, w = Math.sin(t * 9 + i) * 7; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x * 1.2 + w, y * 1.2 + 10, x * 1.24 - w, y * 1.24 + 24); c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.lineWidth = 3.4; c.strokeStyle = ['#ff4f9a', '#ffc629', '#3fe0cf', '#ff2338', '#b48bff'][i]; c.stroke(); }
+      return;
+    }
+    if (it.k === 'hole') {                 // buraco de gravidade: espirais de circo sumindo num olho escuro
+      const R = CCR.space.KINDS.hole.r; c.globalAlpha *= 0.3; for (let i = 0; i < 3; i++) { const p = 1 - (t * 0.55 + i / 3) % 1; c.beginPath(); c.arc(0, 0, R + p * (CCR.space.HOLE.pull - R), 0, TAU); c.lineWidth = 3 + 3 * p; c.strokeStyle = '#b48bff'; c.stroke(); } c.globalAlpha /= 0.3;
+      c.rotate(it.a * 2.2); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(Math.cos(a - 0.5) * R * 0.7, Math.sin(a - 0.5) * R * 0.7, Math.cos(a) * R, Math.sin(a) * R); c.arc(0, 0, R, a, a + TAU / 10); c.quadraticCurveTo(Math.cos(a + TAU / 10 - 0.5) * R * 0.7, Math.sin(a + TAU / 10 - 0.5) * R * 0.7, 0, 0); c.fillStyle = i & 1 ? '#ff4f9a' : '#7a3df0'; c.fill(); }
+      c.beginPath(); c.arc(0, 0, R, 0, TAU); outline(c, 5); dot(c, 0, 0, R * 0.42, INK); c.beginPath(); c.arc(0, 0, R * 0.5, 0.4, 2.2); c.lineWidth = 5; c.strokeStyle = '#ffc629'; c.stroke(); return;
+    }
     if (it.k === 'meteor') { c.rotate(it.free ? Math.atan2(it.vy, it.vx) : Math.atan2(300, 520 * it.w)); stamp(c, 'meteor', 145 / 190, 0.5); return; }
     c.rotate(it.a);
     if (it.k === 'sat') { stamp(c, 'sat', 0.5, 57 / 110); if (Math.sin(t * 6 + it.ph) > 0.4) dot(c, 0, -45, 4, '#fff'); }
@@ -218,6 +237,6 @@
   }
 
   /* Folga ao redor de cada peça para decidir se ela aparece na tela (px). */
-  const MARGIN = { ferris: 560, globe: 300, cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, gem: 60 };
+  const MARGIN = { ferris: 560, globe: 300, cannon: 280, trapeze: 380, ring: 150, tent: 260, sat: 120, junk: 60, meteor: 190, comet: 220, hole: 360, party: 110, gem: 60 };
   CCR.circusArt = { prepare, draw, galaxy, constel, balloon, aim, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

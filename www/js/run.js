@@ -252,7 +252,7 @@
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { this.gf = gravityAt(-b.y); (this.held.k === 'swirl' || this.held.k === 'booth' ? CCR.chaos : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -468,7 +468,7 @@
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
         if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
-        if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it); continue; }
+        if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it, h); continue; }
         const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
         switch (it.k) {
           case 'cone':
@@ -731,7 +731,8 @@
       if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
       if (this.over) return;
       if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
-      if (this.drone.rescue) { this.stopT = 0; return; }
+      // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
+      if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
         const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado

@@ -22,6 +22,8 @@
   class Overlay {
     constructor(game) { this.g = game; this.show = 0; this.hint = ''; this.alt = 0; this.clock = 0; this.dt = 0; this.head = new CCR.sprites.Rider('palhaco', 'skate'); }
 
+    /* No replay, só o clarão e as palavras de efeito. */
+    replay(c, v) { const g = this.g; if (g.flash > 0.01) { c.globalAlpha = g.flash; c.fillStyle = g.flashCol; c.fillRect(0, 0, v.w, v.h); c.globalAlpha = 1; } g.parts.drawTexts(c, v); }
     draw(c, v, t) {
       const g = this.g, r = g.run; this.dt = clamp(g.clock - this.clock, 0, 0.5); this.clock = g.clock;
       if (g.flash > 0.01) { c.globalAlpha = g.flash; c.fillStyle = g.flashCol; c.fillRect(0, 0, v.w, v.h); c.globalAlpha = 1; }

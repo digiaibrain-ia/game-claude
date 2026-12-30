@@ -1,5 +1,6 @@
 /* chaos.js — o caos da ladeira: carrinho de pipoca que explode, barril preso a balões, lona
-   inclinada, cama de pregos, argola com armadilha e o Ingresso Dourado.
+   inclinada, cama de pregos, argola com armadilha, redemoinho, cabine de troca, pedra rolante,
+   carrinho desgovernado, ventilador de circo e o Ingresso Dourado.
    Só regras e física, sem desenho (chaos-art.js) e sem som (juice.js).
 
    As peças seguem o relevo: perigos nos topos, lonas nas descidas, impulsos nos vales. */
@@ -9,7 +10,9 @@
   const { clamp, lerp, damp, wrap, smooth } = CCR.math;
   const { FOOT } = CCR.physics;
   const K = CCR.CHAOS, C = CCR.CFG;
-  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1, swirl: 1, booth: 1 };
+  const KINDS = { popcorn: 1, keg: 1, lona: 1, nails: 1, trap: 1, swirl: 1, booth: 1, rock: 1, cart: 1, fan: 1 };
+  const HOLDS = { swirl: 1, booth: 1, cart: 1 };        // as que seguram o piloto
+  const MOVES = { swirl: 1, rock: 1, cart: 1 };         // as que andam pela pista
 
   /* ---------- colocar no mundo ---------- */
   const add = {
@@ -18,6 +21,9 @@
     nails(w, x) { return w.onRoad('nails', x, K.nails.w, K.nails.h); },
     trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); },
     booth(w, x) { const it = w.onRoad('booth', x, K.booth.w, K.booth.h); it.t = 0; return it; },
+    rock(w, x) { return w.onRoad('rock', x, K.rock.r, K.rock.r * 2); },
+    cart(w, x) { return w.onRoad('cart', x, K.cart.w, K.cart.h); },
+    fan(w, x) { return w.onRoad('fan', x, K.fan.w, 40); },
     swirl(w, x) { const it = w.onRoad('swirl', x, K.swirl.w, K.swirl.h); it.home0 = x; return it; }
   };
   /* Há espaço livre na pista em volta de x? */
@@ -35,14 +41,14 @@
       const x = w.waveX, a = T.baseSlope(x), b = T.baseSlope(x + STEP); w.waveX += STEP;
       if (a < 0 && b >= 0) {                                   // topo
         const roll = r(), late = !w.first || x > 5000, at = spot(w, x, 130);
-        if (late && at !== null) { if (roll < K.crest.nails) add.nails(w, at); else if (roll < K.crest.nails + K.crest.trap) add.trap(w, at); }
+        if (late && at !== null) { if (roll < K.crest.nails) add.nails(w, at); else if (roll < K.crest.nails + K.crest.trap) add.trap(w, at); else if (roll < K.crest.nails + K.crest.trap + K.crest.rock) add.rock(w, at); }
         if (r.chance(K.sky)) { const kx = x + r.range(280, 620); add.keg(w, kx, T.base(kx) - r.range(230, 470)); }
       } else if (a > 0.15 && b <= a && T.baseSlope(x - STEP) < a) {      // o ponto mais inclinado da descida
-        const at = r.chance(K.down) ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) add.lona(w, at);
+        const q = r(), at = q < K.down.lona + K.down.cart ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) { if (q < K.down.lona) add.lona(w, at); else if (x > 3500) add.cart(w, at); }
       } else if (a > 0 && b <= 0) {                            // vale
         if (w.swapOk && x > K.booth.from && x - w.boothAt > K.booth.gap && r.chance(K.booth.chance)) { const bx = spot(w, x, 140); if (bx !== null) { w.boothAt = x; add.booth(w, bx); continue; } }
         if (x > 2600 && x - w.swirlAt > K.swirl.gap && r.chance(K.swirl.chance)) { const sx = spot(w, x, K.swirl.roam + 60); if (sx !== null) { w.swirlAt = x; add.swirl(w, sx); continue; } }
-        const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); }
+        const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); } else if (at !== null && roll < K.valley + K.vent) add.fan(w, at);
       }
     }
   }
@@ -63,13 +69,18 @@
     w.add('ticket', x, y).air = true; return true;
   }
 
-  /* O redemoinho passeia de um lado para o outro pela pista. */
-  function update(w, it) {
+  /* O redemoinho passeia de um lado para o outro; a pedra e o carrinho só saem quando o piloto chega perto. */
+  function update(w, it, dt, run) {
+    if (it.k !== 'swirl') {
+      const S = K[it.k], gap = it.x - run.body.x; if (run.held && run.held.it === it) return;
+      if (gap < S.see && gap > -900) it.x += S.roll * dt; it.y = w.terrain.base(it.x); it.a = Math.atan(w.terrain.baseSlope(it.x)); return;
+    }
     it.x = it.home0 + Math.sin(it.t * K.swirl.speed + it.ph) * K.swirl.roam; it.y = w.terrain.base(it.x);
   }
   /* Preso no redemoinho: sobe girando em volta do funil, cada vez mais rápido, e é cuspido. */
   function hold(run, h) {
     if (run.held.k === 'booth') return holdBooth(run, h);
+    if (run.held.k === 'cart') return holdCart(run, h);
     const H = run.held, b = run.body, it = H.it, S = K.swirl; H.t += h;
     const q = clamp(H.t / S.time, 0, 1), base = run.terrain.base(it.x), turn = q * q * S.turns * Math.PI * 2;
     const up = lerp(30, S.h + 20, smooth(q)), rad = lerp(26, 62, q), in0 = smooth(Math.min(1, H.t / 0.12));
@@ -92,6 +103,20 @@
     if (H.t >= S.time) {
       run.held = null; it.hp = 0; const k = 1 - 0.3 * run.wear;
       fling(run, Math.max(S.min, H.vx * 0.9 + S.vx) * k, -S.up * k, -3); run.emit('booth-out', b.x, b.y);
+    }
+  }
+
+  /* Carona no carrinho desgovernado: cada vez mais rápido, soltando pipoca, até explodir (ou bater numa rampa). */
+  function holdCart(run, h) {
+    const H = run.held, b = run.body, it = H.it, S = K.cart, T = run.terrain; H.t += h;
+    const q = clamp(H.t / S.time, 0, 1), v = lerp(H.v0, H.v1, smooth(q)), in0 = smooth(Math.min(1, H.t / 0.12));
+    it.x += v * h; it.y = T.base(it.x); it.a = Math.atan(T.baseSlope(it.x));
+    b.touchT = b.wheelT = 1; b.w = 0; b.vx = v; b.vy = v * T.baseSlope(it.x); b.a = it.a + Math.sin(H.t * 31) * 0.07;
+    b.x = lerp(H.x0 + v * H.t, it.x, in0); b.y = lerp(H.y0, it.y - S.h - FOOT + 14 + Math.sin(H.t * 43) * 3, in0);
+    b.y = Math.min(b.y, T.height(b.x) - FOOT);              // subindo ou perto de rampa, nunca abaixo do chão
+    if (H.t > H.pop) { H.pop += 0.2; run.emit('cart-pop', it.x, it.y - S.h); }
+    if (H.t >= S.time || T.height(it.x + 30) < T.base(it.x + 30) - 6) {
+      run.held = null; spent(it); const k = 1 - 0.5 * run.wear; fling(run, v * (1 - 0.3 * run.wear) + S.vx * k, -S.up * k, -3.4); run.emit('cart-out', b.x, b.y);
     }
   }
 
@@ -127,6 +152,27 @@
           fling(run, Math.cos(K.lona.angle) * v, -Math.sin(K.lona.angle) * v, -1.6); it.t = 0; it.va = 1; run.emit('lona', it.x, it.y, v);
         }
         break;
+      case 'rock': {
+        const R = K.rock, dy = it.y - R.r - b.y; if (!it.v || Math.hypot(dx, dy) > R.r + 28) break;
+        if (run.gassing && b.vx > C.CRASH_V) { run.crash(it); break; }                                 // acelerando, vira pedrinha
+        it.v = 0; const k = 1 - 0.5 * run.wear;
+        if (dy > R.r * 0.5 && b.vy > 0) { if (run.wear > 0.9) break; fling(run, Math.max(b.vx, 260) + R.vx * k, -R.up * k, -4); run.emit('rock-top', it.x, it.y - R.r * 2); }
+        else { b.vx = run.veh.smash ? b.vx : b.vx * R.keep; b.vy = Math.min(b.vy, -R.hop * k); b.w += 4; b.touchT = b.wheelT = 0.2; run.ballT = K.ball.time; run.emit('bonk', b.x, b.y); }
+        break;
+      }
+      case 'cart':
+        if (it.v && run.phase === 'FLYING' && Math.abs(dx) < it.w + 22 && feet > -it.h - 6) {
+          it.v = 0; if (run.wear > 0.9) { run.crash(it); spent(it); break; }
+          const v = clamp(b.vx, 420, K.cart.top); run.held = { k: 'cart', it, t: 0, pop: 0.15, x0: b.x, y0: b.y, v0: v, v1: Math.max(v, K.cart.top * (1 - 0.35 * run.wear)) };
+          run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('cart-in', it.x, it.y);
+        }
+        break;
+      case 'fan':
+        if (it.v && run.wear <= 0.9 && Math.abs(dx) < it.w && feet > -K.fan.h && feet < 20 && b.vy > -300) {
+          it.v = 0; it.t = 0; it.va = 1; const k = (1 - 0.5 * run.wear) * (1 + 0.35 * clamp(feet / K.fan.h, -1, 0));      // mais longe das pás, sopro mais fraco
+          fling(run, Math.max(b.vx, 200) + K.fan.vx * k, -K.fan.up * k, -1.2); run.emit('fan', it.x, it.y);
+        }
+        break;
       case 'booth':
         if (it.v && run.phase === 'FLYING' && run.owned.length > 1 && Math.abs(dx) < it.w && feet > -it.h && b.vx > 60) {
           const others = run.owned.filter(id => id !== run.veh.id); if (!others.length) break;
@@ -157,5 +203,5 @@
     }
   }
 
-  CCR.chaos = { KINDS, add, touch, hold, update, extend, rescue, ticket };
+  CCR.chaos = { KINDS, HOLDS, MOVES, add, touch, hold, update, extend, rescue, ticket };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

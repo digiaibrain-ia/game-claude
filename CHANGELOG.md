@@ -4,6 +4,15 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.10.0 (30/12/2026)
+- **Botão Jogador** no menu: digite o nome e o jogo cria a identificação `idJogadorNome`. Ali ficam a gravação e o log, separados por pessoa.
+- **Botão DEV** só com o robô (identificação sempre `DEV`). O Auto-Aprendiz agora tem três botões: Testar, Relatório e Mais. Testar funciona com um toque, sem precisar jogar antes.
+- **Caos no solo:** pedra rolante, carrinho de pipoca desgovernado (dá carona e explode) e ventilador de circo.
+- **Caos nos planetas:** cometa, buraco de gravidade e estrela-surpresa com chuva de confete. Nada novo na Galáxia.
+- **Ver replay** no fim da corrida: o melhor momento, em câmera lenta.
+- Corrigido: a corrida podia nunca terminar se o palhaço entrasse na Galáxia enquanto o drone de socorro vinha buscá-lo.
+- A pista tem peças novas, então um código de desafio só dá a mesma pista para quem está na mesma versão.
+
 ## 0.9.1 (30/12/2026)
 - O botão "Baixar imagem" do cartão só aparece onde funciona; no link do Claude o jogo pede para segurar a imagem ou tirar um print.
 

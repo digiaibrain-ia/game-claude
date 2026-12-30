@@ -216,3 +216,8 @@ Um commit por módulo.
 **Objetivo:** dar um momento de habilidade claro, um jeito de compartilhar sem login e vontade de evoluir.
 **Critérios de aceite:** faixa com 0,22 s por passagem (0,30 s no máximo da melhoria); sem toque o canhão dispara sozinho; a primeira corrida tem canhão; o código do desafio abre a mesma pista; cada peça muda o desenho nos níveis 10, 20 e 30; a versão aparece no jogo e é a mesma no app.
 **Fora:** replay em vídeo, login, botões DEV e Jogador, novos elementos de caos.
+
+## Marco 0.10.0: Jogador e DEV separados, novo caos e replay
+**Objetivo:** testes com pessoas mais simples, mais surpresa na pista e um motivo para rever a corrida.
+**Critérios de aceite:** o log de uma pessoa não mistura com o de outra; o painel DEV mostra três botões; Testar funciona sem partidas anteriores; as seis peças novas têm regra, desenho, som e teste; nenhuma nasce na Galáxia; as corridas continuam terminando; fechar o replay não muda estrelas, recorde nem save.
+**Fora:** branch `login`, login na nuvem, vídeo exportado.
