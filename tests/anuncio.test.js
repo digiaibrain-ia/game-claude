@@ -14,3 +14,10 @@ test('anúncio: fechar antes não dá nada; ver até o fim dobra as estrelas uma
   assert.strictEqual(await stars(g), before + 40); assert(await g.page.locator('#b-dobrar').isHidden());
   assert.deepStrictEqual(g.errors, []);
 });
+test('anúncio: o código guarda os IDs de teste; a versão da loja troca pelos da conta AdMob', async () => {
+  const { toPublic, readAll, CONFIG, ADS, STRINGS } = require('../tools/set-public'), src = readAll(), out = toPublic(src);
+  assert(src[ADS].includes("android: 'ca-app-pub-3940256099942544/5224354917'")); assert(src[STRINGS].includes('>ca-app-pub-3940256099942544~3347511713<'));
+  assert(out[ADS].includes("android: 'ca-app-pub-1712489543269167/9656597077'")); assert(out[STRINGS].includes('>ca-app-pub-1712489543269167~9873944295<'));
+  assert(out[CONFIG].includes('CCR.DEV = false;')); assert.deepStrictEqual(toPublic(out), out);
+  assert.throws(() => toPublic(Object.assign({}, src, { [ADS]: '' })), /não achei/);
+});

@@ -47,10 +47,10 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      - name: Compilar APK de teste (com DEV)
+      - name: Compilar APK de teste (com DEV e anúncios de teste)
         run: ./gradlew --no-daemon assembleDebug
         working-directory: android
-      - name: Desligar o modo DEV para o AAB
+      - name: Preparar a versão da loja (sem DEV, anúncios de verdade)
         if: ${{ !inputs.modo_dev }}
         run: node tools/set-public.js && npx cap sync android
       - name: Compilar AAB de produção

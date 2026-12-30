@@ -66,7 +66,7 @@ Precisa de um Mac com Xcode e conta no Apple Developer Program. O build do iOS *
 
 ```bash
 npm ci
-node tools/set-public.js          # desliga o DEV (não grave essa mudança no Git)
+node tools/set-public.js          # desliga o DEV e troca os anúncios do Android (não grave essa mudança no Git)
 REVENUECAT_IOS_KEY=appl_... npm run sync
 npm run ios
 ```
@@ -80,8 +80,10 @@ No Xcode: escolha seu time em **Signing & Capabilities**, adicione **In-App Purc
   rode o workflow à mão marcando `modo_dev`, e gere outro sem a marca antes de publicar.
 - **Privacidade:** preencher o e-mail de contato em `www/index.html` e publicar o mesmo texto numa
   página da web (as duas lojas pedem o endereço). Depois, `npm run build`.
-- **Anúncios:** criar a conta no AdMob, um aplicativo para cada sistema e um bloco "Premiado". Trocar os
-  códigos de teste em `www/js/ads.js`, `strings.xml` e `Info.plist`, e declarar anúncios e coleta de dados
+- **Anúncios:** no Android, `tools/set-public.js` põe os códigos da conta AdMob só no AAB da loja; o
+  `apk-de-teste` e o AAB com `modo_dev` ficam com os de teste do Google. Não clique nos anúncios de verdade
+  do próprio app: o Google pode suspender a conta. No iOS, falta criar o aplicativo e o bloco "Premiado"
+  no AdMob e trocar os códigos em `www/js/ads.js` e `Info.plist`. Declarar anúncios e coleta de dados
   nos formulários das lojas. O AdMob também pede um `app-ads.txt` no site do desenvolvedor.
   Para distribuir na Europa, falta a tela de consentimento.
 - O progresso fica no aparelho. "Restaurar Compras" devolve os itens permanentes; as estrelas só voltam

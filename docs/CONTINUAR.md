@@ -14,14 +14,12 @@ Resumo para uma sessão nova do Claude, que não tem a conversa anterior.
 - Loja sem o "Passe Livre", AAB sem modo DEV, política de privacidade e textos das lojas.
 - Público: adultos e adolescentes. Contato: digiaibrain@gmail.com.
 - Conta AdMob criada em digiaibrain@gmail.com, em análise.
+- App Android e bloco Premiado `dobrar_estrelas` criados no AdMob. Os IDs reais entram só no AAB da loja,
+  por `tools/set-public.js`; no código ficam os de teste do Google.
 
 ## Próximo passo
 
-1. No AdMob (pelo Claude no Chrome, com a pessoa logada): adicionar o app Android "Clown Chaos Rider",
-   ainda não publicado, e criar o bloco Premiado `dobrar_estrelas`.
-2. Usar os IDs reais só na versão da loja. O APK de teste continua com os de teste
-   (`www/js/ads.js` e `android/app/src/main/res/values/strings.xml`).
-3. Rodar `npm test` e `npm run build`, e enviar para a branch `login`.
+1. Depois de publicar na Play Store, vincular a loja ao app no AdMob para o Google fazer a revisão.
 
 Pagamentos, dados pessoais e aceite de termos são sempre preenchidos pela pessoa.
 
