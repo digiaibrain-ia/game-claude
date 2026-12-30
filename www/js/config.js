@@ -96,7 +96,7 @@
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
     /* perto do chão (até GAS_AIR px) o gás também vale: empurra para a frente e puxa para a pista */
-    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL_REGEN: 0.45, GAS_AIR: 170, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 6, FUEL_BACK: 1.5,
+    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL_REGEN: 1.0, GAS_MIN: 0.35, GAS_AIR: 240, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 8, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
@@ -154,7 +154,7 @@
     {
       id: 'pogo', name: 'Pula-Pula de Mola', price: 600, pogo: true,
       desc: 'Quica sozinho no asfalto e pega o que está no alto. Anda menos para a frente.',
-      push: 0.95, accel: 0.94, boost: 1.04, spin: 0.95, stab: 1.7, bounce: 1.00, rampPop: 1.18,
+      push: 0.9, accel: 0.86, boost: 1.04, spin: 0.95, stab: 1.7, bounce: 1.00, rampPop: 1.18,
       drag: 1.06, glide: 0.00, tramp: 1.24, smash: false, roll: 0.95, wheel: 14,
       stats: { arrancada: 3, giro: 5, quique: 10, planeio: 3, robustez: 6 }
     }

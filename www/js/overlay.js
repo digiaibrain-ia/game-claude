@@ -31,7 +31,6 @@
         if (r.holding && r.holdT > 0.1) this.meter(c, v, r);
         this.arrow(c, v, r, t);
         this.sling(c, r);
-        if (r.gassing) this.breath(c, v, r);
         this.tip(c, v, r);
       }
       if (r.galaxy && r.galaxy.t < CCR.galaxy.G.time - 1.5) this.countdown(c, v, r.galaxy.t, -r.body.y / C.PX_M);   // depois do grito de entrada
@@ -53,13 +52,6 @@
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
       c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.restore();
-    }
-    /* Fôlego que resta para acelerar no chão. */
-    breath(c, v, r) {
-      const w = Math.min(190, v.w * 0.5), x = v.w / 2 - w / 2, y = v.h * (v.tall ? 0.9 : 0.86);
-      c.save(); rrect(c, x, y, w, 22, 11); c.fillStyle = INK; c.fill();
-      rrect(c, x + 3.5, y + 3.5, Math.max(15, (w - 7) * clamp(r.fuel / C.FUEL, 0, 1)), 15, 7.5); c.fillStyle = r.fuel > 2 ? '#3fe0cf' : '#ff8a1f'; c.fill();
-      c.font = '800 13px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('Fôlego', v.w / 2, y + 11.5); c.fillStyle = '#fff1d0'; c.fillText('Fôlego', v.w / 2, y + 11.5); c.restore();
     }
     /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
     countdown(c, v, left, alt) {

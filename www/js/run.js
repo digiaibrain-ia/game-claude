@@ -79,7 +79,9 @@
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
     get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
-    get gassing() { return this.gas && this.fuel > 0 && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
+    /* Quanto do gás sobra: o fôlego não corta a aceleração, só a enfraquece (nunca abaixo de GAS_MIN). */
+    get gasK() { return C.GAS_MIN + (1 - C.GAS_MIN) * clamp(this.fuel / C.FUEL, 0, 1); }
+    get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
 
@@ -261,7 +263,7 @@
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
-        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * (1 - this.wear) * h;
+        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * (1 - this.wear) * h;
         if (b.vy > -400) b.vy += C.GAS_PRESS * h;
       }
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
@@ -328,7 +330,7 @@
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
-        if (this.gas && this.fuel > 0 && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * (1 - this.wear) * h;
+        if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * (1 - this.wear) * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
@@ -426,7 +428,7 @@
     boing() {
       const b = this.body, P = CCR.POGO;
       if (this.phase !== 'FLYING' || this.over || this.held || b.vx < P.speed || this.wear > 0.6) return;
-      const charged = this.gas && this.fuel > 0, base = clamp(b.hit * P.back, P.min, P.max);
+      const charged = this.gas, base = clamp(b.hit * P.back, P.min, P.max);
       const up = base * (charged ? P.charge : 1) * (1 - this.wear * 0.5);
       b.vy = -up; b.vx = b.vx * P.keep + (charged ? P.push : 0); b.touchT = b.wheelT = 0.2; this.pogoT = 0;
       this.emit('boing', b.x, b.y + FOOT, up);

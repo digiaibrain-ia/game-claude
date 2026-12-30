@@ -77,8 +77,8 @@
     b.x = lerp(H.x0, it.x + Math.sin(turn) * rad, in0); b.y = lerp(H.y0, base - up - FOOT, in0);
     b.a = wrap(turn * 1.4);
     if (H.t >= S.time) {
-      run.held = null; const k = 1 - 0.4 * run.wear;
-      fling(run, Math.max(S.min, H.vx + S.vx) * k, -S.up * k, -5); run.emit('swirl-out', b.x, b.y);
+      run.held = null; const k = 1 - 0.55 * run.wear; it.on = false;        // usado, some da pista
+      fling(run, Math.max(S.min * (1 - 0.5 * run.wear), H.vx + S.vx) * k, -S.up * k, -5); run.emit('swirl-out', b.x, b.y);
     }
   }
 
@@ -135,7 +135,7 @@
         }
         break;
       case 'swirl':
-        if (it.v && run.wear <= 0.9 && run.phase === 'FLYING' && Math.abs(dx) < it.w && feet > -it.h) {
+        if (it.v && run.phase === 'FLYING' && Math.abs(dx) < it.w && feet > -it.h) {      // pega em qualquer desgaste; só a força cai
           it.v = 0; run.held = { k: 'swirl', it, t: 0, x0: b.x, y0: b.y, vx: b.vx, v: b.speed };
           run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('swirl-in', it);
         }

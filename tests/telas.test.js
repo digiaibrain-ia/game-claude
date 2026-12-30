@@ -74,8 +74,8 @@ test('toque: no chão, dedo parado acelera sem gastar buzina, com fôlego limita
   const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g);
   await g.page.evaluate(() => { const r = __ccr.run, w = r.world; r.drone.wait = 1e9; r.goldDone = true; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0; r.body.place(8000, w.terrain.base(8000) - 31); r.body.vx = 200; r.body.vy = 0; __ticks(20); });
   const before = await g.page.evaluate(() => [__ccr.run.body.vx, __ccr.run.charges]); await g.touch('touchStart', [[200, 500]]);
-  const mid = await g.page.evaluate(() => { __ticks(90); const r = __ccr.run; return [r.body.vx, r.charges, r.fuel]; }); assert(mid[0] > before[0] + 250, `vx ${before[0]} -> ${mid[0]}`); assert.strictEqual(mid[1], before[1]); assert(mid[2] < 5.5, 'fuel ' + mid[2] + ' vx ' + mid[0]);
-  assert(await g.page.evaluate(() => { __ticks(1500); return __ccr.run.fuel; }) < 0.6, 'o fôlego tem de acabar'); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.boosts), 0); assert.deepStrictEqual(g.errors, []);
+  const mid = await g.page.evaluate(() => { __ticks(90); const r = __ccr.run; return [r.body.vx, r.charges, r.fuel]; }); assert(mid[0] > before[0] + 250, `vx ${before[0]} -> ${mid[0]}`); assert.strictEqual(mid[1], before[1]); assert(mid[2] < 7.6, 'fuel ' + mid[2] + ' vx ' + mid[0]);
+  assert(await g.page.evaluate(() => { __ticks(1500); return __ccr.run.fuel; }) < 4, 'o fôlego tem de gastar'); await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.boosts), 0); assert.deepStrictEqual(g.errors, []);
 });
 test('toque: cada polegar dispara ao soltar; dedo que vinha da ladeira não dispara a buzina', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3 }) }); await flying(g); await g.page.evaluate(() => { __ccr.run.body.place(6000, -3000); __ccr.run.refill = () => {}; });
