@@ -43,8 +43,9 @@
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
       this.robot = false; this.dev = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
+      this.challenge = null; this.passed = false; this.tally = {};      // desafio aceito, se já passou da marca e o que aconteceu na corrida
       this.juice = CCR.juice(this);
-      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -57,9 +58,9 @@
       this.sound.setMuted(this.store.data.mute);
       this.resize();
       props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); chaosArt.prepare(); this.scene.prepare();
-      this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
+      this.card = new CCR.Card(this); this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) this.dev = new CCR.Dev(this);
-      this.idle(); this.go('MENU');
+      this.idle(); this.go('MENU'); this.card.fromLink();
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
         if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
@@ -97,10 +98,12 @@
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
       this.robot = !!robot && !!this.dev;
+      const duel = this.robot ? null : this.challenge; if (duel) this.seed = duel.seed;       // mesma pista de quem desafiou
+      this.passed = false; this.tally = {};
       this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
       if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
@@ -122,9 +125,11 @@
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift, cards: won.n }; this.seed = this.newSeed();
+      this.counting = false; this.last = { s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
+      if (this.last.duel) this.ui.toast(this.last.duel.won ? 'Desafio vencido! Mande o seu de volta' : `Faltaram ${CCR.Card.fmt(this.last.duel.goal - s.distance + 1)} m para vencer o desafio`);
     }
     records(s) { if (this.robot) return {}; const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
     /* Missões cumpridas pagam na hora, no meio do voo. */
@@ -191,6 +196,7 @@
         if (this.dev) this.dev.before(sim);
         r.step(sim); if (this.dev) this.dev.after(sim);
         this.trace(); this.missions();
+        if (this.challenge && this.counting && !this.passed && r.distance > this.challenge.dist) { this.passed = true; this.juice.rival(); }
         if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
@@ -308,7 +314,7 @@
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
-      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
+      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;

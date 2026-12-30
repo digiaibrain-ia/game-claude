@@ -404,8 +404,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
 .l-pe p { color: var(--cream); font-size: 14px; }
 .l-pe .bt { flex: none; white-space: nowrap; }
-#testador input { font: 800 20px var(--texto, Grandstander, sans-serif); text-align: center; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
-#testador p { font-size: 14px; }
+#testador input, #desafio input { font: 800 20px var(--texto, Grandstander, sans-serif); text-align: center; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
+#testador p, #desafio p, #cartao p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* selo de gravação: uma bolinha vermelha no canto do botão DEV; só enfeite, quem liga e desliga é o botão do painel */
@@ -415,12 +415,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #dev [data-v]:disabled { opacity: .4; }
 #dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
 #dev .d-zap[hidden] { display: none; }
-#l-sim[hidden], #bau[hidden], #testador[hidden] { display: none; }
-#l-sim, #bau, #testador { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa, #bau .caixa, #testador .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao, #bau .balcao, #testador .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2, #bau h2, #testador h2 { font-size: 22px; }
-#l-sim .bt, #bau .bt, #testador .bt { color: var(--ink); }
+#l-sim[hidden], #bau[hidden], #testador[hidden], #cartao[hidden], #desafio[hidden] { display: none; }
+#l-sim, #bau, #testador, #cartao, #desafio { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa, #testador .caixa, #cartao .caixa, #desafio .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao, #testador .balcao, #cartao .balcao, #desafio .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2, #testador h2, #cartao h2, #desafio h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt, #testador .bt, #cartao .bt, #desafio .bt { color: var(--ink); }
 #l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
@@ -442,6 +442,26 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .missoes .premio { flex: none; display: flex; align-items: center; gap: 2px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* cartão da corrida, desafio e número da versão */
+#cartao, #desafio { z-index: 6; }
+#cartao img { display: block; width: auto; max-width: 100%; max-height: 44vh; margin: 0 auto; border: 3px solid var(--ink); border-radius: 12px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; pointer-events: auto; }
+#cartao a.bt { display: grid; place-items: center; text-decoration: none; }
+#cartao a.bt[hidden] { display: none; }
+#cartao .zap { background: #25d366; }
+#d-erro { color: #b3122a; font-weight: 800; }
+#d-erro:empty, #k-nota:empty { display: none; }
+.pe { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.pe > span { display: grid; gap: 2px; justify-items: center; min-width: 0; }
+.pe .recorde { min-height: 0; font-weight: 800; line-height: 1.1; }
+#b-desafio { flex: none; min-height: 44px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--cream); box-shadow: 0 3px 0 var(--ink); color: var(--ink); font: 800 15px/1.05 Grandstander, sans-serif; pointer-events: auto; }
+.versao { font: 800 13px/1 Grandstander, sans-serif; color: var(--cream); text-shadow: var(--contorno); }
+#pausa .versao { text-align: center; color: #6b2f63; text-shadow: none; }
+.vip.mostra { background: #3fe0cf; }
+.vip[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 400px) { .vip.mostra small { display: none; } }
+/* celular pequeno deitado: o desafio e a versão vão para o canto livre da cena */
+@media (orientation: landscape) and (max-height: 340px) { .pe { position: absolute; left: calc(12px + var(--pl)); bottom: calc(10px + var(--pb)); } }
 </style>
 <noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
@@ -512,7 +532,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         <button class="bt" id="b-oficina">Oficina</button>
         <button class="bt" id="b-testador" hidden>Testador</button>
       </div>
-      <p class="recorde" id="m-rec"></p>
+      <div class="pe"><button id="b-desafio">Desafio</button><span><b class="recorde" id="m-rec"></b><span class="versao"></span></span></div>
     </div>
   </section>
 
@@ -618,6 +638,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         <button class="tk grande" id="b-continuar"><span class="tk-a"><b>Continuar</b></span><span class="tk-b"><svg><use href="#i-play"/></svg></span></button>
         <button class="bt" id="b-recomecar">Recomeçar</button>
         <button class="bt" id="b-sair">Sair para o menu</button>
+        <span class="versao"></span>
       </div>
     </div>
   </div>
@@ -631,6 +652,36 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         <input id="t-nome" type="text" maxlength="24" autocomplete="off" autocapitalize="words" aria-label="Nome ou apelido" placeholder="Nome ou apelido">
         <button class="bt" id="b-t-salvar">Salvar</button>
         <button class="bt" id="b-t-pular">Agora não</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= cartão da corrida e desafio ================= -->
+  <div id="cartao" role="dialog" aria-modal="true" aria-labelledby="k-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="k-tit">Cartão da corrida</h2>
+        <img id="k-img" alt="">
+        <button class="bt" id="k-envia">Compartilhar imagem</button>
+        <a class="bt" id="k-baixa" download="clown-chaos-rider.png">Baixar imagem</a>
+        <a class="bt zap" id="k-zap" target="_blank" rel="noopener">Desafiar no WhatsApp</a>
+        <button class="bt" id="k-copia">Copiar desafio</button>
+        <button class="bt" id="k-fecha">Fechar</button>
+        <p id="k-nota"></p>
+      </div>
+    </div>
+  </div>
+  <div id="desafio" role="dialog" aria-modal="true" aria-labelledby="d-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="d-tit">Desafio</h2>
+        <p>Cole a mensagem ou o código que mandaram. Você corre na mesma pista.</p>
+        <input id="d-codigo" type="text" autocomplete="off" autocapitalize="characters" aria-label="Código do desafio" placeholder="0000-0000-0000">
+        <p id="d-erro" role="alert"></p>
+        <button class="bt" id="d-ok">Aceitar e jogar</button>
+        <button class="bt" id="d-nao">Cancelar</button>
       </div>
     </div>
   </div>
@@ -3017,6 +3068,58 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   Run.HANG = HANG;
 
   CCR.Run = Run;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* challenge.js — desafio "mesma pista" e selo engraçado da corrida. Sem tela e sem DOM.
+   O desafio é um código de 12 letras: a semente da pista, a distância a bater e se era uma
+   primeira corrida (que tem ladeira própria), com um dígito de conferência. Não leva nome nem
+   nenhum dado de quem jogou, e não precisa de servidor nem de login. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';              // sem I, L, O e U, que se confundem
+  const MAX = 1048575;                                         // 20 bits para a distância (m)
+
+  const check = s => { let n = 7; for (let i = 0; i < s.length; i++) n = (n * 31 + ABC.indexOf(s[i]) + 1) % 1021; return ABC[n % 32]; };
+  /* { seed, dist, first } -> 'XXXX-XXXX-XXXX' */
+  function encode(q) {
+    const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push(Math.floor(v / Math.pow(2, i)) % 2); };
+    put(q.seed >>> 0, 32); put(Math.max(0, Math.min(MAX, Math.floor(q.dist))), 20); put(q.first ? 1 : 0, 1); put(0, 2);
+    let s = ''; for (let i = 0; i < 55; i += 5) s += ABC[bits.slice(i, i + 5).reduce((a, b) => a * 2 + b, 0)];
+    s += check(s); return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
+  }
+  /* Acha o código dentro de qualquer texto (a mensagem inteira colada serve). null se não houver. */
+  function decode(text) {
+    const t = String(text || '').toUpperCase(), re = /[0-9A-Z]{4}[- ]?[0-9A-Z]{4}[- ]?[0-9A-Z]{4}/g; let m;
+    while ((m = re.exec(t))) {
+      const s = m[0].replace(/[- ]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+      if (s.indexOf('U') < 0 && check(s.slice(0, 11)) === s[11]) {
+        const bits = []; for (let i = 0; i < 11; i++) { const v = ABC.indexOf(s[i]); for (let k = 4; k >= 0; k--) bits.push(v >> k & 1); }
+        const get = (a, n) => { let v = 0; for (let i = a; i < a + n; i++) v = v * 2 + bits[i]; return v; };
+        if (get(53, 2) === 0) return { seed: get(0, 32), dist: get(32, 20), first: get(52, 1) === 1 };
+      }
+      re.lastIndex = m.index + 1;                              // tenta a partir da letra seguinte
+    }
+    return null;
+  }
+
+  /* ---------- selo: o que aconteceu de mais marcante ---------- */
+  /* acontecimento: [singular, plural, quanto chama a atenção] */
+  const FUNNY = {
+    planet: ['planeta', 'planetas', 1], hydrant: ['hidrante', 'hidrantes', 5], cow: ['vaca', 'vacas', 7], 'swirl-in': ['redemoinho', 'redemoinhos', 6],
+    'ferris-in': ['roda-gigante', 'rodas-gigantes', 6], 'globe-in': ['globo da morte', 'globos da morte', 7], 'booth-in': ['troca com gorila', 'trocas com gorila', 8],
+    'trapeze-in': ['trapézio', 'trapézios', 3], 'cannon-in': ['canhão', 'canhões', 3], ring: ['aro de fogo', 'aros de fogo', 4], keg: ['barril', 'barris', 3],
+    popcorn: ['chuva de pipoca', 'chuvas de pipoca', 4], meteor: ['meteoro', 'meteoros', 5], sat: ['satélite', 'satélites', 5], galaxy: ['Galáxia', 'Galáxias', 20], tramp: ['cama elástica', 'camas elásticas', 2]
+  };
+  function seal(tally, dist) {
+    const top = Object.keys(FUNNY).filter(k => tally[k] > 0).map(k => ({ n: tally[k], f: FUNNY[k], w: FUNNY[k][2] * Math.sqrt(tally[k]) })).sort((a, b) => b.w - a.w).slice(0, 2);
+    const say = q => `${q.n} ${q.n > 1 ? q.f[1] : q.f[0]}`;
+    if (!top.length) return dist > 0 ? 'Caiu de nariz no chão' : 'Nem saiu do lugar';
+    return 'Sobreviveu a ' + top.map(say).join(' e ');
+  }
+
+  CCR.challenge = { encode, decode, seal, FUNNY };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -5685,7 +5788,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
 
     /* Placas de distância a cada 100 m e a bandeira do recorde. */
-    marks(c, v, T, best, t) {
+    marks(c, v, T, best, t, rival) {
       if (v.bottom < -900) return;
       for (let k = Math.max(1, Math.floor(v.left / 1000)); k <= Math.floor((v.right + 60) / 1000); k++) {
         const x = k * 1000, y = T.base(x), big = k % 5 === 0; c.save(); c.translate(x, y);
@@ -5693,12 +5796,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const s = String(k * 100), w = s.length * (big ? 19 : 14) + 26, h = big ? 38 : 29; rrect(c, -w / 2, (big ? -122 : -86), w, h, 8); c.fillStyle = big ? '#ffc629' : '#fff1d0'; c.fill(); outline(c, 4);
         c.font = `${big ? 25 : 18}px Chango, "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.fillText(s, 0, (big ? -102 : -71)); c.restore();
       }
-      if (best > 0) {
-        const x = best * 10, y = T.base(x); if (x < v.left - 80 || x > v.right + 200) return;
+      const flag = (at, word, col) => {
+        const x = at * 10, y = T.base(x); if (!(at > 0) || x < v.left - 80 || x > v.right + 200) return;
         c.save(); c.translate(x, y); line(c, 0, 0, 0, -190, 11, INK); line(c, 0, 0, 0, -188, 5, '#ffc629'); dot(c, 0, -194, 9, INK); dot(c, 0, -194, 6, '#ffc629');
-        c.beginPath(); c.moveTo(3, -184); for (let i = 0; i <= 8; i++) c.lineTo(3 + i * 17, -184 + Math.sin(t * 6 - i * 0.8) * i * 0.9); for (let i = 8; i >= 0; i--) c.lineTo(3 + i * 17, -140 + Math.sin(t * 6 - i * 0.8) * i * 0.9); c.closePath(); c.fillStyle = '#e8263a'; c.fill(); outline(c, 4.4);
-        c.font = '21px Chango, "Arial Black", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText('Recorde', 16, -161 + Math.sin(t * 6 - 3) * 3); c.restore();
-      }
+        c.beginPath(); c.moveTo(3, -184); for (let i = 0; i <= 8; i++) c.lineTo(3 + i * 17, -184 + Math.sin(t * 6 - i * 0.8) * i * 0.9); for (let i = 8; i >= 0; i--) c.lineTo(3 + i * 17, -140 + Math.sin(t * 6 - i * 0.8) * i * 0.9); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4.4);
+        c.font = '21px Chango, "Arial Black", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText(word, 16, -161 + Math.sin(t * 6 - 3) * 3); c.restore();
+      };
+      flag(best, 'Recorde', '#e8263a'); flag(rival || 0, 'Desafio', '#7a3df0');
     }
   }
   const C0 = i => CCR.ZONES[i].from;
@@ -5758,6 +5862,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (kind === 'horns') g.ui.nudge('horns');
         if (kind === 'call' && !g.robot) { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
       },
+      rival() { const b = body(); sound.unlockRide(); g.buzz([20, 30, 40]); parts.shout('DESAFIO VENCIDO!', 38, YELLOW, 1.6); parts.confetti(b.x, b.y - 40, 40, -PI / 2, 1.2, 640); },
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
@@ -6236,6 +6341,100 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* card.js — cartão da corrida (imagem 1080 x 1350) e as janelas de compartilhar e de desafio.
+   Nada sai do aparelho sozinho: a imagem é feita aqui mesmo e só vai para onde a pessoa mandar. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, doc = root.document;
+  const { TAU } = CCR.math;
+  const { INK, dot, line, outline, rrect, starPath } = CCR.sprites;
+  const W = 1080, H = 1350, TITLE = 'Chango, "Arial Black", sans-serif', TEXT = 'Grandstander, sans-serif';
+  const RED = '#ff2338', YELLOW = '#ffc629', CREAM = '#fff1d0', PURPLE = '#7a3df0';
+  const fmt = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  /* Texto que encolhe até caber na largura. */
+  function fit(c, s, x, y, px, max, font, col, edge) {
+    do { c.font = font === TEXT ? `800 ${px}px ${TEXT}` : `${px}px ${TITLE}`; px -= 2; } while (px > 16 && c.measureText(s).width > max);
+    if (edge) { c.lineWidth = edge; c.strokeStyle = INK; c.lineJoin = 'round'; c.strokeText(s, x, y); }
+    c.fillStyle = col; c.fillText(s, x, y);
+  }
+
+  /* q: { dist, alt, golds, vehicle, char, record, seal, code, tiers } */
+  function paint(q) {
+    const cv = doc.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    // lona de circo em raios, com o chão roxo da pista
+    c.fillStyle = '#57b7fb'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 560); c.fillStyle = '#8bd0ff';
+    for (let i = 0; i < 12; i++) { c.rotate(TAU / 12); c.beginPath(); c.moveTo(0, 0); c.lineTo(1200, -160); c.lineTo(1200, 160); c.closePath(); c.fill(); } c.restore();
+    c.beginPath(); c.moveTo(0, 730); c.quadraticCurveTo(W / 2, 650, W, 770); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fillStyle = '#4a2468'; c.fill(); c.lineWidth = 16; c.strokeStyle = INK; c.stroke();
+    // toldo listrado no alto
+    for (let i = 0; i < 12; i++) { const w = W / 12; c.beginPath(); c.moveTo(i * w, 0); c.lineTo((i + 1) * w, 0); c.lineTo((i + 1) * w, 62); c.arc((i + 0.5) * w, 62, w / 2, 0, Math.PI); c.closePath(); c.fillStyle = i % 2 ? CREAM : RED; c.fill(); outline(c, 7); }
+    fit(c, 'CLOWN CHAOS RIDER', W / 2, 178, 96, 990, TITLE, YELLOW, 24);
+    // palhaço voando no veículo da corrida
+    const r = new CCR.sprites.Rider(q.char, q.vehicle); r.tiers = q.tiers; for (let i = 0; i < 40; i++) r.update(1 / 60, { vx: 700, vy: -200, a: -0.22, w: 0, ground: false, mode: 'air', hold: 0, win: true, hot: 0 });
+    c.save(); c.translate(W / 2 - 20, 575); c.rotate(-0.22); c.scale(4.3, 4.3); r.draw(c); c.restore();
+    for (const [x, y, s, a] of [[150, 470, 46, 0.2], [930, 430, 58, -0.3], [890, 690, 34, 0.4], [205, 690, 30, -0.1]]) { starPath(c, x, y, s, 0.48, a, 5); c.fillStyle = YELLOW; c.fill(); outline(c, 9); }
+    if (q.record) { c.save(); c.translate(190, 330); c.rotate(-0.16); rrect(c, -150, -38, 300, 76, 18); c.fillStyle = RED; c.fill(); outline(c, 9); fit(c, 'RECORDE!', 0, 4, 44, 260, TITLE, '#fff'); c.restore(); }
+    // distância e as três marcas
+    fit(c, fmt(q.dist) + ' m', W / 2, 850, 168, 980, TITLE, '#fff', 32);
+    [['Altitude', fmt(q.alt) + ' m'], ['Na mosca', String(q.golds)], ['Chegou de', CCR.vehicle(q.vehicle).name.split(' ')[0]]].forEach(([k, v], i) => {
+      const x = 60 + i * 325; rrect(c, x, 962, 310, 132, 26); c.fillStyle = CREAM; c.fill(); outline(c, 9);
+      fit(c, k, x + 155, 996, 32, 280, TEXT, '#6b2f63'); fit(c, v, x + 155, 1050, 52, 280, TITLE, INK);
+    });
+    // selo e código do desafio
+    c.save(); c.translate(W / 2, 1156); c.rotate(-0.012); rrect(c, -490, -38, 980, 76, 38); c.fillStyle = PURPLE; c.fill(); outline(c, 9); fit(c, q.seal, 0, 3, 38, 920, TEXT, '#fff'); c.restore();
+    fit(c, 'Desafio na mesma pista', W / 2, 1230, 34, 900, TEXT, CREAM); fit(c, q.code, W / 2, 1283, 58, 900, TITLE, YELLOW, 14);
+    c.textAlign = 'right'; fit(c, 'v' + CCR.VERSION, W - 24, H - 20, 22, 200, TEXT, '#b99ad0');
+    return cv;
+  }
+
+  class Card {
+    constructor(game) {
+      this.g = game; this.el = {}; for (const id of ['cartao', 'k-img', 'k-envia', 'k-baixa', 'k-zap', 'k-copia', 'k-fecha', 'k-nota', 'desafio', 'd-codigo', 'd-ok', 'd-nao', 'd-erro']) this.el[id] = doc.getElementById(id);
+      const e = this.el, s = game.sound, on = (id, f) => { e[id].onclick = f; };
+      on('k-fecha', () => { s.back(); this.close(); }); on('k-envia', () => this.send()); on('k-copia', () => this.copy());
+      on('k-zap', () => { s.tap(); });
+      on('d-ok', () => this.enter()); on('d-nao', () => { s.back(); e.desafio.hidden = true; });
+      e['d-codigo'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.enter(); });
+    }
+    /* Só existe endereço para mandar quando o jogo está publicado numa página própria. */
+    get link() {
+      const l = root.location; let top = false; try { top = root.top === root; } catch (e) { top = false; }
+      return top && /^https?:$/.test(l.protocol) && l.hostname !== 'localhost' ? l.origin + l.pathname : '';
+    }
+    message(L) { return `Fiz ${fmt(L.s.distance)} m no Clown Chaos Rider! ${L.seal}. Passe de mim na mesma pista: abra o jogo, toque em Desafio e cole esta mensagem. Código: ${L.code}` + (this.link ? `\n${this.link}#d=${L.code}` : ''); }
+
+    open() {
+      const g = this.g, L = g.last, e = this.el, d = g.store.data; if (!L) return;
+      this.canvas = paint({ dist: L.s.distance, alt: L.s.altitude, golds: L.s.golds, vehicle: L.vehicle, char: d.char, record: L.rec.distance && !L.rec.first && L.s.distance > 0, seal: L.seal, code: L.code, tiers: CCR.tiers ? CCR.tiers(d.levels) : undefined });
+      const url = this.canvas.toDataURL('image/png'); e['k-img'].src = url; e['k-img'].alt = `Cartão da corrida: ${fmt(L.s.distance)} metros. ${L.seal}.`;
+      this.file = null; try { const raw = root.atob(url.split(',')[1]), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); this.file = new root.File([u], 'clown-chaos-rider.png', { type: 'image/png' }); } catch (x) { this.file = null; }
+      let can = false; try { can = !!(this.file && root.navigator.share && root.navigator.canShare && root.navigator.canShare({ files: [this.file] })); } catch (x) { can = false; }
+      const app = !!(root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform());
+      e['k-envia'].hidden = !can; e['k-baixa'].hidden = can || app; e['k-baixa'].href = url; e['k-nota'].textContent = can ? '' : app ? 'Para mandar a imagem, tire um print desta tela.' : 'Também dá para segurar a imagem e salvar.';
+      e['k-zap'].href = 'https://wa.me/?text=' + encodeURIComponent(this.message(L)); e.cartao.hidden = false; e.cartao.querySelector('.caixa').scrollTop = 0;
+    }
+    close() { this.el.cartao.hidden = true; }
+    send() { const g = this.g, L = g.last; g.sound.tap(); if (!L || !this.file) return; Promise.resolve(root.navigator.share({ files: [this.file], text: this.message(L) })).catch(e => { if (!e || e.name !== 'AbortError') g.ui.toast('Não deu para compartilhar aqui'); }); }
+    copy() {
+      const g = this.g, L = g.last; if (!L) return; g.sound.tap(); const t = doc.createElement('textarea'); t.value = this.message(L); t.style.position = 'fixed'; t.style.opacity = '0'; doc.body.appendChild(t); t.select(); t.setSelectionRange(0, t.value.length);
+      let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { ok = false; } t.remove(); g.ui.toast(ok ? 'Desafio copiado: é só colar' : 'Código: ' + L.code);
+    }
+
+    /* ---------- receber um desafio ---------- */
+    ask() { const e = this.el; e['d-codigo'].value = ''; e['d-erro'].textContent = ''; e.desafio.hidden = false; }
+    enter() {
+      const g = this.g, e = this.el, q = CCR.challenge.decode(e['d-codigo'].value); if (!q) { g.sound.deny(); e['d-erro'].textContent = 'Código não encontrado. Confira as 12 letras.'; return false; }
+      e['d-codigo'].blur(); e.desafio.hidden = true; g.sound.go(); g.challenge = q; g.play(); return true;
+    }
+    /* Jogo aberto pelo link: o código vem no fim do endereço. */
+    fromLink() { const m = /#d=([^&]+)/.exec(root.location.hash || ''), q = m && CCR.challenge.decode(m[1]); if (q) { this.g.challenge = q; this.g.ui.refresh(); this.g.ui.toast(`Desafio: passe de ${fmt(q.dist)} m`); } }
+  }
+  Card.paint = paint; Card.fmt = fmt;
+  CCR.Card = Card;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* ui.js — telas em HTML por cima do jogo: menu, garagem, oficina, pausa e painel da corrida.
    Tudo o que se compra é um bilhete de circo: o canhoto traz o preço e é rasgado na compra. */
 (function (root) {
@@ -6352,6 +6551,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       on('b-fecha-loja', () => { s.back(); this.closeStore(); }); on('b-restaurar', () => this.restore()); on('b-pagar', () => this.reply(true)); on('b-desistir', () => { s.back(); this.reply(false); });
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
       on('b-veiculo', () => this.ride());
+      on('b-desafio', () => { s.tap(); if (g.challenge) { g.challenge = null; g.seed = g.newSeed(); this.refresh(); this.toast('Desafio desligado'); } else g.card.ask(); });
+      for (const n of doc.querySelectorAll('.versao')) n.textContent = 'v' + CCR.VERSION;
       if (CCR.DEV) { e['b-testador'].hidden = false; e['b-testador'].parentNode.classList.add('tres'); }
       on('b-testador', () => { s.tap(); this.askTester(); }); on('b-t-salvar', () => { s.tap(); this.saveTester(e['t-nome'].value); }); on('b-t-pular', () => { s.back(); this.saveTester(null); });
       e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.saveTester(e['t-nome'].value); });
@@ -6405,6 +6606,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     buildStore() {
       const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas, cartas, drone</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
       e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
+      // cartão da corrida: só no fim de uma corrida, no alto da lista
+      const sh = this.share = make('button', 'vip larga mostra', '<b>Mostrar corrida</b><small>Cartão e desafio</small>'); sh.id = 'b-cartao'; sh.insertBefore(icon('star', 36), sh.firstChild); sh.onclick = () => { g.sound.tap(); this.endCount(); g.card.open(); };
+      e['o-lista'].insertBefore(sh, entry);
       this.packs = CCR.IAP.PRODUCTS.map(p => {
         const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
         a.appendChild(icon(p.icon, 44)); a.appendChild(t); b.appendChild(a); b.appendChild(s); b.onclick = () => this.purchase(p.id); e['l-lista'].appendChild(b); return { p, b, s };
@@ -6453,6 +6657,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
+      this.g.card.close(); doc.getElementById('desafio').hidden = true;
       if (state === 'MENU') this.offerChest(); else e.bau.hidden = e.testador.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
@@ -6482,6 +6687,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (const b of doc.querySelectorAll('.eu')) b.setAttribute('aria-pressed', String(b.dataset.eu === d.char));
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
+      e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) this.share.hidden = !this.g.last;
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
       const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);
@@ -6943,8 +7149,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
       this.robot = false; this.dev = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
+      this.challenge = null; this.passed = false; this.tally = {};      // desafio aceito, se já passou da marca e o que aconteceu na corrida
       this.juice = CCR.juice(this);
-      this.run = new CCR.Run((e, a, b, c, d) => { if (this.dev) this.dev.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -6957,9 +7164,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.sound.setMuted(this.store.data.mute);
       this.resize();
       props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); chaosArt.prepare(); this.scene.prepare();
-      this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
+      this.card = new CCR.Card(this); this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) this.dev = new CCR.Dev(this);
-      this.idle(); this.go('MENU');
+      this.idle(); this.go('MENU'); this.card.fromLink();
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
         if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
@@ -6997,10 +7204,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.inRun) this.seed = this.newSeed();
       if (!this.go('LAUNCH')) return false;
       this.robot = !!robot && !!this.dev;
+      const duel = this.robot ? null : this.challenge; if (duel) this.seed = duel.seed;       // mesma pista de quem desafiou
+      this.passed = false; this.tally = {};
       this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
       if (this.dev) this.dev.started(this.robot);
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
@@ -7022,9 +7231,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift, cards: won.n }; this.seed = this.newSeed();
+      this.counting = false; this.last = { s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
+      if (this.last.duel) this.ui.toast(this.last.duel.won ? 'Desafio vencido! Mande o seu de volta' : `Faltaram ${CCR.Card.fmt(this.last.duel.goal - s.distance + 1)} m para vencer o desafio`);
     }
     records(s) { if (this.robot) return {}; const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }
     /* Missões cumpridas pagam na hora, no meio do voo. */
@@ -7091,6 +7302,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (this.dev) this.dev.before(sim);
         r.step(sim); if (this.dev) this.dev.after(sim);
         this.trace(); this.missions();
+        if (this.challenge && this.counting && !this.passed && r.distance > this.challenge.dist) { this.passed = true; this.juice.rival(); }
         if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
       for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; q.t -= sim; if (q.t <= 0) { this.queue.splice(i, 1); q.fn(); } }
@@ -7208,7 +7420,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
-      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t);
+      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;

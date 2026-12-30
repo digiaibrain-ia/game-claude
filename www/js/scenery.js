@@ -321,7 +321,7 @@
     }
 
     /* Placas de distância a cada 100 m e a bandeira do recorde. */
-    marks(c, v, T, best, t) {
+    marks(c, v, T, best, t, rival) {
       if (v.bottom < -900) return;
       for (let k = Math.max(1, Math.floor(v.left / 1000)); k <= Math.floor((v.right + 60) / 1000); k++) {
         const x = k * 1000, y = T.base(x), big = k % 5 === 0; c.save(); c.translate(x, y);
@@ -329,12 +329,13 @@
         const s = String(k * 100), w = s.length * (big ? 19 : 14) + 26, h = big ? 38 : 29; rrect(c, -w / 2, (big ? -122 : -86), w, h, 8); c.fillStyle = big ? '#ffc629' : '#fff1d0'; c.fill(); outline(c, 4);
         c.font = `${big ? 25 : 18}px Chango, "Arial Black", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = INK; c.fillText(s, 0, (big ? -102 : -71)); c.restore();
       }
-      if (best > 0) {
-        const x = best * 10, y = T.base(x); if (x < v.left - 80 || x > v.right + 200) return;
+      const flag = (at, word, col) => {
+        const x = at * 10, y = T.base(x); if (!(at > 0) || x < v.left - 80 || x > v.right + 200) return;
         c.save(); c.translate(x, y); line(c, 0, 0, 0, -190, 11, INK); line(c, 0, 0, 0, -188, 5, '#ffc629'); dot(c, 0, -194, 9, INK); dot(c, 0, -194, 6, '#ffc629');
-        c.beginPath(); c.moveTo(3, -184); for (let i = 0; i <= 8; i++) c.lineTo(3 + i * 17, -184 + Math.sin(t * 6 - i * 0.8) * i * 0.9); for (let i = 8; i >= 0; i--) c.lineTo(3 + i * 17, -140 + Math.sin(t * 6 - i * 0.8) * i * 0.9); c.closePath(); c.fillStyle = '#e8263a'; c.fill(); outline(c, 4.4);
-        c.font = '21px Chango, "Arial Black", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText('Recorde', 16, -161 + Math.sin(t * 6 - 3) * 3); c.restore();
-      }
+        c.beginPath(); c.moveTo(3, -184); for (let i = 0; i <= 8; i++) c.lineTo(3 + i * 17, -184 + Math.sin(t * 6 - i * 0.8) * i * 0.9); for (let i = 8; i >= 0; i--) c.lineTo(3 + i * 17, -140 + Math.sin(t * 6 - i * 0.8) * i * 0.9); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4.4);
+        c.font = '21px Chango, "Arial Black", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff1d0'; c.fillText(word, 16, -161 + Math.sin(t * 6 - 3) * 3); c.restore();
+      };
+      flag(best, 'Recorde', '#e8263a'); flag(rival || 0, 'Desafio', '#7a3df0');
     }
   }
   const C0 = i => CCR.ZONES[i].from;

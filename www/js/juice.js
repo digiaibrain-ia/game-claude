@@ -46,6 +46,7 @@
         if (kind === 'horns') g.ui.nudge('horns');
         if (kind === 'call' && !g.robot) { g.ui.refresh(); g.store.data.calls = g.run.calls; g.store.save(); }
       },
+      rival() { const b = body(); sound.unlockRide(); g.buzz([20, 30, 40]); parts.shout('DESAFIO VENCIDO!', 38, YELLOW, 1.6); parts.confetti(b.x, b.y - 40, 40, -PI / 2, 1.2, 640); },
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },

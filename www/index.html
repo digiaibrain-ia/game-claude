@@ -81,7 +81,7 @@
         <button class="bt" id="b-oficina">Oficina</button>
         <button class="bt" id="b-testador" hidden>Testador</button>
       </div>
-      <p class="recorde" id="m-rec"></p>
+      <div class="pe"><button id="b-desafio">Desafio</button><span><b class="recorde" id="m-rec"></b><span class="versao"></span></span></div>
     </div>
   </section>
 
@@ -187,6 +187,7 @@
         <button class="tk grande" id="b-continuar"><span class="tk-a"><b>Continuar</b></span><span class="tk-b"><svg><use href="#i-play"/></svg></span></button>
         <button class="bt" id="b-recomecar">Recomeçar</button>
         <button class="bt" id="b-sair">Sair para o menu</button>
+        <span class="versao"></span>
       </div>
     </div>
   </div>
@@ -200,6 +201,36 @@
         <input id="t-nome" type="text" maxlength="24" autocomplete="off" autocapitalize="words" aria-label="Nome ou apelido" placeholder="Nome ou apelido">
         <button class="bt" id="b-t-salvar">Salvar</button>
         <button class="bt" id="b-t-pular">Agora não</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= cartão da corrida e desafio ================= -->
+  <div id="cartao" role="dialog" aria-modal="true" aria-labelledby="k-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="k-tit">Cartão da corrida</h2>
+        <img id="k-img" alt="">
+        <button class="bt" id="k-envia">Compartilhar imagem</button>
+        <a class="bt" id="k-baixa" download="clown-chaos-rider.png">Baixar imagem</a>
+        <a class="bt zap" id="k-zap" target="_blank" rel="noopener">Desafiar no WhatsApp</a>
+        <button class="bt" id="k-copia">Copiar desafio</button>
+        <button class="bt" id="k-fecha">Fechar</button>
+        <p id="k-nota"></p>
+      </div>
+    </div>
+  </div>
+  <div id="desafio" role="dialog" aria-modal="true" aria-labelledby="d-tit" hidden>
+    <div class="caixa">
+      <div class="toldo"></div>
+      <div class="balcao">
+        <h2 id="d-tit">Desafio</h2>
+        <p>Cole a mensagem ou o código que mandaram. Você corre na mesma pista.</p>
+        <input id="d-codigo" type="text" autocomplete="off" autocapitalize="characters" aria-label="Código do desafio" placeholder="0000-0000-0000">
+        <p id="d-erro" role="alert"></p>
+        <button class="bt" id="d-ok">Aceitar e jogar</button>
+        <button class="bt" id="d-nao">Cancelar</button>
       </div>
     </div>
   </div>
@@ -224,6 +255,7 @@
   <script src="js/chaos.js"></script>
 <script src="js/world.js"></script>
 <script src="js/run.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/autoplay.js"></script>
 <script src="js/telemetry.js"></script>
 <script src="js/storage.js"></script>
@@ -240,6 +272,7 @@
 <script src="js/juice.js"></script>
 <script src="js/overlay.js"></script>
 <script src="js/input.js"></script>
+<script src="js/card.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/playlog.js"></script>
 <script src="js/dev.js"></script>

@@ -389,8 +389,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .l-pe { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); }
 .l-pe p { color: var(--cream); font-size: 14px; }
 .l-pe .bt { flex: none; white-space: nowrap; }
-#testador input { font: 800 20px var(--texto, Grandstander, sans-serif); text-align: center; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
-#testador p { font-size: 14px; }
+#testador input, #desafio input { font: 800 20px var(--texto, Grandstander, sans-serif); text-align: center; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; -webkit-user-select: text; user-select: text; }
+#testador p, #desafio p, #cartao p { font-size: 14px; }
 .par.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .par.tres .bt { font-size: min(15px, 4vw); padding-left: 4px; padding-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* selo de gravação: uma bolinha vermelha no canto do botão DEV; só enfeite, quem liga e desliga é o botão do painel */
@@ -400,12 +400,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #dev [data-v]:disabled { opacity: .4; }
 #dev .d-zap { display: block; text-align: center; font-weight: 800; padding: 10px; margin: 6px 0; border-radius: 12px; background: #25d366; color: #0b2a14; text-decoration: none; pointer-events: auto; }
 #dev .d-zap[hidden] { display: none; }
-#l-sim[hidden], #bau[hidden], #testador[hidden] { display: none; }
-#l-sim, #bau, #testador { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
-#l-sim .caixa, #bau .caixa, #testador .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
-#l-sim .balcao, #bau .balcao, #testador .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
-#l-sim h2, #bau h2, #testador h2 { font-size: 22px; }
-#l-sim .bt, #bau .bt, #testador .bt { color: var(--ink); }
+#l-sim[hidden], #bau[hidden], #testador[hidden], #cartao[hidden], #desafio[hidden] { display: none; }
+#l-sim, #bau, #testador, #cartao, #desafio { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: grid; place-items: center; padding: 16px; background: rgba(27, 8, 38, .72); }
+#l-sim .caixa, #bau .caixa, #testador .caixa, #cartao .caixa, #desafio .caixa { width: min(360px, 100%); max-height: 100%; overflow: auto; border: 4px solid var(--ink); border-radius: 20px; }
+#l-sim .balcao, #bau .balcao, #testador .balcao, #cartao .balcao, #desafio .balcao { padding: 26px 18px 16px; gap: 10px; text-align: center; }
+#l-sim h2, #bau h2, #testador h2, #cartao h2, #desafio h2 { font-size: 22px; }
+#l-sim .bt, #bau .bt, #testador .bt, #cartao .bt, #desafio .bt { color: var(--ink); }
 #l-sim #b-pagar, #bau #b-pagar { background: var(--yellow); }
 @media (max-width: 379px) { .vip { padding: 0 8px; } .vip b { font-size: 12.5px; } .vip.larga b { font-size: 15px; } .vip.larga canvas { display: none; } .pacote .txt b { font-size: 15px; } .pacote .tk-b { width: 88px; font-size: 13px; } .pacote .tk-a > canvas { display: none; } }
 @media (max-width: 350px) { #menu claude-share:not([hidden]) + .vip > span { display: flex; } #menu claude-share:not([hidden]) + .vip b { display: none; } }
@@ -427,3 +427,23 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .missoes .premio { flex: none; display: flex; align-items: center; gap: 2px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* cartão da corrida, desafio e número da versão */
+#cartao, #desafio { z-index: 6; }
+#cartao img { display: block; width: auto; max-width: 100%; max-height: 44vh; margin: 0 auto; border: 3px solid var(--ink); border-radius: 12px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; pointer-events: auto; }
+#cartao a.bt { display: grid; place-items: center; text-decoration: none; }
+#cartao a.bt[hidden] { display: none; }
+#cartao .zap { background: #25d366; }
+#d-erro { color: #b3122a; font-weight: 800; }
+#d-erro:empty, #k-nota:empty { display: none; }
+.pe { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.pe > span { display: grid; gap: 2px; justify-items: center; min-width: 0; }
+.pe .recorde { min-height: 0; font-weight: 800; line-height: 1.1; }
+#b-desafio { flex: none; min-height: 44px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--cream); box-shadow: 0 3px 0 var(--ink); color: var(--ink); font: 800 15px/1.05 Grandstander, sans-serif; pointer-events: auto; }
+.versao { font: 800 13px/1 Grandstander, sans-serif; color: var(--cream); text-shadow: var(--contorno); }
+#pausa .versao { text-align: center; color: #6b2f63; text-shadow: none; }
+.vip.mostra { background: #3fe0cf; }
+.vip[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 400px) { .vip.mostra small { display: none; } }
+/* celular pequeno deitado: o desafio e a versão vão para o canto livre da cena */
+@media (orientation: landscape) and (max-height: 340px) { .pe { position: absolute; left: calc(12px + var(--pl)); bottom: calc(10px + var(--pb)); } }

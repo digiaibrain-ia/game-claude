@@ -114,6 +114,8 @@
       on('b-fecha-loja', () => { s.back(); this.closeStore(); }); on('b-restaurar', () => this.restore()); on('b-pagar', () => this.reply(true)); on('b-desistir', () => { s.back(); this.reply(false); });
       on('b-nariz', () => { g.sound.honk(0, Math.random() - 0.5, true); const n = doc.querySelector('.nariz'); n.classList.remove('aperta'); void n.getBoundingClientRect(); n.classList.add('aperta'); });
       on('b-veiculo', () => this.ride());
+      on('b-desafio', () => { s.tap(); if (g.challenge) { g.challenge = null; g.seed = g.newSeed(); this.refresh(); this.toast('Desafio desligado'); } else g.card.ask(); });
+      for (const n of doc.querySelectorAll('.versao')) n.textContent = 'v' + CCR.VERSION;
       if (CCR.DEV) { e['b-testador'].hidden = false; e['b-testador'].parentNode.classList.add('tres'); }
       on('b-testador', () => { s.tap(); this.askTester(); }); on('b-t-salvar', () => { s.tap(); this.saveTester(e['t-nome'].value); }); on('b-t-pular', () => { s.back(); this.saveTester(null); });
       e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.saveTester(e['t-nome'].value); });
@@ -167,6 +169,9 @@
     buildStore() {
       const g = this.g, e = this.el, entry = make('button', 'vip larga', '<b>Loja VIP</b><small>Estrelas, cartas, drone</small>'); entry.id = 'b-loja2'; entry.insertBefore(icon('vip', 36), entry.firstChild);
       e['o-lista'].insertBefore(entry, e['o-lista'].firstChild); e['b-loja2'] = entry;
+      // cartão da corrida: só no fim de uma corrida, no alto da lista
+      const sh = this.share = make('button', 'vip larga mostra', '<b>Mostrar corrida</b><small>Cartão e desafio</small>'); sh.id = 'b-cartao'; sh.insertBefore(icon('star', 36), sh.firstChild); sh.onclick = () => { g.sound.tap(); this.endCount(); g.card.open(); };
+      e['o-lista'].insertBefore(sh, entry);
       this.packs = CCR.IAP.PRODUCTS.map(p => {
         const b = make('button', 'tk pacote'), a = make('span', 'tk-a'), t = make('span', 'txt', `<b>${p.name}</b><small>${p.desc}</small>`), s = make('span', 'tk-b'); b.dataset.id = p.id;
         a.appendChild(icon(p.icon, 44)); a.appendChild(t); b.appendChild(a); b.appendChild(s); b.onclick = () => this.purchase(p.id); e['l-lista'].appendChild(b); return { p, b, s };
@@ -215,6 +220,7 @@
     show(state) {
       const e = this.el, run = !!CCR.Game.RUNNING[state], fresh = this.state !== state; this.state = state;
       this.reply(false); this.storeOpen = false; e.loja.hidden = true;
+      this.g.card.close(); doc.getElementById('desafio').hidden = true;
       if (state === 'MENU') this.offerChest(); else e.bau.hidden = e.testador.hidden = true;
       e.hud.hidden = !run; e.menu.hidden = state !== 'MENU'; e.garagem.hidden = state !== 'GARAGE'; e.oficina.hidden = state !== 'SHOP'; e.pausa.hidden = true;
       if (state === 'GARAGE') this.pickV = this.g.store.data.vehicle;
@@ -244,6 +250,7 @@
       for (const b of doc.querySelectorAll('.eu')) b.setAttribute('aria-pressed', String(b.dataset.eu === d.char));
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
+      e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) this.share.hidden = !this.g.last;
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
       const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);
