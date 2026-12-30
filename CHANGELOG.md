@@ -4,6 +4,9 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.9.1 (30/12/2026)
+- O botão "Baixar imagem" do cartão só aparece onde funciona; no link do Claude o jogo pede para segurar a imagem ou tirar um print.
+
 ## 0.9.0 (30/12/2026)
 - **Canhão que balança:** o cano oscila de 20° a 80° e um toque dispara. Na faixa dourada o tiro sai mais forte e devolve 1 buzina; acertos seguidos somam força.
 - **Ladeira com faixa dourada**, com cerca de 0,22 s para acertar (antes, 0,09 s).

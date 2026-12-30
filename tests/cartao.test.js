@@ -53,3 +53,8 @@ test('telas pequenas: cartão, desafio e versão cabem', async () => {
     await g.page.evaluate(() => { __ccr.go('MENU'); __ccr.idle(); __ccr.card.ask(); }); assert(await inside('#desafio .caixa'), `desafio em ${w}x${h}`); assert.deepStrictEqual(g.errors, []); await g.ctx.close();
   }
 });
+test('cartão: dentro de outra página não oferece um download que não funciona', async () => {
+  const g = await open({ save: SAVE }); await g.page.setContent('<iframe id="q" style="width:380px;height:700px"></iframe>'); await g.page.evaluate(h => { document.getElementById('q').srcdoc = h; }, '<script>window.__seed=11;window.__noAsk=true;window.__noGifts=true;</script>' + fs.readFileSync(path.join(ROOT, 'clown-chaos-rider.html'), 'utf8'));
+  const f = await (await g.page.waitForSelector('#q')).contentFrame(); await f.waitForFunction(() => window.__ccr && __ccr.state === 'MENU', null, { timeout: 25000 });
+  const r = await f.evaluate(() => { __ccr.play(); __until(x => x.state === 'SHOP', 60000); __ccr.card.open(); return [document.getElementById('k-baixa').hidden, document.getElementById('k-nota').textContent]; }); assert.strictEqual(r[0], true); assert(/print/.test(r[1]));
+});

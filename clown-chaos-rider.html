@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.9.0">
+<meta name="version" content="0.9.1">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -714,7 +714,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.9.0';
+  CCR.VERSION = '0.9.1';
   CCR.VERSION_DATE = '30/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -6523,7 +6523,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.file = null; try { const raw = root.atob(url.split(',')[1]), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); this.file = new root.File([u], 'clown-chaos-rider.png', { type: 'image/png' }); } catch (x) { this.file = null; }
       let can = false; try { can = !!(this.file && root.navigator.share && root.navigator.canShare && root.navigator.canShare({ files: [this.file] })); } catch (x) { can = false; }
       const app = !!(root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform());
-      e['k-envia'].hidden = !can; e['k-baixa'].hidden = can || app; e['k-baixa'].href = url; e['k-nota'].textContent = can ? '' : app ? 'Para mandar a imagem, tire um print desta tela.' : 'Também dá para segurar a imagem e salvar.';
+      let framed = true; try { framed = root.top !== root; } catch (x) { framed = true; }      // dentro de outra página (o link do Claude) o navegador barra o download
+      e['k-envia'].hidden = !can; e['k-baixa'].hidden = can || app || framed; e['k-baixa'].href = url; e['k-nota'].textContent = can ? '' : app ? 'Para mandar a imagem, tire um print desta tela.' : framed ? 'Para guardar, segure a imagem ou tire um print.' : 'Também dá para segurar a imagem e salvar.';
       e['k-zap'].href = 'https://wa.me/?text=' + encodeURIComponent(this.message(L)); e.cartao.hidden = false; e.cartao.querySelector('.caixa').scrollTop = 0;
     }
     close() { this.el.cartao.hidden = true; }

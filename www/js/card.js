@@ -68,7 +68,8 @@
       this.file = null; try { const raw = root.atob(url.split(',')[1]), u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); this.file = new root.File([u], 'clown-chaos-rider.png', { type: 'image/png' }); } catch (x) { this.file = null; }
       let can = false; try { can = !!(this.file && root.navigator.share && root.navigator.canShare && root.navigator.canShare({ files: [this.file] })); } catch (x) { can = false; }
       const app = !!(root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform());
-      e['k-envia'].hidden = !can; e['k-baixa'].hidden = can || app; e['k-baixa'].href = url; e['k-nota'].textContent = can ? '' : app ? 'Para mandar a imagem, tire um print desta tela.' : 'Também dá para segurar a imagem e salvar.';
+      let framed = true; try { framed = root.top !== root; } catch (x) { framed = true; }      // dentro de outra página (o link do Claude) o navegador barra o download
+      e['k-envia'].hidden = !can; e['k-baixa'].hidden = can || app || framed; e['k-baixa'].href = url; e['k-nota'].textContent = can ? '' : app ? 'Para mandar a imagem, tire um print desta tela.' : framed ? 'Para guardar, segure a imagem ou tire um print.' : 'Também dá para segurar a imagem e salvar.';
       e['k-zap'].href = 'https://wa.me/?text=' + encodeURIComponent(this.message(L)); e.cartao.hidden = false; e.cartao.querySelector('.caixa').scrollTop = 0;
     }
     close() { this.el.cartao.hidden = true; }
