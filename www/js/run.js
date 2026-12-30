@@ -81,8 +81,9 @@
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
     get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
-    /* Quanto do gás sobra: o fôlego não corta a aceleração, só a enfraquece (nunca abaixo de GAS_MIN). */
-    get gasK() { return C.GAS_MIN + (1 - C.GAS_MIN) * clamp(this.fuel / C.FUEL, 0, 1); }
+    /* Força do gás, de 0 a 1. Com fôlego ela é quase cheia, mesmo de rodinhas quentes; sem fôlego sobra um resto
+       (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
+    get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -270,7 +271,7 @@
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
-        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * (1 - this.wear) * h;
+        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
         if (b.vy > -400) b.vy += C.GAS_PRESS * h;
       }
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
@@ -335,9 +336,9 @@
       } else {
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
-        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear * (this.gassing ? C.GAS_WEAR : 1)) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
-        if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * (1 - this.wear) * h;
+        if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;

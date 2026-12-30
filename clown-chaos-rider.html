@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.10.0">
+<meta name="version" content="0.10.1">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -237,6 +237,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-gas span { position: relative; text-shadow: var(--contorno); }
 #b-gas.baixo { background: conic-gradient(rgba(255, 138, 31, .95) calc(var(--f, 100) * 1%), rgba(43, 16, 54, .38) 0); }
 #b-gas.on { opacity: 1; } #b-gas.on::before { background: rgba(255, 198, 41, .72); }
+/* sem efeito agora (no ar ou sem fôlego): o botão fica cinza e diz o motivo */
+#b-gas.parado { opacity: .5; filter: grayscale(1); }
 #b-gas[hidden], .dev-aberto #b-gas, #ui.robo #b-gas { display: none; }
 #b-drone [data-ic] { margin: -6px 0 -7px; }
 #b-drone small { font-size: 14px; line-height: 1; }
@@ -741,7 +743,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.10.0';
+  CCR.VERSION = '0.10.1';
   CCR.VERSION_DATE = '30/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -846,7 +848,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* dedo parado no chão: acelera (px/s²) até GAS_V, gastando fôlego (s). Cada atropelamento devolve um pouco,
        e o fôlego é limitado para a corrida sempre terminar. */
     /* perto do chão (até GAS_AIR px) o gás também vale: empurra para a frente e puxa para a pista */
-    GAS: 1700, GAS_V: 1250, GAS_T: 0.06, FUEL_REGEN: 1.0, GAS_MIN: 0.35, GAS_AIR: 240, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 8, FUEL_BACK: 1.5,
+    GAS: 1700, GAS_V: 1250, GAS_WEAR: 0.15, GAS_LOW: 0.3, GAS_T: 0.06, FUEL_REGEN: 1.0, GAS_MIN: 0.35, GAS_AIR: 240, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 8, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
@@ -2502,8 +2504,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
     get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
-    /* Quanto do gás sobra: o fôlego não corta a aceleração, só a enfraquece (nunca abaixo de GAS_MIN). */
-    get gasK() { return C.GAS_MIN + (1 - C.GAS_MIN) * clamp(this.fuel / C.FUEL, 0, 1); }
+    /* Força do gás, de 0 a 1. Com fôlego ela é quase cheia, mesmo de rodinhas quentes; sem fôlego sobra um resto
+       (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
+    get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -2691,7 +2694,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const parked = !this.started && launch;
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
-        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * (1 - this.wear) * h;
+        if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
         if (b.vy > -400) b.vy += C.GAS_PRESS * h;
       }
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
@@ -2756,9 +2759,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       } else {
         const s = Math.sign(v), slow = Math.abs(v) < 260 ? 1.7 : 1;
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
-        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
+        v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear * (this.gassing ? C.GAS_WEAR : 1)) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
-        if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * (1 - this.wear) * h;
+        if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
       b.vx += (v - v0) * cos; b.vy += (v - v0) * sin;
@@ -7204,7 +7207,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
-      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gas); }
+      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gassing); const why = !(r.grounded || r.lowFly) ? 'No ar' : r.gasK < 0.08 ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = (this.gasWait || 0) + 1;
+        const txt = why === 'Gás' || this.gasWait < 14 ? 'Gás' : why; if (L.g !== txt) { L.g = txt; gb.firstElementChild.textContent = txt; gb.classList.toggle('parado', txt !== 'Gás'); } }
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }
@@ -7234,7 +7238,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function clean(r) {
     if (!r || typeof r !== 'object') return null;
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
-    for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax']) q[k] = num(r[k]);
+    for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax', 'gasDedo', 'gasUso']) q[k] = num(r[k]);
     q.fase = String(r.fase || '').slice(0, 14); if (r.id) q.id = String(r.id).slice(0, 40);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
@@ -7257,16 +7261,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!this.on) return;
       if (this.cur) this.end('recomeçou', now);
       if (this.last && (!id || this.last.id === id)) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
-      this.run = run; this.frames = 0; this.time = 0; this.vmax = 0;
+      this.run = run; this.frames = 0; this.time = 0; this.vmax = 0; this.dedo = 0; this.uso = 0;
       this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0 };
     }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
-    frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++; }
+    frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
+      if (this.run && this.run.gas) this.dedo += dt; if (this.run && this.run.gassing) this.uso += dt; }     // gás: tempo com o dedo e tempo que acelerou de fato
     pause() { if (this.cur) this.cur.pausas++; }
     end(how, now) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
-      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', fps: this.time ? num(this.frames / this.time) : 0 });
+      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
       this.last = r; this.endedAt = now; this.save();
     }
@@ -7278,7 +7283,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...R.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
-      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` +
+      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }

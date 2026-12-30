@@ -222,6 +222,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-gas span { position: relative; text-shadow: var(--contorno); }
 #b-gas.baixo { background: conic-gradient(rgba(255, 138, 31, .95) calc(var(--f, 100) * 1%), rgba(43, 16, 54, .38) 0); }
 #b-gas.on { opacity: 1; } #b-gas.on::before { background: rgba(255, 198, 41, .72); }
+/* sem efeito agora (no ar ou sem fôlego): o botão fica cinza e diz o motivo */
+#b-gas.parado { opacity: .5; filter: grayscale(1); }
 #b-gas[hidden], .dev-aberto #b-gas, #ui.robo #b-gas { display: none; }
 #b-drone [data-ic] { margin: -6px 0 -7px; }
 #b-drone small { font-size: 14px; line-height: 1; }

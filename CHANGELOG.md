@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.10.1 (30/12/2026)
+- **Gás corrigido:** com as rodinhas quentes ele quase não acelerava (depois de uns 2 minutos e meio de corrida). Agora rende cheio enquanto há fôlego.
+- O botão só acende quando está acelerando de verdade; no ar ou sem fôlego fica cinza e diz o motivo.
+- O log do jogador registra quanto tempo o Gás foi segurado e quanto acelerou.
+
 ## 0.10.0 (30/12/2026)
 - **Botão Jogador** no menu: digite o nome e o jogo cria a identificação `idJogadorNome`. Ali ficam a gravação e o log, separados por pessoa.
 - **Botão DEV** só com o robô (identificação sempre `DEV`). O Auto-Aprendiz agora tem três botões: Testar, Relatório e Mais. Testar funciona com um toque, sem precisar jogar antes.

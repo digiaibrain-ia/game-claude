@@ -380,7 +380,8 @@
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
-      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gas); }
+      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gassing); const why = !(r.grounded || r.lowFly) ? 'No ar' : r.gasK < 0.08 ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = (this.gasWait || 0) + 1;
+        const txt = why === 'Gás' || this.gasWait < 14 ? 'Gás' : why; if (L.g !== txt) { L.g = txt; gb.firstElementChild.textContent = txt; gb.classList.toggle('parado', txt !== 'Gás'); } }
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

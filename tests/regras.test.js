@@ -303,3 +303,7 @@ test('ventilador: sopra para cima quem cai na coluna de ar, uma vez só, e não 
 test('socorro: se o drone some no meio do caminho, a corrida ainda termina', () => {
   const f = fly({ vx: 0, alt: 0 }), r = f.run; r.t = 60; r.sos = 2; r.sosUsed = true; assert(r.rescue()); r.drone.mode = 'off'; r.drone.wait = 1e9; r.charges = 0; let n = 0; while (!r.over && n++ < 20000) { r.charges = 0; r.step(1 / 60); } assert(r.over, 'não terminou');
 });
+test('gás: rodinhas quentes não matam a aceleração enquanto há fôlego', () => {
+  for (const wear of [0, 1]) { const r = fly({ vx: 0, alt: 0 }).run; r.wear = wear; r.fuel = 8; assert(r.gasK > 0.8, `calor ${wear}: ${r.gasK}`); }
+  const r = fly({ vx: 0, alt: 0 }).run; r.wear = 1; r.fuel = 0; assert(r.gasK < 0.01, 'quente e sem fôlego não acelera'); r.wear = 0; assert(r.gasK > 0.3);
+});
