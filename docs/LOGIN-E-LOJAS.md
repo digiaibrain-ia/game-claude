@@ -32,8 +32,17 @@ No celular, o login precisa usar a tela nativa do Google/Apple, e não uma pági
 - Guardar o mínimo: identificador da conta, progresso (estrelas, veículos, melhorias) e recordes.
 - Cada jogador só pode ler e alterar os próprios dados (no Supabase: Row Level Security).
 - LGPD: política de privacidade, consentimento e exclusão dos dados.
-- **Decidir o público-alvo.** Um jogo de palhaço pode atrair crianças, e isso muda as regras de
-  login, coleta de dados e anúncios nas duas lojas.
+- **Público definido: adultos e adolescentes.** Como há adolescentes, vale o ECA Digital
+  (Lei 15.211/2025). Ele veda caixa de recompensa em jogo de acesso provável por eles: não vender
+  itens sorteados (o Baú de Cartas atual entrega quantidade fixa). Revisar a lei antes de publicar.
+
+## Supabase ou Neon?
+
+Os dois guardam os dados bem. A diferença está no login dentro do app de celular.
+O Supabase aceita a tela nativa do Google e da Apple com o login dele. No login gerenciado do Neon
+não encontramos suporte a essa tela: o Google abre o navegador, e o caminho nativo pede hospedar o
+Better Auth por conta própria. **Sugestão: Supabase.** O Neon faz sentido se você já o usa em outro
+projeto e aceita mais trabalho no login.
 
 ## Publicar nas lojas
 
@@ -66,7 +75,7 @@ Ou seja: do começo ao fim sem você **não** é possível, mas a programação 
 
 ## Ordem sugerida
 
-1. Decidir público-alvo e formas de login.
+1. Decidir formas de login e o serviço (Supabase ou Neon).
 2. Login e progresso na nuvem (branch `login`), testados no navegador.
 3. Login nativo no Android, testado no seu celular.
 4. Contas nas lojas e teste fechado (comece cedo: os 14 dias contam).
