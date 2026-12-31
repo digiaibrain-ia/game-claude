@@ -26,7 +26,9 @@
     // nome ou apelido de quem testa o jogo (vai nos logs) e se a pergunta já foi feita
     d.tester = typeof r.tester === 'string' ? r.tester.replace(/\s+/g, ' ').trim().slice(0, 24) : ''; d.asked = r.asked === true;
     d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
-    d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
+    // compras à espera do pagamento, da mais antiga para a mais nova (nas versões até 0.11 era uma só, solta); null se não há
+    const wait = (Array.isArray(r.pending) ? r.pending : [r.pending]).filter(w => w && typeof w.id === 'string' && w.id.length < 60).slice(-20).map(w => ({ id: w.id, had: txs(w.had) }));
+    d.pending = wait.length ? wait : null;
     // brindes: último baú aberto e degrau de cada missão
     const day = r.daily && typeof r.daily.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) ? r.daily.day : '';
     d.daily = { day, streak: day ? int(r.daily.streak, CCR.GIFTS.daily.length) : 0 };
@@ -44,10 +46,19 @@
   class Store {
     constructor() { this.data = clean(null); this.persistent = true; }
     load() {
-      let raw = null;
-      try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
+      let text = null, raw = null;
+      try { text = root.localStorage.getItem(KEY); raw = JSON.parse(text); } catch (e) { raw = null; }
+      if (text && !raw) try { root.localStorage.setItem(KEY + ':estragado', text); } catch (e) { /* sem espaço para a cópia */ }      // não deixa o próximo save apagar o que não deu para ler
       this.data = clean(raw);
       return this.data;
+    }
+    /* Outra aba gravou: adota o que está no disco antes de mexer, para uma não apagar o que a outra ganhou.
+       O objeto continua o mesmo, porque outras partes do jogo guardam referência a ele. */
+    sync() {
+      let raw = null; if (!this.persistent) return false;                  // aqui há progresso que ainda não coube no disco
+      try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
+      if (!raw || typeof raw !== 'object') return false;
+      Object.assign(this.data, clean(raw)); return true;
     }
     save() {
       try { root.localStorage.setItem(KEY, JSON.stringify(this.data)); this.persistent = true; } catch (e) { this.persistent = false; }

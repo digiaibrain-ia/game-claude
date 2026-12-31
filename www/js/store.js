@@ -46,27 +46,47 @@
       return this.starting;
     }
 
+    /* Compras anotadas à espera do pagamento (a lista vazia é guardada como null). */
+    get waiting() { return this.store.data.pending || []; }
+    set waiting(list) { this.store.data.pending = list.length ? list.slice(-20) : null; }
+    /* Tira uma anotação só, comparando o conteúdo (a sincronia entre abas recria os objetos); das iguais, a mais nova. */
+    forget(entry) { const text = JSON.stringify(entry), list = this.waiting.slice(), i = list.map(w => JSON.stringify(w)).lastIndexOf(text); if (i >= 0) list.splice(i, 1); this.waiting = list; }
+    /* Transações deste pacote no histórico que a anotação não conhecia e que ainda não foram entregues. */
+    unseen(info, entry) {
+      const done = this.store.data.purchases;
+      return ((info && info.nonSubscriptionTransactions) || []).filter(x => x.productIdentifier === entry.id && entry.had.indexOf(x.transactionIdentifier) < 0 && done.indexOf(x.transactionIdentifier) < 0);
+    }
+    seen(tx) { const list = this.store.data.purchases; if (list.indexOf(tx) < 0) { list.push(tx); if (list.length > 200) list.shift(); } }
+
     /* Entrega um pacote. Cada transação dá estrelas uma vez só. */
-    grant(p, tx) {
+    grant(p, tx, entry) {
       const d = this.store.data;
-      if (d.purchases.indexOf(tx) < 0) { if (p.stars) this.store.earn(p.stars); if (p.gems || p.cards) { const cards = {}; if (p.cards) for (const u of CCR.UPGRADES) cards[u.id] = p.cards; this.store.loot({ gems: p.gems, cards }); } d.purchases.push(tx); if (d.purchases.length > 200) d.purchases.shift(); }
+      if (d.purchases.indexOf(tx) < 0) {
+        if (p.stars) this.store.earn(p.stars);
+        if (p.gems || p.cards) { const cards = {}; if (p.cards) for (const u of CCR.UPGRADES) cards[u.id] = p.cards; this.store.loot({ gems: p.gems, cards }); }
+        this.seen(tx);
+      }
       if (p.flag) d[p.flag] = true;
-      if (d.pending && d.pending.id === p.id) d.pending = null;
+      if (entry) this.forget(entry);
       this.store.save();
     }
     /* Itens permanentes voltam pelo histórico da conta; compra paga e não entregue (o app fechou
-       no meio) é entregue agora. */
+       no meio, a rede caiu, o pagamento foi aprovado depois) é entregue agora. */
     apply(info) {
       const d = this.store.data, restored = [];
       if (!info) return restored;
       for (const p of PRODUCTS) if (p.flag && (info.allPurchasedProductIdentifiers || []).indexOf(p.id) >= 0) { if (!d[p.flag]) restored.push(p); d[p.flag] = true; }
-      const w = d.pending, p = w && this.product(w.id);
-      if (p) {
-        const t = (info.nonSubscriptionTransactions || []).find(x => x.productIdentifier === w.id && w.had.indexOf(x.transactionIdentifier) < 0 && d.purchases.indexOf(x.transactionIdentifier) < 0);
-        if (t) this.grant(p, t.transactionIdentifier);
-      }
+      for (const w of this.waiting.slice()) { const p = this.product(w.id), t = p && this.unseen(info, w)[0]; if (t) this.grant(p, t.transactionIdentifier, w); }
       this.store.save();
       return restored;
+    }
+    /* O jogo voltou para a frente: confere se algum pagamento em espera foi aprovado. Devolve quantos chegaram.
+       Durante uma compra não entrega nada: quem entrega é a própria compra, senão sairia em dobro. */
+    sync() {
+      if (this.mode !== 'native' || this.busy || !this.waiting.length) return Promise.resolve(0);
+      const before = this.waiting.length, count = () => before - this.waiting.length;
+      if (!this.ready) return this.init().then(count);
+      return this.call('getCustomerInfo').then(r => { if (this.busy) return 0; this.apply(r.customerInfo); return Math.max(0, count()); }).catch(() => 0);
     }
 
     /* Devolve { status }: 'ok', 'cancel', 'owned', 'pending', 'off', 'busy' ou 'error'. */
@@ -91,32 +111,47 @@
     }
     receipt() { try { const r = JSON.parse(this.env.localStorage.getItem(SANDBOX_KEY)); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
     buyNative(p) {
-      const d = this.store.data, clear = () => { d.pending = null; this.store.save(); };
       return this.init().then(ok => {
         if (!ok || !this.skus[p.id]) return 'off';
-        // anota o que já existia: se o app morrer durante a compra, a transação nova é reconhecida
         return this.call('getCustomerInfo').then(r => {
-          d.pending = { id: p.id, had: (r.customerInfo.nonSubscriptionTransactions || []).filter(x => x.productIdentifier === p.id).map(x => x.transactionIdentifier) }; this.store.save();
+          // uma tentativa anterior deste pacote já tinha sido paga: entrega e não cobra de novo
+          const owed = this.waiting.filter(w => w.id === p.id).length; this.apply(r.customerInfo);
+          if (this.waiting.filter(w => w.id === p.id).length < owed) return 'ok';
+          // anota o que já existia: se o app morrer durante a compra, a transação nova é reconhecida
+          const entry = { id: p.id, had: (r.customerInfo.nonSubscriptionTransactions || []).filter(x => x.productIdentifier === p.id).map(x => x.transactionIdentifier) };
+          this.waiting = this.waiting.concat(entry); this.store.save();
+          const drop = () => { this.forget(entry); this.store.save(); };
           return this.call('purchaseStoreProduct', { product: this.skus[p.id] }).then(res => {
-            this.grant(p, res.transaction.transactionIdentifier); return 'ok';
+            // o número no recibo da hora pode ser outro no histórico: marca os dois, para uma anotação velha não entregar de novo
+            const tx = res.transaction.transactionIdentifier, fresh = this.unseen(res.customerInfo, entry);
+            const same = fresh.find(x => x.transactionIdentifier === tx) || fresh.sort((a, b) => (Date.parse(b.purchaseDate) || 0) - (Date.parse(a.purchaseDate) || 0))[0];
+            if (same && same.transactionIdentifier !== tx) this.seen(same.transactionIdentifier);
+            this.grant(p, tx, entry); return 'ok';
           }, e => {
             const code = String((e && e.code) || ''), cancelled = code === CANCELLED || !!(e && e.data && e.data.userCancelled);
-            if (cancelled) { clear(); return 'cancel'; }
+            if (cancelled) { drop(); return 'cancel'; }
             if (code === PENDING) return 'pending';
-            if (code === ALREADY) { clear(); return this.restore().then(() => (this.owns(p.id) ? 'owned' : 'error')); }
+            if (code === ALREADY) { drop(); return this.call('restorePurchases').then(r => { this.apply(r.customerInfo); return this.owns(p.id) ? 'owned' : 'error'; }); }
             return 'error';
           });
         });
       });
     }
 
-    /* Obrigatório na App Store. Devolve { status: 'ok' | 'none' | 'off' | 'error', restored }.
+    /* Obrigatório na App Store. Devolve { status: 'ok' | 'none' | 'off' | 'busy' | 'error', restored }.
        Devolve os itens permanentes; estrelas já entregues não voltam. */
     restore() {
-      const result = list => ({ status: list.length ? 'ok' : 'none', restored: list });
+      const result = list => ({ status: list.length ? 'ok' : 'none', restored: list }), busy = { status: 'busy', restored: [] };
+      if (this.busy) return Promise.resolve(busy);
       if (this.mode === 'off') return Promise.resolve({ status: 'off', restored: [] });
       if (this.mode === 'sandbox') return Promise.resolve(result(this.apply({ allPurchasedProductIdentifiers: this.receipt() })));
-      return this.init().then(() => this.call('restorePurchases')).then(r => result(this.apply(r.customerInfo))).catch(() => ({ status: 'error', restored: [] }));
+      const before = this.waiting.map(w => this.product(w.id));
+      return this.init().then(() => this.call('restorePurchases')).then(r => {
+        if (this.busy) return busy;                                    // uma compra começou no meio: ela mesma entrega
+        const list = this.apply(r.customerInfo), left = this.waiting.map(w => w.id);
+        for (const p of before) { const i = p ? left.indexOf(p.id) : 0; if (p && i >= 0) left.splice(i, 1); else if (p && list.indexOf(p) < 0) list.push(p); }      // avisa também o que estava à espera e chegou
+        return result(list);
+      }).catch(() => ({ status: 'error', restored: [] }));
     }
   }
   IAP.PRODUCTS = PRODUCTS; IAP.SANDBOX_KEY = SANDBOX_KEY;

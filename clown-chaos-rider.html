@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.11.0">
+<meta name="version" content="0.11.1">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -743,8 +743,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.11.0';
-  CCR.VERSION_DATE = '30/12/2026';
+  CCR.VERSION = '0.11.1';
+  CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -2425,7 +2425,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 </script>
 <script>
 /* run.js — as regras de uma corrida, do topo da ladeira até parar.
-   Junta física, mundo, cargas, drone e combos. Não desenha nem toca som: avisa o que
+   Junta física, mundo, cargas e combos; o Super Drone está em run-drone.js e os itens da
+   pista em run-itens.js. Não desenha nem toca som: avisa o que
    aconteceu por this.emit(evento, a, b, c), e o main.js reage com partículas, sons,
    textos e câmera. Por isso a mesma regra roda no jogo e nos robôs de teste. */
 (function (root) {
@@ -2434,10 +2435,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
   const C = CCR.CFG, circus = CCR.circus;
-
-  const HANG = 158;            // distância do centro do drone até o piloto pendurado
-  const GRAB = 96;             // raio para se agarrar ao trapézio
-  const LURE = 1700;           // até onde o drone percebe um risco na direção dele
 
   class Run {
     constructor(emit) {
@@ -2513,12 +2510,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
-
-    get callsLeft() { return this.calls + this.free; }
-    droneWait(k) {
-      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
-      return base * (this.pro ? CCR.DRONE_PRO.wait : 1) * (0.75 + this.world.airRnd() * 0.5);
-    }
 
     /* ================= entradas do jogador ================= */
 
@@ -2623,35 +2614,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.lure(dx, dy);
       return true;
     }
-    /* Riscar na direção do drone chama a atenção dele: ele vem buscar. Mirar compensa. */
-    lure(dx, dy) {
-      const d = this.drone, b = this.body;
-      if (d.mode !== 'cross' || d.sure) return;
-      const tx = d.x - b.x, ty = d.y + HANG - b.y, dist = Math.hypot(tx, ty);
-      if (dist > LURE || tx * dx + ty * dy < 0.72 * dist) return;
-      d.sure = true; d.t = 0; d.lag = 0.5;
-      this.emit('drone-wink', d.x, d.y);
-    }
-
-    /* Segunda chance: o drone desce, pega o piloto parado e o devolve ao ar. */
-    rescue() {
-      if (!(this.sos > 0) || this.over) return false;
-      this.sos = 0; this.stopT = 0; this.healed += 45;               // e as rodinhas ganham um trato
-      Object.assign(this.drone, { mode: 'call', t: 0, x: this.body.x - 900, y: this.body.y - 700, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true, rescue: true });
-      this.emit('rescue');
-      return true;
-    }
-    callDrone() {
-      if (this.sos > 0) return this.rescue();
-      const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
-      if (this.free > 0) this.free--; else this.calls--;
-      Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
-      this.emit('drone-call');
-      return true;
-    }
-    /* Durante a subida, arrastar para os lados move o drone (v entre -1 e 1). */
-    steer(v) { this.drone.steer = clamp(v, -1, 1); }
 
     /* ================= passo da simulação ================= */
     step(dt) {
@@ -2869,7 +2831,260 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.emit('boing', b.x, b.y + FOOT, up);
     }
 
-    /* ---------- obstáculos, estrelas e recargas ---------- */
+    /* ---------- pinball espacial ---------- */
+    hitPlanets(h) {
+      const b = this.body, P = this.world.planets;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i];
+        if (p.born < 0.3) continue;
+        const dx = p.x - b.x, dy = p.y - b.y, near = p.r + 260;
+        if (dx > near || dx < -near || dy > near || dy < -near) continue;
+        const d = Math.hypot(dx, dy);
+        if (d < near && b.vx * dx + b.vy * dy > 0) {       // atração leve só na chegada
+          const pull = 620 * (1 - (d - p.r) / 260) * h / (d || 1);
+          b.vx += dx * pull; b.vy += dy * pull;
+        }
+        // o empurrão enfraquece ao repetir o mesmo planeta e ao longo do combo: a queda de
+        // volta à Terra sempre chega
+        const tired = Math.max(0.5, Math.pow(0.84, p.hits)) * Math.max(C.TIRED_MIN, 1 - C.TIRED * this.combo);
+        const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
+        const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
+        if (!hit) continue;
+        /* direção com sorte, como num pinball: quicar embaixo do planeta também pode jogar para cima, e todo quique abre ou fecha um pouco */
+        const rr = this.world.giftRnd, sp0 = b.speed;
+        if (b.vy > -120 && rr() < C.PLANET_UP * tired) { const a = -Math.PI / 2 + (rr() - 0.5) * 1.7; b.vx = Math.cos(a) * sp0 * 0.95; b.vy = Math.sin(a) * sp0 * 0.95; }
+        else { const a = (rr() - 0.5) * C.PLANET_JITTER, ca = Math.cos(a), sa = Math.sin(a), ux = b.vx, uy = b.vy; b.vx = ux * ca - uy * sa; b.vy = uy * ca + ux * sa; }
+        if (Math.abs(b.vx) < 190) b.vx += (b.vx < -40 ? -1 : 1) * 150;   // evita quicar parado no mesmo topo
+        const top = 1450, v = b.speed;
+        if (v > top) { b.vx *= top / v; b.vy *= top / v; }
+        const nx = (b.x - p.x) / (p.r + FOOT), ny = (b.y - p.y) / (p.r + FOOT);
+        p.hits++; p.squash = -0.2; p.sv = 0; p.nx = nx; p.ny = ny; p.mood = 0.9; p.glow = 1;
+        this.combo++; this.visit++; this.comboBest = Math.max(this.comboBest, this.combo);
+        const m = CCR.comboMult(this.combo), up = m > this.mult;
+        this.mult = m;
+        this.world.burst(p.x + nx * (p.r + 24), p.y + ny * (p.r + 24), nx, ny, 2);
+        this.emit('planet', p, nx, ny);
+        if (up) { if (m > 2) this.world.shower(b.x, b.y, 3 + m); this.emit('mult', m); }
+      }
+    }
+    enterSpace() {
+      this.setPhase('SPACE_PINBALL'); this.spaceT = 0;
+      if (!this.world.field) this.world.lightField(this.body.x, this.body.y);
+    }
+    leaveSpace() {
+      this.setPhase('FLYING');
+      // o combo vira embalo: quem quicou bastante volta como um cometa, e com buzinas
+      const b = this.body, n = Math.min(30, this.visit), horns = Math.min(this.maxCharges - this.charges, 1 + Math.floor(n / 6));
+      b.vx = Math.max(b.vx, this.keepV * C.BACK_KEEP, C.BACK_MIN) + n * C.BACK_HIT; b.vy = Math.max(b.vy, 500);
+      this.charges += horns; this.visit = 0; this.keepV = 0;
+      this.combo = 0; this.mult = 1;
+      if (this.drone.mode === 'off') this.drone.wait = Math.max(this.drone.wait, 5);
+      this.emit('reentry', horns, n);
+    }
+
+    /* ---------- acompanhamento e fim da corrida ---------- */
+    track(dt) {
+      const b = this.body;
+      if (!(b.x === b.x && b.y === b.y && b.vx === b.vx && b.vy === b.vy)) {      // número inválido: recomeça do chão
+        b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
+      }
+      this.maxX = Math.max(this.maxX, b.x);
+      if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
+      if (this.over) return;
+      if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
+      // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
+      if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
+      if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
+      if (this.phase === 'FLYING') {
+        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
+        this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
+        const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
+        if (this.t > C.MAX_TIME) this.finish();
+        else if (this.stopT > limit) {
+          if (!this.sosUsed && this.t > 8 && this.t < C.MAX_TIME - 90) { this.sosUsed = true; this.sos = 3; this.emit('sos'); }
+          else this.finish();
+        }
+      } else if (this.t > C.MAX_TIME) this.finish();
+    }
+    finish() {
+      if (this.over) return;
+      this.over = true;
+      if (this.drone.mode === 'cross') this.drone.sure = false;
+      this.emit('end', this.summary());
+    }
+    summary() {
+      return {
+        distance: this.distance, altitude: Math.floor(this.maxAlt), combo: this.comboBest,
+        stars: this.stars, flips: this.flips, time: this.t, golds: this.golds
+      };
+    }
+  }
+  /* As regras de um assunto só moram em arquivo próprio (run-drone.js, run-itens.js) e entram aqui: mesmos nomes, mesmo `this`. */
+  Run.part = P => { for (const n of Object.getOwnPropertyNames(P.prototype)) if (n !== 'constructor') Object.defineProperty(Run.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)); };
+
+  CCR.Run = Run;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* run-drone.js — o Super Drone dentro da corrida: quando passa, como persegue, a carona até o
+   espaço, o chamado e o socorro. Parte da classe Run (veja Run.part em run.js); só regras. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { clamp, damp, wrap } = CCR.math;
+  const { gravityAt, FOOT } = CCR.physics;
+  const C = CCR.CFG;
+
+  const HANG = 158;            // distância do centro do drone até o piloto pendurado
+  const GRAB = 96;             // raio para se agarrar ao trapézio
+  const LURE = 1700;           // até onde o drone percebe um risco na direção dele
+
+  CCR.Run.part(class {
+    get callsLeft() { return this.calls + this.free; }
+    droneWait(k) {
+      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
+      return base * (this.pro ? CCR.DRONE_PRO.wait : 1) * (0.75 + this.world.airRnd() * 0.5);
+    }
+
+    /* Riscar na direção do drone chama a atenção dele: ele vem buscar. Mirar compensa. */
+    lure(dx, dy) {
+      const d = this.drone, b = this.body;
+      if (d.mode !== 'cross' || d.sure) return;
+      const tx = d.x - b.x, ty = d.y + HANG - b.y, dist = Math.hypot(tx, ty);
+      if (dist > LURE || tx * dx + ty * dy < 0.72 * dist) return;
+      d.sure = true; d.t = 0; d.lag = 0.5;
+      this.emit('drone-wink', d.x, d.y);
+    }
+
+    /* Segunda chance: o drone desce, pega o piloto parado e o devolve ao ar. */
+    rescue() {
+      if (!(this.sos > 0) || this.over) return false;
+      this.sos = 0; this.stopT = 0; this.healed += 45;               // e as rodinhas ganham um trato
+      Object.assign(this.drone, { mode: 'call', t: 0, x: this.body.x - 900, y: this.body.y - 700, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true, rescue: true });
+      this.emit('rescue');
+      return true;
+    }
+    callDrone() {
+      if (this.sos > 0) return this.rescue();
+      const d = this.drone;
+      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.free > 0) this.free--; else this.calls--;
+      Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
+      this.emit('drone-call');
+      return true;
+    }
+    /* Durante a subida, arrastar para os lados move o drone (v entre -1 e 1). */
+    steer(v) { this.drone.steer = clamp(v, -1, 1); }
+
+    stepDrone(dt) {
+      const d = this.drone, b = this.body;
+      d.t += dt;
+      switch (d.mode) {
+        case 'off':
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
+            d.wait -= dt;
+            if (d.wait <= 0 && b.speed > 120) this.sendDrone();
+          }
+          break;
+        case 'cross': {
+          // cruza mais devagar que o piloto, balançando; perto dele, chega um pouco para o lado certo
+          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty);
+          if (d.sure) {                                  // na primeira corrida, ou se o risco apontou para ele
+            const u = Math.min(1, d.t / d.lag);
+            d.vx = damp(d.vx, b.vx + tx * 2.6, 4 * u, dt); d.vy = damp(d.vy, b.vy + ty * 2.6, 4 * u, dt);
+          } else {
+            const pull = dist < 430 ? 1 - dist / 430 : 0;
+            const chase = clamp((b.y - 90 - HANG - d.y) * 1.1, -360, 360);         // mantém-se um pouco acima do piloto
+            d.vx = damp(d.vx, d.base + pull * (b.vx + tx * 2 - d.base), 3, dt);
+            d.vy = damp(d.vy, chase + Math.sin(d.t * 2.1) * 46 + pull * (b.vy + ty * 2), 3, dt);
+          }
+          d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
+          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
+          if (dist < GRAB && !this.held) this.grab();
+          else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
+          else if (d.sure && d.t > 9) this.droneGone();
+          break;
+        }
+        case 'call': {
+          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty), k = 2.2 + d.t * 3.4;
+          d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
+          d.x += d.vx * dt; d.y += d.vy * dt;
+          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
+          if (!this.held && (dist < GRAB || d.t > 3)) this.grab();
+          break;
+        }
+        case 'boom':
+          if (d.t > 1.6) this.droneGone();
+          break;
+      }
+    }
+    sendDrone() {
+      const d = this.drone, b = this.body, r = this.world.airRnd;
+      const ahead = clamp(b.vx, 200, 1400) * 1.1 + 760;
+      const x = b.x + ahead, floor = this.terrain.base(x) - HANG - 200;
+      Object.assign(d, { mode: 'cross', t: 0, x, y: Math.min(floor, b.y - HANG + r.range(-260, 60)), vx: 0, vy: 0, tilt: 0, power: 0.4 });
+      d.base = b.vx * 0.42; d.vx = d.base;
+      this.emit('drone-spawn');
+    }
+    droneGone() { this.drone.mode = 'off'; this.drone.sure = false; this.drone.wait = this.droneWait(1); this.emit('drone-gone'); }
+
+    grab() {
+      const d = this.drone, b = this.body;
+      d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
+      d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
+      d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
+      if (d.rescue) d.top = -b.y + 4200;                          // o socorro sobe só o bastante para voltar ao jogo
+      this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
+      this.lifts++; this.stopT = 0; this.spun = 0;
+      this.setPhase('DRONE_ASCENT');
+      this.emit('grab');
+    }
+    /* Subida: meio segundo de suspense e depois disparo vertical até o topo. */
+    liftSub(h) {
+      const d = this.drone, b = this.body;                // d.t anda em stepDrone
+      const vtop = 3700 + 260 * this.levels.drone;
+      if (d.t < 0.6) { d.vy = damp(d.vy, 60, 7, h); d.power = damp(d.power, 0.75, 4, h); }
+      else { d.vy = Math.max(-vtop, d.vy - (3000 + 300 * this.levels.drone) * h); d.power = damp(d.power, 1, 4, h); }
+      d.vx = damp(d.vx, d.steer * 620 + (d.x0 - d.x) * 0.5, 5, h);
+      d.x = Math.max(C.WALL_X + 120, d.x + d.vx * h); d.y += d.vy * h;
+      d.tilt = damp(d.tilt, clamp(d.vx / 1500, -0.4, 0.4), 6, h);
+      const sway = Math.sin(this.t * 5.2) * 0.07 - d.vx * 0.00042;
+      b.x = d.x + Math.sin(-sway) * HANG; b.y = d.y + Math.cos(sway) * HANG;
+      const low = b.y - (this.terrain.height(b.x) - FOOT - 4);
+      if (low > 0) { d.y -= low; b.y -= low; d.vy = Math.min(d.vy, 0); }
+      b.vx = d.vx; b.vy = d.vy; b.a = damp(wrap(b.a), sway * 1.4, 9, h); b.w = 0;
+      b.touchT = 1; b.wheelT = 1;
+      this.gf = gravityAt(-b.y);
+      while (d.starY > b.y - 2600 && -d.starY < d.top - 1500) { this.world.liftStar(d.x0, d.starY, d.starI++); d.starY -= 320; }
+      if (-d.y >= d.top) this.release();
+    }
+    release() {
+      const d = this.drone, b = this.body;
+      d.mode = 'boom'; d.t = 0; d.vx = 0; d.vy = 0;
+      b.vx = 240 + d.steer * 160; b.vy = -520; b.w = 5;
+      this.emit('boom', d.x, d.y);
+      if (d.rescue) {
+        d.rescue = false; b.vx = 900; b.vy = -600;
+        this.charges = Math.min(this.maxCharges, this.charges + 3); this.setPhase('FLYING');
+        return;
+      }
+      this.world.field = false;
+      this.enterSpace();
+    }
+  });
+  CCR.Run.HANG = HANG;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* run-itens.js — tudo o que o palhaço toca pelo caminho: obstáculos, estrelas, constelações, recargas,
+   cartas, ingresso e balão-presente. Parte da classe Run (veja Run.part em run.js); só regras. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { FOOT } = CCR.physics;
+  const C = CCR.CFG, circus = CCR.circus;
+
+  CCR.Run.part(class {
     touchItems(h) {
       const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
       const lift = this.drone.mode === 'lift', reach = this.phase === 'SPACE_PINBALL' ? 190 : lift ? 150 : 118;
@@ -3000,195 +3215,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       else { n *= this.ticket; this.stars += n; }
       this.emit('gift', kind, n, it);
     }
-
-    /* ---------- pinball espacial ---------- */
-    hitPlanets(h) {
-      const b = this.body, P = this.world.planets;
-      for (let i = 0; i < P.length; i++) {
-        const p = P[i];
-        if (p.born < 0.3) continue;
-        const dx = p.x - b.x, dy = p.y - b.y, near = p.r + 260;
-        if (dx > near || dx < -near || dy > near || dy < -near) continue;
-        const d = Math.hypot(dx, dy);
-        if (d < near && b.vx * dx + b.vy * dy > 0) {       // atração leve só na chegada
-          const pull = 620 * (1 - (d - p.r) / 260) * h / (d || 1);
-          b.vx += dx * pull; b.vy += dy * pull;
-        }
-        // o empurrão enfraquece ao repetir o mesmo planeta e ao longo do combo: a queda de
-        // volta à Terra sempre chega
-        const tired = Math.max(0.5, Math.pow(0.84, p.hits)) * Math.max(C.TIRED_MIN, 1 - C.TIRED * this.combo);
-        const kick = CCR.PLANETS[p.type].kick * (1 + 0.03 * this.levels.bounce) * tired;
-        const hit = b.bounceOff(p.x, p.y, p.r, kick, 0.82 + 0.025 * this.levels.bounce);
-        if (!hit) continue;
-        /* direção com sorte, como num pinball: quicar embaixo do planeta também pode jogar para cima, e todo quique abre ou fecha um pouco */
-        const rr = this.world.giftRnd, sp0 = b.speed;
-        if (b.vy > -120 && rr() < C.PLANET_UP * tired) { const a = -Math.PI / 2 + (rr() - 0.5) * 1.7; b.vx = Math.cos(a) * sp0 * 0.95; b.vy = Math.sin(a) * sp0 * 0.95; }
-        else { const a = (rr() - 0.5) * C.PLANET_JITTER, ca = Math.cos(a), sa = Math.sin(a), ux = b.vx, uy = b.vy; b.vx = ux * ca - uy * sa; b.vy = uy * ca + ux * sa; }
-        if (Math.abs(b.vx) < 190) b.vx += (b.vx < -40 ? -1 : 1) * 150;   // evita quicar parado no mesmo topo
-        const top = 1450, v = b.speed;
-        if (v > top) { b.vx *= top / v; b.vy *= top / v; }
-        const nx = (b.x - p.x) / (p.r + FOOT), ny = (b.y - p.y) / (p.r + FOOT);
-        p.hits++; p.squash = -0.2; p.sv = 0; p.nx = nx; p.ny = ny; p.mood = 0.9; p.glow = 1;
-        this.combo++; this.visit++; this.comboBest = Math.max(this.comboBest, this.combo);
-        const m = CCR.comboMult(this.combo), up = m > this.mult;
-        this.mult = m;
-        this.world.burst(p.x + nx * (p.r + 24), p.y + ny * (p.r + 24), nx, ny, 2);
-        this.emit('planet', p, nx, ny);
-        if (up) { if (m > 2) this.world.shower(b.x, b.y, 3 + m); this.emit('mult', m); }
-      }
-    }
-    enterSpace() {
-      this.setPhase('SPACE_PINBALL'); this.spaceT = 0;
-      if (!this.world.field) this.world.lightField(this.body.x, this.body.y);
-    }
-    leaveSpace() {
-      this.setPhase('FLYING');
-      // o combo vira embalo: quem quicou bastante volta como um cometa, e com buzinas
-      const b = this.body, n = Math.min(30, this.visit), horns = Math.min(this.maxCharges - this.charges, 1 + Math.floor(n / 6));
-      b.vx = Math.max(b.vx, this.keepV * C.BACK_KEEP, C.BACK_MIN) + n * C.BACK_HIT; b.vy = Math.max(b.vy, 500);
-      this.charges += horns; this.visit = 0; this.keepV = 0;
-      this.combo = 0; this.mult = 1;
-      if (this.drone.mode === 'off') this.drone.wait = Math.max(this.drone.wait, 5);
-      this.emit('reentry', horns, n);
-    }
-
-    /* ---------- Super Drone ---------- */
-    stepDrone(dt) {
-      const d = this.drone, b = this.body;
-      d.t += dt;
-      switch (d.mode) {
-        case 'off':
-          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
-            d.wait -= dt;
-            if (d.wait <= 0 && b.speed > 120) this.sendDrone();
-          }
-          break;
-        case 'cross': {
-          // cruza mais devagar que o piloto, balançando; perto dele, chega um pouco para o lado certo
-          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty);
-          if (d.sure) {                                  // na primeira corrida, ou se o risco apontou para ele
-            const u = Math.min(1, d.t / d.lag);
-            d.vx = damp(d.vx, b.vx + tx * 2.6, 4 * u, dt); d.vy = damp(d.vy, b.vy + ty * 2.6, 4 * u, dt);
-          } else {
-            const pull = dist < 430 ? 1 - dist / 430 : 0;
-            const chase = clamp((b.y - 90 - HANG - d.y) * 1.1, -360, 360);         // mantém-se um pouco acima do piloto
-            d.vx = damp(d.vx, d.base + pull * (b.vx + tx * 2 - d.base), 3, dt);
-            d.vy = damp(d.vy, chase + Math.sin(d.t * 2.1) * 46 + pull * (b.vy + ty * 2), 3, dt);
-          }
-          d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
-          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
-          if (dist < GRAB && !this.held) this.grab();
-          else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
-          else if (d.sure && d.t > 9) this.droneGone();
-          break;
-        }
-        case 'call': {
-          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty), k = 2.2 + d.t * 3.4;
-          d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
-          d.x += d.vx * dt; d.y += d.vy * dt;
-          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
-          if (!this.held && (dist < GRAB || d.t > 3)) this.grab();
-          break;
-        }
-        case 'boom':
-          if (d.t > 1.6) this.droneGone();
-          break;
-      }
-    }
-    sendDrone() {
-      const d = this.drone, b = this.body, r = this.world.airRnd;
-      const ahead = clamp(b.vx, 200, 1400) * 1.1 + 760;
-      const x = b.x + ahead, floor = this.terrain.base(x) - HANG - 200;
-      Object.assign(d, { mode: 'cross', t: 0, x, y: Math.min(floor, b.y - HANG + r.range(-260, 60)), vx: 0, vy: 0, tilt: 0, power: 0.4 });
-      d.base = b.vx * 0.42; d.vx = d.base;
-      this.emit('drone-spawn');
-    }
-    droneGone() { this.drone.mode = 'off'; this.drone.sure = false; this.drone.wait = this.droneWait(1); this.emit('drone-gone'); }
-
-    grab() {
-      const d = this.drone, b = this.body;
-      d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
-      d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
-      d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
-      if (d.rescue) d.top = -b.y + 4200;                          // o socorro sobe só o bastante para voltar ao jogo
-      this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
-      this.lifts++; this.stopT = 0; this.spun = 0;
-      this.setPhase('DRONE_ASCENT');
-      this.emit('grab');
-    }
-    /* Subida: meio segundo de suspense e depois disparo vertical até o topo. */
-    liftSub(h) {
-      const d = this.drone, b = this.body;                // d.t anda em stepDrone
-      const vtop = 3700 + 260 * this.levels.drone;
-      if (d.t < 0.6) { d.vy = damp(d.vy, 60, 7, h); d.power = damp(d.power, 0.75, 4, h); }
-      else { d.vy = Math.max(-vtop, d.vy - (3000 + 300 * this.levels.drone) * h); d.power = damp(d.power, 1, 4, h); }
-      d.vx = damp(d.vx, d.steer * 620 + (d.x0 - d.x) * 0.5, 5, h);
-      d.x = Math.max(C.WALL_X + 120, d.x + d.vx * h); d.y += d.vy * h;
-      d.tilt = damp(d.tilt, clamp(d.vx / 1500, -0.4, 0.4), 6, h);
-      const sway = Math.sin(this.t * 5.2) * 0.07 - d.vx * 0.00042;
-      b.x = d.x + Math.sin(-sway) * HANG; b.y = d.y + Math.cos(sway) * HANG;
-      const low = b.y - (this.terrain.height(b.x) - FOOT - 4);
-      if (low > 0) { d.y -= low; b.y -= low; d.vy = Math.min(d.vy, 0); }
-      b.vx = d.vx; b.vy = d.vy; b.a = damp(wrap(b.a), sway * 1.4, 9, h); b.w = 0;
-      b.touchT = 1; b.wheelT = 1;
-      this.gf = gravityAt(-b.y);
-      while (d.starY > b.y - 2600 && -d.starY < d.top - 1500) { this.world.liftStar(d.x0, d.starY, d.starI++); d.starY -= 320; }
-      if (-d.y >= d.top) this.release();
-    }
-    release() {
-      const d = this.drone, b = this.body;
-      d.mode = 'boom'; d.t = 0; d.vx = 0; d.vy = 0;
-      b.vx = 240 + d.steer * 160; b.vy = -520; b.w = 5;
-      this.emit('boom', d.x, d.y);
-      if (d.rescue) {
-        d.rescue = false; b.vx = 900; b.vy = -600;
-        this.charges = Math.min(this.maxCharges, this.charges + 3); this.setPhase('FLYING');
-        return;
-      }
-      this.world.field = false;
-      this.enterSpace();
-    }
-
-    /* ---------- acompanhamento e fim da corrida ---------- */
-    track(dt) {
-      const b = this.body;
-      if (!(b.x === b.x && b.y === b.y && b.vx === b.vx && b.vy === b.vy)) {      // número inválido: recomeça do chão
-        b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
-      }
-      this.maxX = Math.max(this.maxX, b.x);
-      if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
-      if (this.over) return;
-      if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
-      // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
-      if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
-      if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
-      if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
-        this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
-        const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
-        if (this.t > C.MAX_TIME) this.finish();
-        else if (this.stopT > limit) {
-          if (!this.sosUsed && this.t > 8 && this.t < C.MAX_TIME - 90) { this.sosUsed = true; this.sos = 3; this.emit('sos'); }
-          else this.finish();
-        }
-      } else if (this.t > C.MAX_TIME) this.finish();
-    }
-    finish() {
-      if (this.over) return;
-      this.over = true;
-      if (this.drone.mode === 'cross') this.drone.sure = false;
-      this.emit('end', this.summary());
-    }
-    summary() {
-      return {
-        distance: this.distance, altitude: Math.floor(this.maxAlt), combo: this.comboBest,
-        stars: this.stars, flips: this.flips, time: this.t, golds: this.golds
-      };
-    }
-  }
-  Run.HANG = HANG;
-
-  CCR.Run = Run;
+  });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -3567,7 +3594,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     // nome ou apelido de quem testa o jogo (vai nos logs) e se a pergunta já foi feita
     d.tester = typeof r.tester === 'string' ? r.tester.replace(/\s+/g, ' ').trim().slice(0, 24) : ''; d.asked = r.asked === true;
     d.isPremium = r.isPremium === true; d.dronePro = r.dronePro === true; d.purchases = txs(r.purchases);
-    d.pending = r.pending && typeof r.pending.id === 'string' ? { id: r.pending.id, had: txs(r.pending.had) } : null;
+    // compras à espera do pagamento, da mais antiga para a mais nova (nas versões até 0.11 era uma só, solta); null se não há
+    const wait = (Array.isArray(r.pending) ? r.pending : [r.pending]).filter(w => w && typeof w.id === 'string' && w.id.length < 60).slice(-20).map(w => ({ id: w.id, had: txs(w.had) }));
+    d.pending = wait.length ? wait : null;
     // brindes: último baú aberto e degrau de cada missão
     const day = r.daily && typeof r.daily.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.daily.day) ? r.daily.day : '';
     d.daily = { day, streak: day ? int(r.daily.streak, CCR.GIFTS.daily.length) : 0 };
@@ -3585,10 +3614,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   class Store {
     constructor() { this.data = clean(null); this.persistent = true; }
     load() {
-      let raw = null;
-      try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
+      let text = null, raw = null;
+      try { text = root.localStorage.getItem(KEY); raw = JSON.parse(text); } catch (e) { raw = null; }
+      if (text && !raw) try { root.localStorage.setItem(KEY + ':estragado', text); } catch (e) { /* sem espaço para a cópia */ }      // não deixa o próximo save apagar o que não deu para ler
       this.data = clean(raw);
       return this.data;
+    }
+    /* Outra aba gravou: adota o que está no disco antes de mexer, para uma não apagar o que a outra ganhou.
+       O objeto continua o mesmo, porque outras partes do jogo guardam referência a ele. */
+    sync() {
+      let raw = null; if (!this.persistent) return false;                  // aqui há progresso que ainda não coube no disco
+      try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; }
+      if (!raw || typeof raw !== 'object') return false;
+      Object.assign(this.data, clean(raw)); return true;
     }
     save() {
       try { root.localStorage.setItem(KEY, JSON.stringify(this.data)); this.persistent = true; } catch (e) { this.persistent = false; }
@@ -3697,27 +3735,47 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return this.starting;
     }
 
+    /* Compras anotadas à espera do pagamento (a lista vazia é guardada como null). */
+    get waiting() { return this.store.data.pending || []; }
+    set waiting(list) { this.store.data.pending = list.length ? list.slice(-20) : null; }
+    /* Tira uma anotação só, comparando o conteúdo (a sincronia entre abas recria os objetos); das iguais, a mais nova. */
+    forget(entry) { const text = JSON.stringify(entry), list = this.waiting.slice(), i = list.map(w => JSON.stringify(w)).lastIndexOf(text); if (i >= 0) list.splice(i, 1); this.waiting = list; }
+    /* Transações deste pacote no histórico que a anotação não conhecia e que ainda não foram entregues. */
+    unseen(info, entry) {
+      const done = this.store.data.purchases;
+      return ((info && info.nonSubscriptionTransactions) || []).filter(x => x.productIdentifier === entry.id && entry.had.indexOf(x.transactionIdentifier) < 0 && done.indexOf(x.transactionIdentifier) < 0);
+    }
+    seen(tx) { const list = this.store.data.purchases; if (list.indexOf(tx) < 0) { list.push(tx); if (list.length > 200) list.shift(); } }
+
     /* Entrega um pacote. Cada transação dá estrelas uma vez só. */
-    grant(p, tx) {
+    grant(p, tx, entry) {
       const d = this.store.data;
-      if (d.purchases.indexOf(tx) < 0) { if (p.stars) this.store.earn(p.stars); if (p.gems || p.cards) { const cards = {}; if (p.cards) for (const u of CCR.UPGRADES) cards[u.id] = p.cards; this.store.loot({ gems: p.gems, cards }); } d.purchases.push(tx); if (d.purchases.length > 200) d.purchases.shift(); }
+      if (d.purchases.indexOf(tx) < 0) {
+        if (p.stars) this.store.earn(p.stars);
+        if (p.gems || p.cards) { const cards = {}; if (p.cards) for (const u of CCR.UPGRADES) cards[u.id] = p.cards; this.store.loot({ gems: p.gems, cards }); }
+        this.seen(tx);
+      }
       if (p.flag) d[p.flag] = true;
-      if (d.pending && d.pending.id === p.id) d.pending = null;
+      if (entry) this.forget(entry);
       this.store.save();
     }
     /* Itens permanentes voltam pelo histórico da conta; compra paga e não entregue (o app fechou
-       no meio) é entregue agora. */
+       no meio, a rede caiu, o pagamento foi aprovado depois) é entregue agora. */
     apply(info) {
       const d = this.store.data, restored = [];
       if (!info) return restored;
       for (const p of PRODUCTS) if (p.flag && (info.allPurchasedProductIdentifiers || []).indexOf(p.id) >= 0) { if (!d[p.flag]) restored.push(p); d[p.flag] = true; }
-      const w = d.pending, p = w && this.product(w.id);
-      if (p) {
-        const t = (info.nonSubscriptionTransactions || []).find(x => x.productIdentifier === w.id && w.had.indexOf(x.transactionIdentifier) < 0 && d.purchases.indexOf(x.transactionIdentifier) < 0);
-        if (t) this.grant(p, t.transactionIdentifier);
-      }
+      for (const w of this.waiting.slice()) { const p = this.product(w.id), t = p && this.unseen(info, w)[0]; if (t) this.grant(p, t.transactionIdentifier, w); }
       this.store.save();
       return restored;
+    }
+    /* O jogo voltou para a frente: confere se algum pagamento em espera foi aprovado. Devolve quantos chegaram.
+       Durante uma compra não entrega nada: quem entrega é a própria compra, senão sairia em dobro. */
+    sync() {
+      if (this.mode !== 'native' || this.busy || !this.waiting.length) return Promise.resolve(0);
+      const before = this.waiting.length, count = () => before - this.waiting.length;
+      if (!this.ready) return this.init().then(count);
+      return this.call('getCustomerInfo').then(r => { if (this.busy) return 0; this.apply(r.customerInfo); return Math.max(0, count()); }).catch(() => 0);
     }
 
     /* Devolve { status }: 'ok', 'cancel', 'owned', 'pending', 'off', 'busy' ou 'error'. */
@@ -3742,32 +3800,47 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     receipt() { try { const r = JSON.parse(this.env.localStorage.getItem(SANDBOX_KEY)); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
     buyNative(p) {
-      const d = this.store.data, clear = () => { d.pending = null; this.store.save(); };
       return this.init().then(ok => {
         if (!ok || !this.skus[p.id]) return 'off';
-        // anota o que já existia: se o app morrer durante a compra, a transação nova é reconhecida
         return this.call('getCustomerInfo').then(r => {
-          d.pending = { id: p.id, had: (r.customerInfo.nonSubscriptionTransactions || []).filter(x => x.productIdentifier === p.id).map(x => x.transactionIdentifier) }; this.store.save();
+          // uma tentativa anterior deste pacote já tinha sido paga: entrega e não cobra de novo
+          const owed = this.waiting.filter(w => w.id === p.id).length; this.apply(r.customerInfo);
+          if (this.waiting.filter(w => w.id === p.id).length < owed) return 'ok';
+          // anota o que já existia: se o app morrer durante a compra, a transação nova é reconhecida
+          const entry = { id: p.id, had: (r.customerInfo.nonSubscriptionTransactions || []).filter(x => x.productIdentifier === p.id).map(x => x.transactionIdentifier) };
+          this.waiting = this.waiting.concat(entry); this.store.save();
+          const drop = () => { this.forget(entry); this.store.save(); };
           return this.call('purchaseStoreProduct', { product: this.skus[p.id] }).then(res => {
-            this.grant(p, res.transaction.transactionIdentifier); return 'ok';
+            // o número no recibo da hora pode ser outro no histórico: marca os dois, para uma anotação velha não entregar de novo
+            const tx = res.transaction.transactionIdentifier, fresh = this.unseen(res.customerInfo, entry);
+            const same = fresh.find(x => x.transactionIdentifier === tx) || fresh.sort((a, b) => (Date.parse(b.purchaseDate) || 0) - (Date.parse(a.purchaseDate) || 0))[0];
+            if (same && same.transactionIdentifier !== tx) this.seen(same.transactionIdentifier);
+            this.grant(p, tx, entry); return 'ok';
           }, e => {
             const code = String((e && e.code) || ''), cancelled = code === CANCELLED || !!(e && e.data && e.data.userCancelled);
-            if (cancelled) { clear(); return 'cancel'; }
+            if (cancelled) { drop(); return 'cancel'; }
             if (code === PENDING) return 'pending';
-            if (code === ALREADY) { clear(); return this.restore().then(() => (this.owns(p.id) ? 'owned' : 'error')); }
+            if (code === ALREADY) { drop(); return this.call('restorePurchases').then(r => { this.apply(r.customerInfo); return this.owns(p.id) ? 'owned' : 'error'; }); }
             return 'error';
           });
         });
       });
     }
 
-    /* Obrigatório na App Store. Devolve { status: 'ok' | 'none' | 'off' | 'error', restored }.
+    /* Obrigatório na App Store. Devolve { status: 'ok' | 'none' | 'off' | 'busy' | 'error', restored }.
        Devolve os itens permanentes; estrelas já entregues não voltam. */
     restore() {
-      const result = list => ({ status: list.length ? 'ok' : 'none', restored: list });
+      const result = list => ({ status: list.length ? 'ok' : 'none', restored: list }), busy = { status: 'busy', restored: [] };
+      if (this.busy) return Promise.resolve(busy);
       if (this.mode === 'off') return Promise.resolve({ status: 'off', restored: [] });
       if (this.mode === 'sandbox') return Promise.resolve(result(this.apply({ allPurchasedProductIdentifiers: this.receipt() })));
-      return this.init().then(() => this.call('restorePurchases')).then(r => result(this.apply(r.customerInfo))).catch(() => ({ status: 'error', restored: [] }));
+      const before = this.waiting.map(w => this.product(w.id));
+      return this.init().then(() => this.call('restorePurchases')).then(r => {
+        if (this.busy) return busy;                                    // uma compra começou no meio: ela mesma entrega
+        const list = this.apply(r.customerInfo), left = this.waiting.map(w => w.id);
+        for (const p of before) { const i = p ? left.indexOf(p.id) : 0; if (p && i >= 0) left.splice(i, 1); else if (p && list.indexOf(p) < 0) list.push(p); }      // avisa também o que estava à espera e chegou
+        return result(list);
+      }).catch(() => ({ status: 'error', restored: [] }));
     }
   }
   IAP.PRODUCTS = PRODUCTS; IAP.SANDBOX_KEY = SANDBOX_KEY;
@@ -7060,7 +7133,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g; g.sound.tap();
       return g.iap.restore().then(r => {
         this.refreshStore(); this.refresh();
-        this.toast(r.status === 'ok' ? 'Restaurado: ' + r.restored.map(p => p.name).join(', ') : r.status === 'none' ? 'Nenhuma compra nova para restaurar' : 'Não foi possível restaurar agora');
+        this.toast(r.status === 'busy' ? 'Espere a compra terminar' : r.status === 'ok' ? 'Restaurado: ' + r.restored.map(p => p.name).join(', ') : r.status === 'none' ? 'Nenhuma compra nova para restaurar' : 'Não foi possível restaurar agora');
         return r;
       });
     }
@@ -7646,8 +7719,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
         if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
-        else { this.lastTs = 0; this.sound.wake(); }
+        else { this.lastTs = 0; this.sound.wake(); this.iap.sync().then(n => { if (n) { this.ui.refresh(); this.ui.toast('Pagamento aprovado: compra entregue!'); } }); }
       });
+      // outra aba do jogo gravou o progresso: esta acompanha
+      root.addEventListener('storage', e => { if (e.key === CCR.Store.KEY && this.store.sync()) this.ui.refresh(); });
       if (!root.__pauseLoop) root.requestAnimationFrame(this.frame);
     }
 

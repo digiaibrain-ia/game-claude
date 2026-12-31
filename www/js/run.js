@@ -1,5 +1,6 @@
 /* run.js — as regras de uma corrida, do topo da ladeira até parar.
-   Junta física, mundo, cargas, drone e combos. Não desenha nem toca som: avisa o que
+   Junta física, mundo, cargas e combos; o Super Drone está em run-drone.js e os itens da
+   pista em run-itens.js. Não desenha nem toca som: avisa o que
    aconteceu por this.emit(evento, a, b, c), e o main.js reage com partículas, sons,
    textos e câmera. Por isso a mesma regra roda no jogo e nos robôs de teste. */
 (function (root) {
@@ -8,10 +9,6 @@
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
   const C = CCR.CFG, circus = CCR.circus;
-
-  const HANG = 158;            // distância do centro do drone até o piloto pendurado
-  const GRAB = 96;             // raio para se agarrar ao trapézio
-  const LURE = 1700;           // até onde o drone percebe um risco na direção dele
 
   class Run {
     constructor(emit) {
@@ -87,12 +84,6 @@
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
-
-    get callsLeft() { return this.calls + this.free; }
-    droneWait(k) {
-      const base = CCR.droneEvery(this.levels.drone) * k * (1 + this.lifts * C.LIFT_GROW);
-      return base * (this.pro ? CCR.DRONE_PRO.wait : 1) * (0.75 + this.world.airRnd() * 0.5);
-    }
 
     /* ================= entradas do jogador ================= */
 
@@ -197,35 +188,6 @@
       this.lure(dx, dy);
       return true;
     }
-    /* Riscar na direção do drone chama a atenção dele: ele vem buscar. Mirar compensa. */
-    lure(dx, dy) {
-      const d = this.drone, b = this.body;
-      if (d.mode !== 'cross' || d.sure) return;
-      const tx = d.x - b.x, ty = d.y + HANG - b.y, dist = Math.hypot(tx, ty);
-      if (dist > LURE || tx * dx + ty * dy < 0.72 * dist) return;
-      d.sure = true; d.t = 0; d.lag = 0.5;
-      this.emit('drone-wink', d.x, d.y);
-    }
-
-    /* Segunda chance: o drone desce, pega o piloto parado e o devolve ao ar. */
-    rescue() {
-      if (!(this.sos > 0) || this.over) return false;
-      this.sos = 0; this.stopT = 0; this.healed += 45;               // e as rodinhas ganham um trato
-      Object.assign(this.drone, { mode: 'call', t: 0, x: this.body.x - 900, y: this.body.y - 700, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true, rescue: true });
-      this.emit('rescue');
-      return true;
-    }
-    callDrone() {
-      if (this.sos > 0) return this.rescue();
-      const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
-      if (this.free > 0) this.free--; else this.calls--;
-      Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
-      this.emit('drone-call');
-      return true;
-    }
-    /* Durante a subida, arrastar para os lados move o drone (v entre -1 e 1). */
-    steer(v) { this.drone.steer = clamp(v, -1, 1); }
 
     /* ================= passo da simulação ================= */
     step(dt) {
@@ -443,138 +405,6 @@
       this.emit('boing', b.x, b.y + FOOT, up);
     }
 
-    /* ---------- obstáculos, estrelas e recargas ---------- */
-    touchItems(h) {
-      const b = this.body, items = this.world.items, veh = this.veh, launch = this.phase === 'LAUNCH';
-      const lift = this.drone.mode === 'lift', reach = this.phase === 'SPACE_PINBALL' ? 190 : lift ? 150 : 118;
-      for (let i = items.length - 1; i >= 0; i--) {
-        const it = items[i];
-        if (!it.on) continue;
-        const dx = it.x - b.x;
-        if (it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'card' || it.k === 'ticket') {
-          if (dx > 700 || dx < -700) continue;
-          const dy = it.y - b.y, d = Math.hypot(dx, dy);
-          if (it.k === 'star') {
-            if (it.free && !it.home) continue;            // ainda saltando para fora do planeta
-            // desenho quase completo puxa as estrelas que faltam de mais longe
-            if (d < (it.con ? reach + 230 * it.con.got / it.con.pts.length : reach) || it.home) {                   // ímã: a estrela persegue o piloto
-              it.home = true; it.orb = null; it.free = false;
-              const sp = 780 + b.speed * 1.15, u = Math.min(1, sp * h / (d || 1));
-              it.x -= dx * u; it.y -= dy * u; it.air = true;
-            }
-            if (d < 40) { it.on = false; it.life = 0; this.pickStar(it); }
-          } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' || it.k === 'ticket' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else if (it.k === 'ticket') this.takeTicket(it); else this.refill(it); }
-          continue;
-        }
-        if (it.k === 'ramp' || this.held) continue;
-        if (dx > 420 || dx < -420) continue;
-        if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
-        if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
-        if (CCR.space.KINDS[it.k]) { if (!lift) CCR.space.touch(this, it, h); continue; }
-        const feet = b.y + FOOT - it.y;                   // altura dos pés em relação à base (negativo = acima)
-        switch (it.k) {
-          case 'cone':
-            if (Math.abs(dx) < it.w + 20 && feet > -40) this.smash(it, veh.smash ? 1 : 0.88, 1.6);
-            break;
-          case 'barricade':
-            if (Math.abs(dx) < it.w + 18 && feet > -52) this.smash(it, veh.smash ? 1 : 0.66, 5.5);
-            break;
-          case 'cow': case 'fence': case 'crates':
-            if (Math.abs(dx) < it.w + 18 && feet > -it.h && b.vx > C.CRASH_V) this.crash(it);
-            break;
-          case 'mud':
-            if (Math.abs(dx) < it.w && b.touchT < 0.05) { if (this.mudT <= 0) this.emit('mud', b.x, it.y); this.mudT = 0.06; }
-            break;
-          case 'hydrant':
-            if (it.v && Math.abs(dx) < 46 && feet > -it.h - 20 && feet < 60) circus.hydrant(this, it);
-            break;
-          case 'tramp':
-            if (this.wear <= 0.9 && Math.abs(dx) < it.w && feet > -34 && b.vy - b.vx * this.terrain.baseSlope(it.x) > -60 && it.t > 0.25) {
-              const kick = Math.min(1750, Math.max(960, Math.abs(b.vy) * 1.12)) * veh.tramp * (1 + 0.03 * this.levels.bounce);
-              b.vy = -kick; b.vx = b.vx * 1.02 + (launch ? 40 : 90);
-              b.w = -2.6 * veh.spin; it.t = 0; it.va = 1; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;
-              this.emit('tramp', it.x, it.y, kick);
-            }
-            break;
-          case 'barrel':
-            if (Math.abs(dx) < it.w + 26 && feet > -it.h - 8) {
-              it.on = false; it.life = 0;
-              b.vx = Math.max(b.vx, 160) + 430; b.vy = Math.min(b.vy, 0) * 0.5 - 960;
-              b.w = -4.2 * veh.spin; b.touchT = 0.2; b.wheelT = 0.2; this.spun = 0;
-              this.emit('barrel', it.x, it.y - 30);
-            }
-            break;
-        }
-      }
-    }
-    /* Cone ou barricada: sai voando. keep é a fração da velocidade que sobra. */
-    smash(it, keep, kickSpin) {
-      const b = this.body, heavy = this.veh.smash;
-      it.on = false; it.free = true; it.air = true; it.life = 1.6; it.t = 0;
-      it.vx = b.vx * 0.9 + 120; it.vy = -360 - Math.abs(b.vx) * 0.25; it.va = 9;
-      b.vx *= keep;
-      if (!heavy) b.w += kickSpin;
-      this.emit(heavy ? 'smash' : it.k, it.x, it.y - 24);
-      if (heavy) this.gain(1, it.x, it.y - 50);
-    }
-    /* Atropelamento: a peça sai voando; um atrás do outro vale cada vez mais. */
-    crash(it) {
-      const b = this.body;
-      it.on = false; it.free = true; it.air = true; it.life = 2; it.t = 0;
-      it.vx = b.vx * 0.9 + 220; it.vy = -560 - b.vx * 0.2; it.va = it.k === 'cow' ? 8 : 11;
-      b.vx *= this.veh.smash ? 1 : 0.95;
-      this.wreck = this.wreckT > 0 ? this.wreck + 1 : 1; this.wreckT = 3; this.wrecks++;
-      this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_BACK);
-      this.gain(3 * Math.min(5, this.wreck) * this.bonus, it.x, it.y - 70);
-      this.emit(it.k, it.x, it.y - 34, this.wreck);
-    }
-    gain(n, x, y) { n *= this.ticket; this.stars += n; this.emit('gain', n, x, y); }
-    pickStar(it) {
-      const n = it.v * this.points;
-      this.stars += n;
-      this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;
-      this.emit('star', n, it.x, it.y, it.gold);
-      if (it.con) this.light(it.con, it.ci);
-    }
-    /* Acende uma estrela da constelação; a última paga o bônus. */
-    light(con, i) {
-      const p = con.pts[i]; if (p.lit) return;
-      p.lit = true; p.t = 0; con.got++;
-      this.emit('link', con, p);
-      // metade do desenho devolve uma buzina, para dar tempo de buscar o resto
-      if (con.got === Math.ceil(con.pts.length / 2) && this.charges < this.maxCharges && this.wear < 0.7) { this.charges++; this.emit('refill', 1, p.x, p.y, 'horn'); }
-      if (con.got < con.pts.length) return;
-      con.done = true; con.t = 0; this.drawn++; this.stars += con.bonus * this.ticket; this.loot.gems += 2;
-      this.world.shower(this.body.x, this.body.y, 6);
-      this.emit('constel', con, con.bonus * this.ticket);
-    }
-    refill(it) {
-      // com as rodinhas muito quentes as recargas já não enchem (viram estrela): corrida longa termina sozinha
-      const room = this.maxCharges - this.charges, n = this.wear < 0.7 ? Math.min(room, it.v) : 0;
-      this.charges += n;
-      if (n) this.emit('refill', n, it.x, it.y, it.k);
-      else this.gain(3, it.x, it.y);                      // tanque cheio: vira estrela
-    }
-
-    /* Balão-presente: buzinas (se couber), um chamado do drone (se couber) ou estrelas. */
-    takeCard(it) {
-      const u = CCR.UPGRADES[it.tint % CCR.UPGRADES.length], c = this.loot.cards;
-      c[u.id] = (c[u.id] || 0) + 1; this.emit('card', it.x, it.y, u.name);
-    }
-    /* Ingresso Dourado: dobra o que já foi pego e o que ainda vem. */
-    takeTicket(it) {
-      const n = this.stars * (CCR.TICKET.mult - 1); this.ticket = CCR.TICKET.mult; this.stars += n;
-      this.emit('ticket', it.x, it.y, n);
-    }
-    openGift(it) {
-      const G = CCR.GIFTS.balloon, roll = this.world.giftRnd(), room = this.maxCharges - this.charges;
-      let kind = 'stars', n = G.stars;
-      if (roll < 0.45 && room > 0 && this.wear < 0.7) { kind = 'horns'; n = Math.min(room, G.horns); this.charges += n; }
-      else if (roll < 0.6 && this.calls < CCR.DRONE_CALL.max) { kind = 'call'; n = 1; this.calls++; }
-      else { n *= this.ticket; this.stars += n; }
-      this.emit('gift', kind, n, it);
-    }
-
     /* ---------- pinball espacial ---------- */
     hitPlanets(h) {
       const b = this.body, P = this.world.planets;
@@ -626,103 +456,6 @@
       this.emit('reentry', horns, n);
     }
 
-    /* ---------- Super Drone ---------- */
-    stepDrone(dt) {
-      const d = this.drone, b = this.body;
-      d.t += dt;
-      switch (d.mode) {
-        case 'off':
-          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
-            d.wait -= dt;
-            if (d.wait <= 0 && b.speed > 120) this.sendDrone();
-          }
-          break;
-        case 'cross': {
-          // cruza mais devagar que o piloto, balançando; perto dele, chega um pouco para o lado certo
-          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty);
-          if (d.sure) {                                  // na primeira corrida, ou se o risco apontou para ele
-            const u = Math.min(1, d.t / d.lag);
-            d.vx = damp(d.vx, b.vx + tx * 2.6, 4 * u, dt); d.vy = damp(d.vy, b.vy + ty * 2.6, 4 * u, dt);
-          } else {
-            const pull = dist < 430 ? 1 - dist / 430 : 0;
-            const chase = clamp((b.y - 90 - HANG - d.y) * 1.1, -360, 360);         // mantém-se um pouco acima do piloto
-            d.vx = damp(d.vx, d.base + pull * (b.vx + tx * 2 - d.base), 3, dt);
-            d.vy = damp(d.vy, chase + Math.sin(d.t * 2.1) * 46 + pull * (b.vy + ty * 2), 3, dt);
-          }
-          d.x += d.vx * dt; d.y = Math.min(d.y + d.vy * dt, this.terrain.base(d.x) - HANG - 60);
-          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.3, 0.3), 4, dt); d.power = damp(d.power, 0.5, 3, dt);
-          if (dist < GRAB && !this.held) this.grab();
-          else if (!d.sure && (d.t > 11 || d.x < b.x - 1500)) this.droneGone();
-          else if (d.sure && d.t > 9) this.droneGone();
-          break;
-        }
-        case 'call': {
-          const tx = b.x - d.x, ty = b.y - (d.y + HANG), dist = Math.hypot(tx, ty), k = 2.2 + d.t * 3.4;
-          d.vx = damp(d.vx, b.vx + tx * k, 7, dt); d.vy = damp(d.vy, b.vy + ty * k, 7, dt);
-          d.x += d.vx * dt; d.y += d.vy * dt;
-          d.tilt = damp(d.tilt, clamp(d.vx / 2600, -0.45, 0.45), 4, dt); d.power = damp(d.power, 0.9, 3, dt);
-          if (!this.held && (dist < GRAB || d.t > 3)) this.grab();
-          break;
-        }
-        case 'boom':
-          if (d.t > 1.6) this.droneGone();
-          break;
-      }
-    }
-    sendDrone() {
-      const d = this.drone, b = this.body, r = this.world.airRnd;
-      const ahead = clamp(b.vx, 200, 1400) * 1.1 + 760;
-      const x = b.x + ahead, floor = this.terrain.base(x) - HANG - 200;
-      Object.assign(d, { mode: 'cross', t: 0, x, y: Math.min(floor, b.y - HANG + r.range(-260, 60)), vx: 0, vy: 0, tilt: 0, power: 0.4 });
-      d.base = b.vx * 0.42; d.vx = d.base;
-      this.emit('drone-spawn');
-    }
-    droneGone() { this.drone.mode = 'off'; this.drone.sure = false; this.drone.wait = this.droneWait(1); this.emit('drone-gone'); }
-
-    grab() {
-      const d = this.drone, b = this.body;
-      d.mode = 'lift'; d.t = 0; d.vx = b.vx * 0.3; d.vy = Math.min(0, b.vy * 0.2); d.steer = 0; d.sure = false;
-      d.y = b.y - HANG; d.x = b.x; d.x0 = b.x; d.top = CCR.droneTop(this.levels.drone);
-      d.starY = b.y - 700; d.starI = 0; d.clouds = 0;
-      if (d.rescue) d.top = -b.y + 4200;                          // o socorro sobe só o bastante para voltar ao jogo
-      this.keepV = Math.max(0, b.vx); this.visit = 0;      // o embalo volta na reentrada
-      this.lifts++; this.stopT = 0; this.spun = 0;
-      this.setPhase('DRONE_ASCENT');
-      this.emit('grab');
-    }
-    /* Subida: meio segundo de suspense e depois disparo vertical até o topo. */
-    liftSub(h) {
-      const d = this.drone, b = this.body;                // d.t anda em stepDrone
-      const vtop = 3700 + 260 * this.levels.drone;
-      if (d.t < 0.6) { d.vy = damp(d.vy, 60, 7, h); d.power = damp(d.power, 0.75, 4, h); }
-      else { d.vy = Math.max(-vtop, d.vy - (3000 + 300 * this.levels.drone) * h); d.power = damp(d.power, 1, 4, h); }
-      d.vx = damp(d.vx, d.steer * 620 + (d.x0 - d.x) * 0.5, 5, h);
-      d.x = Math.max(C.WALL_X + 120, d.x + d.vx * h); d.y += d.vy * h;
-      d.tilt = damp(d.tilt, clamp(d.vx / 1500, -0.4, 0.4), 6, h);
-      const sway = Math.sin(this.t * 5.2) * 0.07 - d.vx * 0.00042;
-      b.x = d.x + Math.sin(-sway) * HANG; b.y = d.y + Math.cos(sway) * HANG;
-      const low = b.y - (this.terrain.height(b.x) - FOOT - 4);
-      if (low > 0) { d.y -= low; b.y -= low; d.vy = Math.min(d.vy, 0); }
-      b.vx = d.vx; b.vy = d.vy; b.a = damp(wrap(b.a), sway * 1.4, 9, h); b.w = 0;
-      b.touchT = 1; b.wheelT = 1;
-      this.gf = gravityAt(-b.y);
-      while (d.starY > b.y - 2600 && -d.starY < d.top - 1500) { this.world.liftStar(d.x0, d.starY, d.starI++); d.starY -= 320; }
-      if (-d.y >= d.top) this.release();
-    }
-    release() {
-      const d = this.drone, b = this.body;
-      d.mode = 'boom'; d.t = 0; d.vx = 0; d.vy = 0;
-      b.vx = 240 + d.steer * 160; b.vy = -520; b.w = 5;
-      this.emit('boom', d.x, d.y);
-      if (d.rescue) {
-        d.rescue = false; b.vx = 900; b.vy = -600;
-        this.charges = Math.min(this.maxCharges, this.charges + 3); this.setPhase('FLYING');
-        return;
-      }
-      this.world.field = false;
-      this.enterSpace();
-    }
-
     /* ---------- acompanhamento e fim da corrida ---------- */
     track(dt) {
       const b = this.body;
@@ -760,7 +493,8 @@
       };
     }
   }
-  Run.HANG = HANG;
+  /* As regras de um assunto só moram em arquivo próprio (run-drone.js, run-itens.js) e entram aqui: mesmos nomes, mesmo `this`. */
+  Run.part = P => { for (const n of Object.getOwnPropertyNames(P.prototype)) if (n !== 'constructor') Object.defineProperty(Run.prototype, n, Object.getOwnPropertyDescriptor(P.prototype, n)); };
 
   CCR.Run = Run;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

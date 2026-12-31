@@ -212,7 +212,7 @@
       const g = this.g; g.sound.tap();
       return g.iap.restore().then(r => {
         this.refreshStore(); this.refresh();
-        this.toast(r.status === 'ok' ? 'Restaurado: ' + r.restored.map(p => p.name).join(', ') : r.status === 'none' ? 'Nenhuma compra nova para restaurar' : 'Não foi possível restaurar agora');
+        this.toast(r.status === 'busy' ? 'Espere a compra terminar' : r.status === 'ok' ? 'Restaurado: ' + r.restored.map(p => p.name).join(', ') : r.status === 'none' ? 'Nenhuma compra nova para restaurar' : 'Não foi possível restaurar agora');
         return r;
       });
     }

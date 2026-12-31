@@ -49,7 +49,9 @@ como app usa o Capacitor e o RevenueCat.
 | `www/js/config.js` | Todos os números de equilíbrio: física, veículos, upgrades, preços, planetas |
 | `www/js/physics.js` | Corpo rígido com subpassos de 1/240 s, terreno, gravidade e ar por altitude, planetas |
 | `www/js/world.js` | Geração do mundo a partir de uma semente: ladeira, pista, estrelas, espaço |
-| `www/js/run.js` | Regras de uma corrida: cargas, drone, combos, fim |
+| `www/js/run.js` | Regras de uma corrida: gestos, chão, ar, combos, fim |
+| `www/js/run-drone.js` | O Super Drone na corrida: passagem, carona, chamado e socorro |
+| `www/js/run-itens.js` | O que se toca na pista: obstáculos, estrelas, recargas, presentes |
 | `www/js/storage.js` | Progresso no `localStorage`, com filtro contra save estragado |
 | `www/js/audio.js` | Todos os sons, sintetizados na hora |
 | `www/js/sprites.js`, `www/js/props.js`, `www/js/scenery.js` | Desenho: personagens e veículos; objetos, drone e planetas; céu e cidade |

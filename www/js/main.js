@@ -64,8 +64,10 @@
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
         if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
-        else { this.lastTs = 0; this.sound.wake(); }
+        else { this.lastTs = 0; this.sound.wake(); this.iap.sync().then(n => { if (n) { this.ui.refresh(); this.ui.toast('Pagamento aprovado: compra entregue!'); } }); }
       });
+      // outra aba do jogo gravou o progresso: esta acompanha
+      root.addEventListener('storage', e => { if (e.key === CCR.Store.KEY && this.store.sync()) this.ui.refresh(); });
       if (!root.__pauseLoop) root.requestAnimationFrame(this.frame);
     }
 

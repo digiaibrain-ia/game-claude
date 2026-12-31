@@ -4,6 +4,12 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.11.1 (31/12/2026)
+- **Loja mais segura:** se a rede cair depois da cobrança, tocar de novo entrega sem cobrar outra vez; pagamento em análise não se perde e chega assim que o jogo volta para a frente; nada é entregue em dobro.
+- Duas abas abertas não apagam mais o progresso uma da outra.
+- Save que não dá para ler ganha uma cópia, em vez de ser apagado.
+- Por dentro: regras do drone e dos itens em arquivos próprios, sem mudar o jogo. Auditoria em `docs/AUDITORIA.md`.
+
 ## 0.11.0 (30/12/2026)
 - **Risco com a regra do canhão:** no ar, encostou o dedo, uma seta sai do palhaço e balança entre 20° e 80°. Soltou, o impulso vai no ângulo da seta.
 - Soltar na **faixa dourada** dá 25% mais impulso.
