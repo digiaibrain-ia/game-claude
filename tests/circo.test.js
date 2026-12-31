@@ -125,9 +125,11 @@ test('roda-gigante: a cabine leva até o topo e arremessa para cima e para a fre
   f.until(() => run.held, 900); assert(run.held && run.held.k === 'ferris', 'não embarcou'); let top = 1e9; f.until(() => { if (run.held) top = Math.min(top, b.y); return !run.held; }, 900);
   assert(f.has('ferris-out')); assert(top < hub.y - CCR.CIRCUS.ferris.r + 40, 'não chegou ao topo'); assert(b.vy < -900 && b.vx >= CCR.CIRCUS.ferris.min - 5, `saída ${b.vx} ${b.vy} wear ${run.wear}`); assert.strictEqual(it.v, 0, 'uma volta por roda');
 });
-test('globo da morte: embalado, dá duas voltas por dentro e sai na diagonal; devagar, passa direto', () => {
+test('globo da morte: encostou, dá duas voltas por dentro e sai na diagonal, rápido ou devagar', () => {
   const go = vx => { const f = fly({ alt: 0 }), { run, b, w } = f; b.place(6000, w.terrain.base(6000) - FOOT); b.vx = vx; b.touchT = 0; const it = CCR.circus.add.globe(w, 6200); return Object.assign(f, { it }); };
-  const slow = go(300); for (let i = 0; i < 200; i++) slow.run.step(DT); assert(!slow.has('globe-in'), 'entrou devagar');
+  const slow = go(300); slow.until(() => slow.run.held, 900); assert(slow.has('globe-in'), 'devagar, não pegou');
+  const hot = go(300); hot.run.wear = 1; hot.until(() => hot.run.held, 900); assert(hot.has('globe-in'), 'com rodinhas quentes, não pegou');
+  const top = go(0); top.b.place(6200, top.it.y - 2 * CCR.CIRCUS.globe.r - 4); top.b.vx = 0; top.run.step(DT); top.run.step(DT); assert(top.has('globe-in'), 'vindo de cima, não pegou');
   const f = go(800), { run, b, it } = f, c = CCR.circus.orb(it); f.until(() => run.held, 900); assert(f.has('globe-in')); let turned = 0, last = null;
   f.until(() => { if (run.held) { const a = Math.atan2(b.y - c.y, b.x - c.x); if (last !== null && run.held.t > 0.12) turned += CCR.math.wrap(a - last); last = a; assert(Math.hypot(b.x - c.x, b.y - c.y) < CCR.CIRCUS.globe.r || run.held.t < 0.12, 'saiu da grade'); } return !run.held; }, 900);
   assert(f.has('globe-out')); assert(Math.abs(turned) > Math.PI * 3.4, 'voltas ' + turned / 6.28); assert(b.vx > 700 && b.vy < -700 && Math.abs(b.vx + b.vy) < 80, `saída ${b.vx} ${b.vy}`);

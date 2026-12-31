@@ -1,9 +1,17 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.12.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.13.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Checklist da versão 0.13.0
+- [x] Seta dourada no lugar da verde
+- [x] Comprimento do risco dá a força; vermelho: mais força, menos distância; dourado: menos força, cerca do dobro da distância
+- [x] Globo da morte 25% maior e pega quem encostar
+- [x] Garagem e Oficina com o mesmo rodapé e botão para pular de uma para a outra
+- [x] Documentos para discussão: docs/INDI.md e docs/IDEIAS.md
+- [ ] Decidir juntos o INDI e a ordem das ideias
 
 ## Checklist da versão 0.12.0
 - [x] Risco como antes, com a seta vermelha que fica verde em 70°–110° e 250°–290°

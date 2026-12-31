@@ -137,6 +137,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-veiculo .tk-a { justify-content: center; }
 #b-veiculo .tk-a b { font: 23px/1 var(--title); color: var(--ink); white-space: nowrap; }
 #b-veiculo .tk-b { color: var(--ink); width: 104px; }
+#b-veiculo .tk-b[data-n="0"] { color: var(--cream); width: 70px; }
 
 /* ================= oficina ================= */
 #oficina .painel { margin-bottom: 0; flex: 0 1 auto; }
@@ -180,7 +181,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .acoes .tk.grande .tk-a b { font-size: min(24px, 5.1vw); margin-left: -8px; margin-right: -8px; }
 .acoes .tk.grande .tk-b { width: 70px; }
 #oficina:not(.fim) .acoes .tk.grande .tk-a b { font-size: 30px; }
+#garagem .acoes .tk.grande .tk-a b { font-size: min(30px, 6.4vw); margin-block: calc(17px - min(15px, 3.2vw)); }
 
+/* garagem: o botão principal divide o rodapé com o da Oficina; textos longos ("Faltam 9.999") encolhem */
+#garagem .acoes .tk.grande#b-veiculo.falta .tk-a b { font-size: min(17px, 3.9vw); }
 /* resumo em linhas, como um recibo: nome, carimbo e valor nunca se encontram */
 #resumo { display: flex; flex-direction: column; margin: 0 0 12px; padding: 10px 14px 9px; border: 3.5px solid var(--ink); border-radius: 18px; background: var(--cream); box-shadow: 0 5px 0 var(--ink); }
 #resumo div { display: flex; align-items: center; gap: 8px; min-height: 26px; }
@@ -327,8 +331,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #menu .palco { grid-area: 2 / 2; }
   #menu .controles { grid-area: 2 / 3; align-self: center; }
   #garagem, #oficina { display: grid; column-gap: 14px; }
-  #garagem { grid-template: auto minmax(0, 1fr) auto / minmax(0, .85fr) minmax(0, 1fr); }
+  #garagem { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, .85fr) minmax(0, 1fr); }
   #garagem header { grid-area: 1 / 1; } #garagem .palco { grid-area: 2 / 1; } #garagem .quem { grid-area: 3 / 1; padding-bottom: 6px; }
+  #garagem .acoes { grid-area: 4 / 1; }
   .painel, #oficina .painel { grid-area: 1 / 2 / 6 / 3; margin: calc(-1 * var(--pt)) calc(-1 * var(--pr)) calc(-1 * var(--pb)) 0; border-left: 4px solid var(--ink); }
   .painel .balcao { flex: 1; padding-right: var(--pr); }
   #oficina { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, .85fr) minmax(0, 1fr); }
@@ -348,6 +353,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #resumo { padding: 6px 12px 4px; margin-bottom: 9px; } #resumo .maior b { font-size: 30px; } #resumo b { font-size: 17px; } #resumo span { font-size: 15px; } #resumo div { min-height: 21px; } #resumo .maior { padding-bottom: 3px; margin-bottom: 2px; } #resumo em { border-width: 2px; font-size: 12px; padding: 1px 6px 0; }
   .acoes .tk.grande .tk-a b { font-size: 21px; margin: -3px 0; } .acoes .tk.grande .tk-b { width: 58px; } .ico { width: 76px; } .ico canvas { width: 32px !important; height: 32px !important; }
   h2 { font-size: 20px; }
+  #garagem .acoes .tk.grande .tk-a b { font-size: 16px; margin-block: -3px; } #garagem .acoes .tk.grande#b-veiculo.falta .tk-a b { font-size: 11px; }
   #o-lista { gap: 4px; padding-bottom: 5px; } #oficina .painel .balcao { padding-top: 19px; padding-bottom: 6px; }
 }
 @media (orientation: landscape) and (max-width: 740px) {

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.12.0">
+<meta name="version" content="0.13.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -152,6 +152,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #b-veiculo .tk-a { justify-content: center; }
 #b-veiculo .tk-a b { font: 23px/1 var(--title); color: var(--ink); white-space: nowrap; }
 #b-veiculo .tk-b { color: var(--ink); width: 104px; }
+#b-veiculo .tk-b[data-n="0"] { color: var(--cream); width: 70px; }
 
 /* ================= oficina ================= */
 #oficina .painel { margin-bottom: 0; flex: 0 1 auto; }
@@ -195,7 +196,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .acoes .tk.grande .tk-a b { font-size: min(24px, 5.1vw); margin-left: -8px; margin-right: -8px; }
 .acoes .tk.grande .tk-b { width: 70px; }
 #oficina:not(.fim) .acoes .tk.grande .tk-a b { font-size: 30px; }
+#garagem .acoes .tk.grande .tk-a b { font-size: min(30px, 6.4vw); margin-block: calc(17px - min(15px, 3.2vw)); }
 
+/* garagem: o botão principal divide o rodapé com o da Oficina; textos longos ("Faltam 9.999") encolhem */
+#garagem .acoes .tk.grande#b-veiculo.falta .tk-a b { font-size: min(17px, 3.9vw); }
 /* resumo em linhas, como um recibo: nome, carimbo e valor nunca se encontram */
 #resumo { display: flex; flex-direction: column; margin: 0 0 12px; padding: 10px 14px 9px; border: 3.5px solid var(--ink); border-radius: 18px; background: var(--cream); box-shadow: 0 5px 0 var(--ink); }
 #resumo div { display: flex; align-items: center; gap: 8px; min-height: 26px; }
@@ -342,8 +346,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #menu .palco { grid-area: 2 / 2; }
   #menu .controles { grid-area: 2 / 3; align-self: center; }
   #garagem, #oficina { display: grid; column-gap: 14px; }
-  #garagem { grid-template: auto minmax(0, 1fr) auto / minmax(0, .85fr) minmax(0, 1fr); }
+  #garagem { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, .85fr) minmax(0, 1fr); }
   #garagem header { grid-area: 1 / 1; } #garagem .palco { grid-area: 2 / 1; } #garagem .quem { grid-area: 3 / 1; padding-bottom: 6px; }
+  #garagem .acoes { grid-area: 4 / 1; }
   .painel, #oficina .painel { grid-area: 1 / 2 / 6 / 3; margin: calc(-1 * var(--pt)) calc(-1 * var(--pr)) calc(-1 * var(--pb)) 0; border-left: 4px solid var(--ink); }
   .painel .balcao { flex: 1; padding-right: var(--pr); }
   #oficina { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, .85fr) minmax(0, 1fr); }
@@ -363,6 +368,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   #resumo { padding: 6px 12px 4px; margin-bottom: 9px; } #resumo .maior b { font-size: 30px; } #resumo b { font-size: 17px; } #resumo span { font-size: 15px; } #resumo div { min-height: 21px; } #resumo .maior { padding-bottom: 3px; margin-bottom: 2px; } #resumo em { border-width: 2px; font-size: 12px; padding: 1px 6px 0; }
   .acoes .tk.grande .tk-a b { font-size: 21px; margin: -3px 0; } .acoes .tk.grande .tk-b { width: 58px; } .ico { width: 76px; } .ico canvas { width: 32px !important; height: 32px !important; }
   h2 { font-size: 20px; }
+  #garagem .acoes .tk.grande .tk-a b { font-size: 16px; margin-block: -3px; } #garagem .acoes .tk.grande#b-veiculo.falta .tk-a b { font-size: 11px; }
   #o-lista { gap: 4px; padding-bottom: 5px; } #oficina .painel .balcao { padding-top: 19px; padding-bottom: 6px; }
 }
 @media (orientation: landscape) and (max-width: 740px) {
@@ -581,8 +587,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           <p id="g-desc"></p>
           <dl id="g-stats"></dl>
         </div>
-        <button class="tk" id="b-veiculo"><span class="tk-a"><b></b></span><span class="tk-b"></span></button>
       </div>
+    </div>
+    <div class="acoes">
+      <button class="bt ico" id="b-oficina2"><span data-ic="wheels" data-px="40"></span><small>Oficina</small></button>
+      <button class="tk grande" id="b-veiculo"><span class="tk-a"><b></b></span><span class="tk-b"></span></button>
     </div>
   </section>
 
@@ -743,7 +752,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.12.0';
+  CCR.VERSION = '0.13.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -822,7 +831,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Turbo Buzina */
     BOOST: 640, BOOST_CD: 0.15,
     /* força do risco: do curto ao longo. Acima do normal (1), o empurrão continua depois do tranco */
-    SWIPE_MIN: 0.7, SWIPE_MAX: 1.5, THRUST: 0.7, THRUST_T: 0.4,
+    SWIPE_MIN: 0.5, SWIPE_MAX: 1.8, THRUST: 0.7, THRUST_T: 0.4,
 
     /* amortecedor: fração da pancada devolvida para a frente (base, por nível) e cansaço a cada pouso */
     SPRING: 0.04, SPRING_LV: 0.03, TIRE: 0.965,
@@ -852,9 +861,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
-    /* risco no ar: o impulso vai no ângulo do dedo. Dentro das janelas (graus: 90 é para cima, 270 para baixo)
-       a seta muda de cor e o impulso vale `bonus`. */
-    AIM: { zones: [[70, 110], [250, 290]], bonus: 1.25 },
+    /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
+       Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
+       fica dourada: só `kick` da força, mas o piloto plana `time` segundos (vezes a força) com `g` da gravidade e
+       `drag` do ar, e vai cerca do dobro da distância. */
+    AIM: { zones: [[70, 110], [250, 290]], kick: 0.65, time: 2.6, g: 0.33, drag: 0.4 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -999,7 +1010,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
     ferris: { r: 230, lift: 36, om: 1.5, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
-    globe: { r: 128, om: 6.5, laps: 2, enter: 480, out: [1100, 1900] },
+    globe: { r: 160, om: 6.5, laps: 2, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
   /* Disparo sozinho: terceira passagem pelos 45°, já na descida (dá tempo de duas tentativas). */
@@ -1669,9 +1680,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         }
         break;
       }
-      case 'globe':                           // só entra quem chega embalado, por baixo
-        if (it.v && run.wear <= 0.9 && b.vx > K.globe.enter && dx > -30 && dx < K.globe.r && b.y + FOOT > it.y - 100) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+      case 'globe': {                         // encostou na grade, em qualquer velocidade, entra
+        const c = orb(it);
+        if (it.v && Math.hypot(b.x - c.x, b.y - c.y) < K.globe.r + FOOT) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
         break;
+      }
     }
   }
   function grab(run, it, h) {
@@ -2475,7 +2488,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.started = false; this.over = false; this.stopT = 0;
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
-      this.thrustT = 0; this.tx = this.ty = 0;
+      this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
       this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
@@ -2603,10 +2616,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.boosts++; this.ballT = 0;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
-      const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.bonus : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
+      const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.kick : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
       b.vx += dx * dv; b.vy += dy * dv;
       const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
       this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
+      this.floatT = gold ? C.AIM.time * k : 0;                     // dourado: menos força, plana e vai mais longe
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
       this.emit('boost', dx, dy, k);
@@ -2652,7 +2666,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       let g = C.G * this.gf;
 
       // resistência do ar: cresce com o quadrado da velocidade e some com a altitude
-      const sp = b.speed, k = this.drag * airAt(alt) * sp * h;
+      const float = this.floatT > 0; if (float) { this.floatT -= h; g *= C.AIM.g; }
+      const sp = b.speed, k = this.drag * airAt(alt) * sp * h * (float ? C.AIM.drag : 1);
       b.vx -= b.vx * k; b.vy -= b.vy * k;
       if (this.veh.rise && b.vy < 0 && b.touchT > 0.05 && !launch) g *= 1 - this.veh.rise;
       if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
@@ -6423,7 +6438,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   const HINTS = {
     launch: { text: ['Risque o dedo para a frente', 'ou toque várias vezes seguidas'], path: [-0.24, 0.02, 0.24, -0.02] },
-    boost: { text: ['Risque em qualquer direção:', 'seta verde vale mais'], path: [-0.15, 0.05, 0.16, -0.11] },
+    boost: { text: ['Risque em qualquer direção:', 'seta dourada vai mais longe'], path: [-0.15, 0.05, 0.16, -0.11] },
     drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
     space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] },
@@ -6463,7 +6478,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
     sling(c, r) {
       const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
-      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#35e06a' : '#ff2338';          // vermelha; verde dentro da janela de ângulo
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo
       c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
       c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
@@ -6585,7 +6600,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
              frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
    No ar:    encostar e arrastar mostra a mira, com o tempo em câmera lenta; ao soltar, gasta
-             1 carga e impulsiona naquele ângulo exato (perto da vertical vale mais); quanto mais longo o risco, mais forte.
+             1 carga e impulsiona naquele ângulo exato (perto da vertical vai mais longe); quanto mais longo o risco, mais forte.
    No chão:  dedo parado acelera sem gastar buzina.
    No drone: arrastar para os lados pilota.
 
@@ -7011,7 +7026,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const play = () => { s.go(); g.play(); };
       on('b-jogar', play); on('b-denovo', play); on('b-recomecar', play);
       on('b-garagem', () => { s.tap(); g.go('GARAGE'); }); on('b-garagem2', () => { s.tap(); g.go('GARAGE'); g.idle(); });
-      on('b-oficina', () => { s.tap(); g.go('SHOP'); });
+      on('b-oficina', () => { s.tap(); g.go('SHOP'); }); on('b-oficina2', () => { s.tap(); g.go('SHOP'); });
       on('b-continuar', () => { s.tap(); g.pause(false); }); on('b-sair', () => { s.back(); g.quit(); });
       on('b-pausa', () => { s.tap(); g.pause(true); });
       // quem ainda batucava na tela quando a corrida acabou não compra nada sem querer

@@ -9,7 +9,7 @@
 
   const HINTS = {
     launch: { text: ['Risque o dedo para a frente', 'ou toque várias vezes seguidas'], path: [-0.24, 0.02, 0.24, -0.02] },
-    boost: { text: ['Risque em qualquer direção:', 'seta verde vale mais'], path: [-0.15, 0.05, 0.16, -0.11] },
+    boost: { text: ['Risque em qualquer direção:', 'seta dourada vai mais longe'], path: [-0.15, 0.05, 0.16, -0.11] },
     drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
     space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] },
@@ -49,7 +49,7 @@
     /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
     sling(c, r) {
       const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
-      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#35e06a' : '#ff2338';          // vermelha; verde dentro da janela de ângulo
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo
       c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
       c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);

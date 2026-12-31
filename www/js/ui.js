@@ -103,7 +103,7 @@
       const play = () => { s.go(); g.play(); };
       on('b-jogar', play); on('b-denovo', play); on('b-recomecar', play);
       on('b-garagem', () => { s.tap(); g.go('GARAGE'); }); on('b-garagem2', () => { s.tap(); g.go('GARAGE'); g.idle(); });
-      on('b-oficina', () => { s.tap(); g.go('SHOP'); });
+      on('b-oficina', () => { s.tap(); g.go('SHOP'); }); on('b-oficina2', () => { s.tap(); g.go('SHOP'); });
       on('b-continuar', () => { s.tap(); g.pause(false); }); on('b-sair', () => { s.back(); g.quit(); });
       on('b-pausa', () => { s.tap(); g.pause(true); });
       // quem ainda batucava na tela quando a corrida acabou não compra nada sem querer

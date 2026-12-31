@@ -164,6 +164,12 @@ test('taxa de quadros: 30, 60 e 120 quadros por segundo dão o mesmo voo', () =>
 test('túnel: a 3200 px/s contra o chão ou um planeta, não atravessa nem com quadro lento', () => {
   for (const dt of [1 / 60, 1 / 20]) { const { run, b } = fly({ alt: 900, vx: 2260, vy: 2260 }); for (let i = 0; i < 40; i++) { run.step(dt); assert(b.y <= run.terrain.height(b.x) - 9, 'afundou'); } assert.strictEqual(run.sank, 0); }
 });
+test('risco dourado: menos força e cerca do dobro da distância do vermelho', () => {
+  const go = (k, gold) => { const { run, b } = fly({ alt: 200, vx: 500 }); run.boost(0, -1, k, gold); const hit = -b.vy; let n = 0; while (++n < 3000 && !(n > 10 && b.y > run.terrain.base(b.x) - 45)) run.step(DT); return [hit, b.x - 6000]; };
+  for (const k of [0.5, 1, 1.8]) { const red = go(k, false), gold = go(k, true); assert(gold[0] < red[0] && gold[1] > red[1] * 1.7 && gold[1] < red[1] * 2.4, `força ${k}: ${red} ${gold}`); }
+  assert(go(1.8, false)[1] > go(0.5, false)[1] * 2 && go(1.8, true)[1] > go(0.5, true)[1] * 2, 'risco longo não foi mais longe');
+});
+
 test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));

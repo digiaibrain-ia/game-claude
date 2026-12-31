@@ -90,9 +90,11 @@
         }
         break;
       }
-      case 'globe':                           // só entra quem chega embalado, por baixo
-        if (it.v && run.wear <= 0.9 && b.vx > K.globe.enter && dx > -30 && dx < K.globe.r && b.y + FOOT > it.y - 100) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
+      case 'globe': {                         // encostou na grade, em qualquer velocidade, entra
+        const c = orb(it);
+        if (it.v && Math.hypot(b.x - c.x, b.y - c.y) < K.globe.r + FOOT) grab(run, it, { x0: b.x, y0: b.y, vx: b.vx });
         break;
+      }
     }
   }
   function grab(run, it, h) {

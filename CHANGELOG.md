@@ -4,6 +4,12 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.13.0 (31/12/2026)
+- O comprimento do risco dá a força: a diferença entre o curto e o longo ficou maior.
+- **Risco vermelho:** mais força, menos distância. **Risco dourado** (era verde): menos força, o piloto plana e vai cerca do dobro da distância.
+- **Globo da morte:** 25% maior e pega quem encostar, em qualquer velocidade.
+- **Garagem e Oficina** com o mesmo rodapé: um botão para pular de uma para a outra e o botão principal.
+
 ## 0.12.0 (31/12/2026)
 - **Risco voltou a ser como antes:** vai para onde o dedo riscar, com a seta saindo do dedo. A seta que balançava saiu.
 - A seta é vermelha e fica **verde** nas janelas de ângulo (70° a 110° e 250° a 290°, com 90° para cima). Ali o impulso vale 25% a mais.

@@ -3,7 +3,7 @@
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
              frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
    No ar:    encostar e arrastar mostra a mira, com o tempo em câmera lenta; ao soltar, gasta
-             1 carga e impulsiona naquele ângulo exato (perto da vertical vale mais); quanto mais longo o risco, mais forte.
+             1 carga e impulsiona naquele ângulo exato (perto da vertical vai mais longe); quanto mais longo o risco, mais forte.
    No chão:  dedo parado acelera sem gastar buzina.
    No drone: arrastar para os lados pilota.
 

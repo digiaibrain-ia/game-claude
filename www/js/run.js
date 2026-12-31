@@ -49,7 +49,7 @@
       this.started = false; this.over = false; this.stopT = 0;
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
-      this.thrustT = 0; this.tx = this.ty = 0;
+      this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
       this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
@@ -177,10 +177,11 @@
       this.boosts++; this.ballT = 0;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
-      const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.bonus : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
+      const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.kick : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
       b.vx += dx * dv; b.vy += dy * dv;
       const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
       this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
+      this.floatT = gold ? C.AIM.time * k : 0;                     // dourado: menos força, plana e vai mais longe
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
       this.emit('boost', dx, dy, k);
@@ -226,7 +227,8 @@
       let g = C.G * this.gf;
 
       // resistência do ar: cresce com o quadrado da velocidade e some com a altitude
-      const sp = b.speed, k = this.drag * airAt(alt) * sp * h;
+      const float = this.floatT > 0; if (float) { this.floatT -= h; g *= C.AIM.g; }
+      const sp = b.speed, k = this.drag * airAt(alt) * sp * h * (float ? C.AIM.drag : 1);
       b.vx -= b.vx * k; b.vy -= b.vy * k;
       if (this.veh.rise && b.vy < 0 && b.touchT > 0.05 && !launch) g *= 1 - this.veh.rise;
       if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);

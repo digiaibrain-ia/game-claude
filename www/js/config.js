@@ -72,7 +72,7 @@
     /* Turbo Buzina */
     BOOST: 640, BOOST_CD: 0.15,
     /* força do risco: do curto ao longo. Acima do normal (1), o empurrão continua depois do tranco */
-    SWIPE_MIN: 0.7, SWIPE_MAX: 1.5, THRUST: 0.7, THRUST_T: 0.4,
+    SWIPE_MIN: 0.5, SWIPE_MAX: 1.8, THRUST: 0.7, THRUST_T: 0.4,
 
     /* amortecedor: fração da pancada devolvida para a frente (base, por nível) e cansaço a cada pouso */
     SPRING: 0.04, SPRING_LV: 0.03, TIRE: 0.965,
@@ -102,9 +102,11 @@
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
-    /* risco no ar: o impulso vai no ângulo do dedo. Dentro das janelas (graus: 90 é para cima, 270 para baixo)
-       a seta muda de cor e o impulso vale `bonus`. */
-    AIM: { zones: [[70, 110], [250, 290]], bonus: 1.25 },
+    /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
+       Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
+       fica dourada: só `kick` da força, mas o piloto plana `time` segundos (vezes a força) com `g` da gravidade e
+       `drag` do ar, e vai cerca do dobro da distância. */
+    AIM: { zones: [[70, 110], [250, 290]], kick: 0.65, time: 2.6, g: 0.33, drag: 0.4 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -249,7 +251,7 @@
     /* roda-gigante: raio, giro (rad/s), raio de contato da cabine e força do arremesso no topo */
     ferris: { r: 230, lift: 36, om: 1.5, grab: 72, up: 1300, keep: 0.8, min: 460 },
     /* globo da morte: raio, giro por dentro (rad/s), voltas, velocidade mínima para entrar e de saída */
-    globe: { r: 128, om: 6.5, laps: 2, enter: 480, out: [1100, 1900] },
+    globe: { r: 160, om: 6.5, laps: 2, out: [1100, 1900] },
     every: [3, 5.2]                                                                  // segundos de voo entre brinquedos no céu
   };
   /* Disparo sozinho: terceira passagem pelos 45°, já na descida (dá tempo de duas tentativas). */

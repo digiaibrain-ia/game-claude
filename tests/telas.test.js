@@ -54,14 +54,14 @@ test('toque: no ar, o impulso sai no ângulo do dedo e gasta 1 carga por risco',
   }
   const n = await g.page.evaluate(() => __ccr.run.charges); await g.tap(200, 400); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), n, 'um toque parado não gasta carga');
 });
-test('toque: a seta é vermelha e fica verde na janela de ângulo, onde o impulso vale 25% a mais', async () => {
+test('toque: a seta é vermelha e fica dourada na janela de ângulo, onde o impulso é mais fraco e vai mais longe', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
   const go = async deg => { const a = deg * Math.PI / 180, golds = await g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 0; r.body.vy = 0; return r.golds; });
     await g.touch('touchStart', [[195, 400]]); await g.touch('touchMove', [[195 + Math.cos(a) * 120, 400 - Math.sin(a) * 120]]); const seen = await g.page.evaluate(() => { __ccr.draw(); return __ccr.input.aim().gold; }); await g.touch('touchEnd', []);
     return g.page.evaluate(([golds, seen]) => [seen, __ccr.run.golds - golds, Math.hypot(__ccr.run.body.vx, __ccr.run.body.vy)], [golds, seen]); };
   const out = {}; for (const deg of [30, 65, 75, 90, 105, 115, 245, 255, 270, 285, 295]) out[deg] = await go(deg);
   for (const deg of [75, 90, 105, 255, 270, 285]) assert.deepStrictEqual(out[deg].slice(0, 2), [true, 1], deg + '°'); for (const deg of [30, 65, 115, 245, 295]) assert.deepStrictEqual(out[deg].slice(0, 2), [false, 0], deg + '°');
-  assert(Math.abs(out[90][2] / out[30][2] - 1.25) < 0.05, 'bônus ' + out[90][2] / out[30][2]); assert.deepStrictEqual(g.errors, []);
+  assert(out[90][2] / out[30][2] < 0.8, 'força ' + out[90][2] / out[30][2]); assert.deepStrictEqual(g.errors, []);
 });
 test('toque: risco longo empurra mais que o curto e mostra a mira', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
