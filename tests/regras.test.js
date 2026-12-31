@@ -247,6 +247,24 @@ test('buzina no espaço: sem nenhuma, volta uma a cada 4 s; com as rodinhas ferv
   wait(0.1); run.charges = 0; wait(C2 - 0.5); assert.strictEqual(run.charges, 0); wait(1); assert.strictEqual(run.charges, 1); run.charges = 0; run.healed = run.t - 1000; wait(C2 + 1); assert.strictEqual(run.charges, 0);
 });
 
+/* Segura o Gás no chão por `s` segundos. */
+const hold = (f, s) => { for (let i = 0; i < s / DT; i++) { f.run.gas = true; f.run.step(DT); } };
+const onGround = levels => { const f = fly({ alt: 0, vx: 400 }); const lv = CCR.powers(levels || {}); f.run.themes = CCR.themes(lv); f.b.place(3000, f.w.terrain.base(3000) - FOOT); f.b.vx = 400; f.b.vy = 0; return f; };
+test('evoluções temáticas: cada uma liga no nível certo da sua melhoria', () => {
+  const t = l => CCR.themes(CCR.powers(l)); assert.deepStrictEqual(t({ wheels: 2, bounce: 2, aero: 2 }), { popcorn: false, mentos: false, springs: false, cannon: false });
+  assert.deepStrictEqual(t({ wheels: 3, bounce: 3, aero: 3 }), { popcorn: true, mentos: false, springs: true, cannon: true }); assert(t({ wheels: 10 }).mentos);
+  const a = new CCR.Run(), b = new CCR.Run(); a.start({ seed: 1, vehicle: 'skate', levels: CCR.powers({ wheels: 0, horns: 0, bounce: 2, aero: 0, drone: 0 }) }); b.start({ seed: 1, vehicle: 'skate', levels: CCR.powers({ wheels: 0, horns: 0, bounce: 3, aero: 0, drone: 0 }) }); assert(b.rest > a.rest * 1.1, 'mola gigante não mudou o quique');
+});
+test('canhão no teto: dispara quando o fôlego acaba e só rearma depois de recuperar', () => {
+  const f = onGround({ aero: 3 }), { run } = f; run.wear = 0; run.fuel = 0.05; let shots = 0; for (let i = 0; i < 400; i++) { run.gas = true; run.step(DT); } shots = f.has('roof-cannon') ? 1 : 0; assert(shots && !run.roofArmed, 'não disparou');
+  run.fuel = C.FUEL; run.step(DT); assert(run.roofArmed);
+});
+test('Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo paga, uma vez a cada 10 s; frias, não', () => {
+  const go = heat => { const f = onGround(), { run } = f; run.wear = heat; run.healed = run.t - (heat ? C.WEAR_LO + (C.WEAR_HI - C.WEAR_LO) * 0.9 : 0); run.gasT = 1; const s = run.stars; assert(run.gasLaunch(), 'não lançou'); return { f, got: run.stars - s }; };
+  const cold = go(0); assert(!cold.f.has('close-call') && cold.got === 0); const hot = go(0.9); assert(hot.f.has('close-call') && hot.got >= CCR.CLOSE.stars, 'pagou ' + hot.got);
+  const r = hot.f.run, s = r.stars; r.launchCd = 0; r.gasT = 1; hot.f.b.place(3000, hot.f.w.terrain.base(3000) - FOOT); r.gasLaunch(); assert.strictEqual(r.stars, s, 'pagou duas vezes');
+});
+
 test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));

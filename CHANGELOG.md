@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.21.0 (31/12/2026)
+- **Quase Deu Ruim:** com as rodinhas quase fervendo, o botão fica vermelho ("Solte!"); soltar na hora paga 40 estrelas e dá um empurrão (uma vez a cada 10 s).
+- **Evoluções temáticas:** Motor a Pipoca (Rodinhas 3), Refrigerante com Mentos (Rodinhas 10), Molas Gigantes (Amortecedores 3, quicam mais) e Canhão de Palhaço no Teto (Aerodinâmica 3, dispara quando o fôlego do Gás acaba). A Oficina mostra cada uma.
+- **Vento:** tendas e sorvetes gigantes também voam.
+
 ## 0.20.0 (31/12/2026)
 - **Gás no alto:** segurar faz o palhaço mergulhar até a pista, e lá ele acelera. O botão mostra "Desce".
 - **Buzina no espaço:** sem nenhuma, volta 1 a cada 4 s (menos com as rodinhas fervendo).

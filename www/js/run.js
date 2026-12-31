@@ -26,6 +26,7 @@
       this.levels = lv;
       this.swaps = 0;
       this.owned = Array.isArray(opts.owned) ? opts.owned.slice() : [opts.vehicle];       // veículos que a pessoa tem (para a cabine de troca)
+      this.themes = CCR.themes(lv);
       this.applyVehicle(opts.vehicle);
       this.maxCharges = up('horns');
       this.charges = this.maxCharges;
@@ -50,7 +51,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.roofArmed = true; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -146,11 +147,21 @@
     gasLaunch() {
       const L = C.GAS_LAUNCH, b = this.body;
       if (this.phase !== 'FLYING' || this.over || this.held || this.galaxy || !(this.grounded || this.lowFly) || this.launchCd > 0 || this.gasT < L.min) { this.gasT = 0; return false; }
+      const X = CCR.CLOSE, close = this.wear >= X.wear && this.gasT >= X.hold && this.closeT <= 0;
       const k = clamp(this.gasT / L.full, 0.45, 1) * (1 - 0.5 * this.wear);
       b.vy -= (L.up + b.speed * L.upV) * k; b.vx += L.fwd * k; b.w -= 2.2 * this.veh.spin;
       this.launchCd = L.cd; this.gasT = 0; this.started = true;
       this.emit('gas-launch', k);
+      if (close) { this.closeT = X.cd; b.vx += X.fwd; this.gain(X.stars, b.x, b.y - 70); this.emit('close-call', b.x, b.y, X.stars); }
       return true;
+    }
+    /* Canhão de Palhaço no Teto: o fôlego acabou com o dedo no Gás, o canhão dá mais uns metros. */
+    roofCannon() {
+      const R = CCR.ROOF, b = this.body;
+      if (!this.roofArmed) { if (this.fuel >= C.FUEL * R.rearm) this.roofArmed = true; return; }
+      if (this.fuel > 0 || !this.gassing) return;
+      this.roofArmed = false; this.roofT = 0.4; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
+      this.emit('roof-cannon', b.x, b.y);
     }
     hop() {
       const b = this.body;
@@ -200,7 +211,8 @@
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
-      this.launchCd -= dt;
+      this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
+      if (this.themes.cannon) this.roofCannon();
       this.holdGas = this.gas ? this.holdGas + dt : 0;
       // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
       if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {
@@ -376,8 +388,11 @@
         this.emit('flip', turns);
       }
       if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
-      if (hit > 120) { this.hits++; this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
+      if (hit > 120) { this.hits++; if (this.themes.springs && hit > 260) this.springShow(hit); this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
     }
+
+    /* A mola gigante aparece e faz barulho no toque forte. */
+    springShow(force) { this.springT = 0.45; this.emit('spring', force); }
 
     /* Pancada forte: o veículo se desmonta (só na tela) e o piloto quica como uma bola. */
     fallApart(hit) {
@@ -398,6 +413,7 @@
       this.roll = this.veh.roll * (1 - 0.1 * lv.wheels);      // rolamentos bons também rodam mais longe na pista
       this.spring = (C.SPRING + C.SPRING_LV * lv.bounce) * this.veh.bounce;   // amortecedor devolve parte da pancada para a frente
       this.rest = up('bounce') * this.veh.bounce;
+      if (this.themes.springs) this.rest = Math.max(this.rest, Math.min(CCR.SPRINGS.max, this.rest * CCR.SPRINGS.bounce));
       this.drag = C.DRAG * up('aero') * this.veh.drag;
       this.body.setVehicle(this.veh.id); this.pogoT = 0;
     }
@@ -414,7 +430,8 @@
       const b = this.body, P = CCR.POGO;
       if (this.phase !== 'FLYING' || this.over || this.held || b.vx < P.speed || this.wear > 0.6) return;
       const charged = this.gas, base = clamp(b.hit * P.back, P.min, P.max);
-      const up = base * (charged ? P.charge : 1) * (1 - this.wear * 0.5);
+      const up = base * (charged ? P.charge : 1) * (1 - this.wear * 0.5) * (this.themes.springs ? CCR.SPRINGS.bounce : 1);
+      if (this.themes.springs) this.springShow(up);
       b.vy = -up; b.vx = b.vx * P.keep + (charged ? P.push : 0); b.touchT = b.wheelT = 0.2; this.pogoT = 0;
       this.emit('boing', b.x, b.y + FOOT, up);
     }

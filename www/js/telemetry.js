@@ -22,7 +22,7 @@
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
   /* O que cada parte do INDI olha: derrubadas no chão, proezas de habilidade e prêmios que aparecem. */
   const CRASH = { cow: 1, fence: 1, crates: 1, popcorn: 1, barrel: 1, keg: 1, rock: 1, 'heist-pin': 1, 'heist-boom': 1, 'heist-tent': 1 };
-  const FEAT = { 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
+  const FEAT = { 'close-call': 1, 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
   const PRIZE = { gift: 1, ticket: 1, gem: 1, card: 1, 'heist-win': 1 };
   const SHORT = 0.9, LONG = 1.35, SPM = 700;                   // força do risco curto e do longo; estrelas por minuto que dão nota máxima
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);

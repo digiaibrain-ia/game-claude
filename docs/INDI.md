@@ -8,7 +8,7 @@ Nota de 0 a 100 de cada corrida (`www/js/telemetry.js`). Vale para o robô (bot�
 | Ritmo | 25 | nenhum trecho com mais de 4 s sem nada acontecer (30% do tempo parado zera) |
 | Caos no solo | 25 | passar pelo vento, 3 batidas no caminhão, a Monga, o Globo da Morte e 10 derrubadas |
 | Variedade | 20 | 30 tipos diferentes de evento na mesma corrida |
-| Habilidade | 15 | 4 riscos dourados, usar risco curto **e** longo, 12 proezas (mosca no canhão, furar o vento, saltar obstáculo, mortal) |
+| Habilidade | 15 | 4 riscos dourados, usar risco curto **e** longo, 12 proezas (mosca no canhão, furar o vento, saltar obstáculo, mortal, Quase Deu Ruim) |
 | Recompensa | 15 | 700 estrelas por minuto, pegar 65% do que passa ao alcance e 8 prêmios |
 
 Quem não podia ver o vento e o assalto (primeira corrida) ou a Monga (só um veículo) não perde ponto por isso.

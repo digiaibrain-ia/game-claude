@@ -16,7 +16,7 @@
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
     const seen = (k, n) => { if (g.robot || g.replay.on) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
-    let sparkT = 0, waterT = 0;
+    let sparkT = 0, waterT = 0, fizzT = 0, popT = 0;
 
     return {
       /* ---------- ladeira ---------- */
@@ -38,6 +38,10 @@
         const b = body(), back = Math.atan2(-dy, -dx); g.rider.honk(dx, dy); sound.boost(dx, dy); const puff = PUFF[(g.rider.tiers && g.rider.tiers.horns) || 0]; g.shake(0.3 * k); g.punch(-0.045 * k); g.buzz(Math.round(16 * k)); seen('boost');
         parts.confetti(b.x - dx * 18, b.y - dy * 18, Math.round(24 * k), back, 0.55, 820 * k, false); parts.smoke(b.x - dx * 22, b.y - dy * 22, Math.round(11 * k), back, 0.38, 520 * k, puff, 34); parts.ring(b.x, b.y, 14, 118 * k, 0.3, 14, CREAM);
       },
+      /* ---------- evoluções temáticas e Quase Deu Ruim ---------- */
+      spring() { sound.boing(); g.shake(0.12); },
+      'roof-cannon'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); g.buzz([20, 30, 40]); parts.shout('CANHÃO!', 46, YELLOW, 0.9); parts.sparks(x, y, 22, PI, 0.8, 800); parts.smoke(x - 30, y, 14, PI, 0.5, 420, SMOKE, 30); },
+      'close-call'(x, y, n) { sound.fanfare(); g.freeze(60); g.slowmo(0.2); g.shake(0.5); g.buzz([30, 40, 60]); g.blink('#ff8a1f', 0.3); parts.shout(`QUASE DEU RUIM! +${n}`, 38, YELLOW, 1.4); parts.ring(x, y, 20, 220, 0.45, 18, RED); },
       empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
@@ -234,6 +238,14 @@
         if (d.mode === 'lift' && d.t > 0.6) { for (const s of [-150, 150]) if (Math.random() < dt * 45) parts.fire(d.x + s, d.y + 20, 0, d.vy * 0.35 + 500, 22); if (Math.random() < dt * 14) parts.add('spark', d.x + (Math.random() - 0.5) * 900, d.y - 900, 0, d.vy * -0.1, 0.4, 3, 0, 'rgba(255,255,255,.8)', 0, 0); }
         if (g.state === 'SPACE_PINBALL' && Math.random() < dt * 22) parts.twinkle(b.x, b.y, 1, 60);
         if (g.run.gassing) {                                // dedo no chão: poeira e faíscas
+          const T = g.run.themes, back = Math.atan2(-b.vy, -b.vx || -1); fizzT -= dt; popT -= dt;
+          if (T.mentos) {                                   // jato de refrigerante, no lugar da pipoca
+            if (fizzT <= 0) { fizzT = 0.04; parts.water(p[0] - 34, p[1] - 14, 4, back - 0.25, 0.4, 620); parts.smoke(p[0] - 40, p[1] - 16, 1, back - 0.3, 0.3, 420, ['#ffffff', '#8fe6ff'], 22); }
+            if (popT <= 0) { popT = 0.55; sound.hydrant(); }
+          } else if (T.popcorn) {
+            if (fizzT <= 0) { fizzT = 0.14; parts.corn(p[0] - 36, p[1] - 16, 2, 320); }
+            if (popT <= 0) { popT = 0.75; sound.corn(); }
+          }
           seen('gas', 2);
           if (Math.random() < dt * 40) { const p = feet(); parts.dust(p[0] - 26, p[1] - 3, 2, 'rgba(255,241,208,.9)'); if (Math.random() < 0.5) parts.sparks(p[0] - 20, p[1], 2, PI, 0.5, 420); }
         }

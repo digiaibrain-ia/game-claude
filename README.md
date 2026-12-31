@@ -211,3 +211,6 @@ Regras em `www/js/heist.js`, desenho em `www/js/heist-art.js` e números em `CCR
 
 ## Log técnico
 Coletor em `www/js/log.js`; quem mostra e copia é o menu Jogador (`www/js/player.js`). Guia em `docs/LOG.md`.
+
+## Evoluções temáticas
+Níveis e números em `CCR.THEMES`, `CCR.SPRINGS`, `CCR.ROOF` e `CCR.CLOSE` (`www/js/config.js`); desenho em `www/js/theme-art.js`.

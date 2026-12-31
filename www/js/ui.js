@@ -292,6 +292,8 @@
         else { const u = CCR.UPGRADES.find(x => x.id === t.id); level = d.levels[t.id]; max = CCR.MAX_LEVEL; cost = this.g.store.upgradeCost(t.id); info = `Nv ${level}: ${u.what.toLowerCase()} ${u.show(CCR.power(level))}`; if (level < max && u.show(CCR.power(level + 1)) !== u.show(CCR.power(level))) next = u.show(CCR.power(level + 1)); if (level < max && CCR.need(t.id, level).big) info = `Nv ${level}: + ${cost} estrelas`, next = ''; }
         const n = t.bar && this.g.store.upgradeNeed(t.id), lit = t.bar ? (level >= max ? CCR.EVO.cycle : level % CCR.EVO.cycle) : level;
         t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
+        const themes = Object.keys(CCR.THEMES).map(k => CCR.THEMES[k]).filter(x => x.up === t.id);
+        if (themes.length) { const lock = themes.find(x => level < x.level), show = lock || themes[themes.length - 1]; t.info.appendChild(make('em', lock ? 'tema' : 'tema tem', lock ? `Nv ${show.level}: ${show.name}` : `${show.name} ligado`)); }
         t.dots.forEach((q, i) => q.classList.toggle('on', i < lit));
         if (n && n.big) this.price(t.stub, n.gems, '', 'gem'); else this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
         let need = cost === null ? '' : `Custa ${cost} estrelas`;
@@ -380,7 +382,7 @@
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
-      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!(r.gassing || r.diving)); const why = r.diving ? 'Desce' : r.gasK < 0.08 && (r.grounded || r.lowFly) ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = why === 'Desce' ? 14 : (this.gasWait || 0) + 1;
+      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!(r.gassing || r.diving)); const hot = r.gassing && r.wear >= CCR.CLOSE.wear && r.closeT <= 0 && r.gasT >= CCR.CLOSE.hold; gb.classList.toggle('limite', hot); const why = hot ? 'Solte!' : r.diving ? 'Desce' : r.gasK < 0.08 && (r.grounded || r.lowFly) ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = why !== 'Vazio' ? 14 : (this.gasWait || 0) + 1;
         const txt = why === 'Gás' || this.gasWait < 14 ? 'Gás' : why; if (L.g !== txt) { L.g = txt; gb.firstElementChild.textContent = txt; gb.classList.toggle('parado', txt === 'Vazio'); } }
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }

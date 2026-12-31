@@ -228,6 +228,20 @@
       what: 'A cada', show: l => Math.round(CCR.droneEvery(l)) + ' s'
     }
   ];
+  /* Evoluções temáticas: melhoria e nível que liberam cada uma. */
+  CCR.THEMES = {
+    popcorn: { up: 'wheels', level: 3, name: 'Motor a Pipoca' },
+    mentos: { up: 'wheels', level: 10, name: 'Refrigerante com Mentos' },
+    springs: { up: 'bounce', level: 3, name: 'Molas Gigantes' },
+    cannon: { up: 'aero', level: 3, name: 'Canhão de Palhaço no Teto' }
+  };
+  /* `powers` são as forças (0 a 5) que a corrida recebe. */
+  CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
+  /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão quando o fôlego acaba, e a fração que o rearma. */
+  CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
+  CCR.ROOF = { fwd: 520, up: 680, rearm: 0.5 };
+  /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
+  CCR.CLOSE = { wear: 0.7, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
   CCR.droneEvery = l => 17 - 2.3 * l;
   CCR.droneTop = l => 18600 + 700 * l;

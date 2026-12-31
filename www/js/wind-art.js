@@ -8,6 +8,8 @@
   const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', TEAL = '#17c3b2', PINK = '#ff4f9a';
 
   const PAINT = {
+    tent(c) { c.beginPath(); c.moveTo(-28, 20); c.lineTo(0, -24); c.lineTo(28, 20); c.closePath(); c.fillStyle = RED; c.fill(); outline(c, 3); c.beginPath(); c.moveTo(-9, 20); c.lineTo(0, -24); c.lineTo(9, 20); c.closePath(); c.fillStyle = CREAM; c.fill(); outline(c, 2); line(c, 0, -24, 0, -36, 3, INK); line(c, 0, -34, 12, -30, 5, YELLOW); },
+    icecream(c) { c.beginPath(); c.moveTo(-14, 2); c.lineTo(14, 2); c.lineTo(0, 36); c.closePath(); c.fillStyle = '#d9a86c'; c.fill(); outline(c, 3); for (const [x, y, r, col] of [[-8, -4, 12, PINK], [9, -5, 12, TEAL], [0, -18, 13, CREAM]]) { dot(c, x, y, r + 2.5, INK); dot(c, x, y, r, col); } dot(c, 2, -32, 5, RED); },
     corn(c) { for (const [x, y, r] of [[0, 0, 13], [-11, 6, 9], [11, 5, 9], [1, -11, 9]]) { dot(c, x, y, r + 2.5, INK); dot(c, x, y, r, y < 0 ? YELLOW : CREAM); } },
     barrel(c) { stamp(c, 'barrel', 0.5, 0.5, 0.75); },
     ticket(c) { stamp(c, 'ticket', 0.5, 0.5, 1.1); },

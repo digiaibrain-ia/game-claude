@@ -10,12 +10,12 @@
 
   /* Um fenômeno de circo por corrida, e o que ele arrasta. */
   const KINDS = [
-    { name: 'TORNADO DE PIPOCA', color: '#ffd23a', things: ['corn', 'barrel', 'pin'] },
-    { name: 'CICLONE ALGODÃO-DOCE', color: '#ff7ab8', things: ['cotton', 'balloon', 'hat'] },
-    { name: 'FRENTE FRIA DE PICOLÉ', color: '#8fdcff', things: ['popsicle', 'float', 'hat'] },
-    { name: 'VENTANIA DO PICADEIRO', color: '#ff8a1f', things: ['hat', 'hoop', 'ticket'] },
-    { name: 'MONÇÃO DE BOLHAS', color: '#35d0c0', things: ['bubble', 'float', 'balloon'] },
-    { name: 'TEMPESTADE DE CONFETE', color: '#b98cff', things: ['confetti', 'pin', 'ticket'] }
+    { name: 'TORNADO DE PIPOCA', color: '#ffd23a', things: ['corn', 'barrel', 'pin', 'tent'] },
+    { name: 'CICLONE ALGODÃO-DOCE', color: '#ff7ab8', things: ['cotton', 'icecream', 'balloon', 'hat'] },
+    { name: 'FRENTE FRIA DE PICOLÉ', color: '#8fdcff', things: ['popsicle', 'icecream', 'float', 'hat'] },
+    { name: 'VENTANIA DO PICADEIRO', color: '#ff8a1f', things: ['tent', 'hat', 'hoop', 'ticket'] },
+    { name: 'MONÇÃO DE BOLHAS', color: '#35d0c0', things: ['bubble', 'icecream', 'float', 'balloon'] },
+    { name: 'TEMPESTADE DE CONFETE', color: '#b98cff', things: ['confetti', 'tent', 'pin', 'ticket'] }
   ];
   const BIG = { cannon: 1, globe: 1, booth: 1 };            // saídas que têm força para furar
 
