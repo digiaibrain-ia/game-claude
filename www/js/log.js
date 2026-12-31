@@ -1,14 +1,14 @@
-/* log.js — caderno técnico (ferramenta de desenvolvedor). Serve para achar travamentos e falhas
+/* log.js — caderno técnico (a parte de baixo do log do menu Jogador). Serve para achar travamentos e falhas
    olhando o que o jogo fez ANTES do problema. Carregado primeiro.
    O QUE NÃO FAZ: não comanda nada do jogo, não envia nada pela rede, não grava nome de jogador,
    senha, token ou chave. Só observa e guarda no aparelho. Qualquer erro aqui dentro é engolido.
    Cada evento: {sessao, n, t, app, card, tipo, acao, res, det, v, modo}; res = ok|info|aviso|falha.
    Uso no jogo: CCR.LOG.reg(card, tipo, acao, res, det) e CCR.LOG.contexto({rota, ver}).
-   Gerenciador: www/logs_v1.0.html (ver docs/LOG.md). */
+   Quem mostra e copia é o menu Jogador (player.js); guia em docs/LOG.md. */
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {}, doc = root.document;
-  const APP = 'clown-chaos-rider', CANAL = 'ccr-dev-obs', KEY = 'clown-chaos-rider:log-tec', VIVO = 'clown-chaos-rider:log-vivo';
+  const APP = 'clown-chaos-rider', KEY = 'clown-chaos-rider:log-tec', VIVO = 'clown-chaos-rider:log-vivo';
   const MEM = 4000, DISCO = 1500, APERTO = 400;
   const SEGREDO = /("?(?:senha|password|token|key|chave|authorization|secret|email|cpf)"?\s*[:=]\s*)("[^"]*"|[^\s,&}]+)/gi;
   /* acontecimentos que se repetem demais: entram só na contagem do pulso */
@@ -17,7 +17,7 @@
   const TELA = { BOOT: 'abrindo', MENU: 'menu', LAUNCH: 'largada', FLYING: 'voo', SPACE_PINBALL: 'espaço', DRONE_ASCENT: 'subida com o drone', SHOP: 'oficina', GARAGE: 'garagem' };
   const sessao = Math.random().toString(36).slice(2, 8), eventos = [];
   const conta = { toques: 0, post: 0, get: 0, lentos: 0, falhas: 0, travadas: 0, pior: 0, barulho: 0 };
-  let n = 0, sujo = false, rota = 'abrindo', jogo = null, canal = null;
+  let n = 0, sujo = false, rota = 'abrindo', jogo = null;
   const agora = () => (root.performance ? root.performance.now() : Date.now());
   const corta = (s, m) => String(s === undefined || s === null ? '' : s).replace(SEGREDO, '$1***').slice(0, m);
   const tenta = f => function () { try { return f.apply(this, arguments); } catch (e) { return undefined; } };
@@ -25,10 +25,10 @@
   const por = (k, v) => { try { root.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
   const reg = tenta((card, tipo, acao, res, det) => {
+    if (jogo && jogo.dev && !jogo.dev.log.on) return null;            // gravação desligada no menu Jogador
     const e = { sessao, n: ++n, t: new Date().toISOString(), app: APP, card, tipo, acao: corta(acao, 160), res: res || 'info', det: det || null, v: CCR.VERSION || '?', modo: jogo && jogo.robot ? 'robo' : 'jogador' };
     eventos.push(e); if (eventos.length > MEM) eventos.splice(0, eventos.length - MEM);
     sujo = true; if (e.res === 'falha') conta.falhas++;
-    if (canal) canal.postMessage({ k: 'ev', e });
     return e;
   });
   const gravar = tenta(() => { if (!sujo) return; sujo = false; if (!por(KEY, eventos.slice(-DISCO))) por(KEY, eventos.slice(-APERTO)); });
@@ -43,27 +43,40 @@
     if (ultima && ultima.limpo === false) reg('sessao', 'nao-fechou', 'A sessão anterior NÃO fechou (travou, caiu ou desligou)', 'falha', { anterior: ultima.sessao, ultimoSinal: new Date(ultima.ts).toISOString() });
   })();
 
-  /* ---------- canal para o gerenciador ---------- */
-  tenta(() => {
-    if (!root.BroadcastChannel || !doc) return; canal = new root.BroadcastChannel(CANAL);
-    canal.onmessage = tenta(m => { if (m.data && m.data.k === 'pede') canal.postMessage({ k: 'backlog', eventos: eventos.slice(-DISCO) }); });
-  })();
-
-  /* ---------- texto para copiar ---------- */
-  function resumo(list) {
-    const por_ = k => list.reduce((a, e) => { a[e[k]] = (a[e[k]] || 0) + 1; return a; }, {});
-    return { total: list.length, sessoes: Object.keys(por_('sessao')).length, de: list.length ? list[0].t : null, ate: list.length ? list[list.length - 1].t : null, resultado: por_('res'), tipo: por_('tipo'), card: por_('card'), versoes: Object.keys(por_('v')) };
+  /* ---------- leitura: o menu Jogador mostra e copia ---------- */
+  const PROBLEMAS = 15, LINHAS = 200, ANTES = 12;
+  const hora = t => { const d = new Date(t), p = v => String(v).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+  const ruim = e => e.res === 'falha' || e.res === 'aviso' || e.tipo === 'anotacao';
+  const igual = e => `${e.tipo}|${e.res}|${e.tipo === 'anotacao' ? e.acao : String(e.acao).replace(/\d+([.,]\d+)?/g, '#')}`;
+  const antesDe = i => eventos.slice(Math.max(0, i - ANTES), i).reverse();
+  /* Problemas e anotações, do mais novo ao mais antigo. Os iguais viram um só, com a contagem;
+     falhas e anotações passam na frente dos avisos quando não cabe tudo. */
+  function problemas() {
+    const m = new Map();
+    for (let i = eventos.length - 1; i >= 0; i--) { const e = eventos[i]; if (!ruim(e)) continue; const k = igual(e), v = m.get(k); if (v) v.vezes++; else m.set(k, { e, vezes: 1, antes: antesDe(i) }); }
+    const all = Array.from(m.values()), forte = all.filter(p => p.e.res !== 'aviso');
+    return forte.concat(all.filter(p => p.e.res === 'aviso')).slice(0, PROBLEMAS).sort((a, b) => (a.e.t < b.e.t ? 1 : -1));
   }
-  /* Cada falha com os 12 eventos de antes, depois os mais novos (até 300), dentro de `teto` letras.
-     As falhas entram primeiro: quando falta espaço, o que sai é o enchimento mais antigo. */
-  function texto(teto) {
-    const pega = new Map(); let size = 0;
-    const poe = i => { if (pega.has(i)) return true; const l = JSON.stringify(eventos[i]); if (size + l.length + 2 > (teto || 60000) && pega.size) return false; size += l.length + 2; pega.set(i, l); return true; };
-    let falhas = 0; for (let i = eventos.length - 1; i >= 0 && falhas < 20; i--) if (eventos[i].res === 'falha') { falhas++; for (let j = i; j >= Math.max(0, i - 12); j--) poe(j); }
-    for (let i = eventos.length - 1; i >= Math.max(0, eventos.length - 300); i--) if (!poe(i)) break;
-    const ordem = Array.from(pega.keys()).sort((a, b) => a - b), fica = ordem.map(i => eventos[i]), linhas = ordem.map(i => pega.get(i));
-    return `{"formato":"bt2-dev-obs/1","gerador":"log.js ${CCR.VERSION}","geradoEm":"${new Date().toISOString()}","resumo":${JSON.stringify(resumo(fica))},"eventos":[\n${linhas.join(',\n')}\n]}`;
+  /* Os últimos acontecimentos, do mais novo ao mais antigo; repetidos em seguida viram uma linha. */
+  function linha() {
+    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso') continue; if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
+    return out;
   }
+  const frase = p => `${hora(p.e.t)} ${p.e.acao}${p.vezes > 1 ? ' (x' + p.vezes + ')' : ''}`;
+  const detalhe = e => (e.det ? Object.keys(e.det).filter(k => e.det[k] !== null && e.det[k] !== undefined && e.det[k] !== '').map(k => `${k} ${e.det[k]}`).join(', ') : '');
+  function resumo() {
+    const q = r => eventos.filter(e => e.res === r).length, tr = eventos.filter(e => e.tipo === 'travada' || e.tipo === 'tarefa-longa');
+    return `${eventos.length} acontecimentos, ${q('falha')} falhas, ${q('aviso')} avisos, ${tr.length} travadas (maior ${tr.reduce((a, e) => Math.max(a, (e.det && e.det.ms) || 0), 0)} ms)`;
+  }
+  const texto = () => {
+    const ult = t => eventos.filter(e => e.tipo === t).pop(), ab = ult('abertura'), pu = ult('pulso'), P = problemas();
+    const L = ['=== O que aconteceu por baixo ===', resumo()]; if (ab) L.push('Aparelho: ' + detalhe(ab)); if (pu) L.push('Último pulso: ' + detalhe(pu));
+    L.push('', 'Problemas e anotações (com o que veio antes, mais novo primeiro):'); if (!P.length) L.push('Nenhum.');
+    for (const p of P) { const d = detalhe(p.e); L.push(`[${p.e.res}] ${frase(p)}${d ? ' | ' + d : ''}`); if (p.antes.length) L.push('   antes: ' + p.antes.map(a => `${hora(a.t)} ${a.acao}`).join('; ')); }
+    L.push('', 'Últimos acontecimentos (mais novo primeiro):'); for (const p of linha()) L.push(`${p.e.res === 'info' || p.e.res === 'ok' ? '' : '[' + p.e.res + '] '}${frase(p)}`);
+    return L.join('\n');
+  };
+  const limpar = () => { eventos.length = 0; sujo = false; por(KEY, []); };
 
   /* ---------- o que se observa na página ---------- */
   let ultimoBatimento = agora(), pular = 0, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
@@ -149,7 +162,7 @@
   });
 
   CCR.LOG = {
-    reg, evento, quadro, jogo: ligar, texto, gravar, eventos,
+    reg, evento, quadro, jogo: ligar, texto, gravar, eventos, problemas, linha, frase, detalhe, resumo, limpar,
     contexto: tenta(c => { const r = c.rota && (TELA[c.rota] || c.rota); if (r && r !== rota) { rota = r; reg('menu', 'tela', 'Tela: ' + rota, 'info'); } if (c.ver) CCR.VERSION = c.ver; })
   };
   if (doc) tenta(observar)();

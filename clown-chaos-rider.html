@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.18.0">
+<meta name="version" content="0.19.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -481,7 +481,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #t-mais { display: grid; gap: 8px; } #t-mais[hidden], #t-mais [hidden] { display: none; }
 #testador .t-id b { overflow-wrap: anywhere; } #testador .zap { background: #25d366; }
 #t-texto { width: 100%; height: 110px; border: 3px solid var(--ink); border-radius: 12px; font: 12px/1.35 monospace; -webkit-user-select: text; user-select: text; }
-#t-grava[aria-pressed="true"] { background: #17c3b2; }
+#t-grava[aria-pressed="true"], .t-filtro .bt[aria-pressed="true"] { background: #17c3b2; }
+#t-painel { display: grid; gap: 8px; } .t-filtro { display: flex; gap: 8px; } .t-filtro .bt { flex: 1; min-width: 0; padding-left: 6px; padding-right: 6px; }
+#t-lista { max-height: 44vh; overflow: auto; overscroll-behavior: contain; padding: 4px 8px; text-align: left; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); }
+#t-lista p, #t-lista summary { margin: 0; padding: 8px 0 8px 8px; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; } #t-lista summary { min-height: 44px; cursor: pointer; }
+#t-lista > * { border-bottom: 1px solid rgba(0, 0, 0, .15); border-left: 5px solid transparent; } #t-lista > .l-aviso { border-left-color: #d97706; } #t-lista > .l-falha { border-left-color: #c81e1e; }
+#t-lista details > b, #t-lista details > p { display: block; padding: 2px 0 4px 14px; font-size: 13px; }
 #dev .d-mais { display: flex; flex-direction: column; gap: 8px; } #dev .d-mais[hidden] { display: none; }
 #dev .d-topo small { font: 800 12px/1 Grandstander, sans-serif; opacity: .8; }
 /* replay: a tela é toda do jogo, só com a etiqueta e o botão de sair */
@@ -693,6 +698,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           <button class="bt" id="t-zap">Copiar resumo</button>
           <a class="bt zap" id="t-abre" target="_blank" rel="noopener" hidden>Abrir o WhatsApp</a>
           <button class="bt" id="t-log">Copiar log completo</button>
+          <button class="bt" id="t-ver" aria-expanded="false">Ver o que aconteceu</button>
+          <div id="t-painel" hidden>
+            <p id="t-soma"></p>
+            <div class="t-filtro" role="group" aria-label="O que mostrar"><button class="bt" id="t-prob" aria-pressed="true">Problemas</button><button class="bt" id="t-tudo" aria-pressed="false">Tudo</button></div>
+            <div id="t-lista"></div>
+            <input id="t-nota" type="text" maxlength="120" autocomplete="off" aria-label="Anotar um problema" placeholder="Anotar um problema">
+            <button class="bt" id="t-anota">Anotar no log</button>
+          </div>
           <button class="bt" id="t-apaga">Apagar log</button>
           <p id="t-diz" role="status"></p>
           <textarea id="t-texto" readonly hidden aria-label="Log do jogador"></textarea>
@@ -746,17 +759,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 </div>
 
 <script>
-/* log.js — caderno técnico (ferramenta de desenvolvedor). Serve para achar travamentos e falhas
+/* log.js — caderno técnico (a parte de baixo do log do menu Jogador). Serve para achar travamentos e falhas
    olhando o que o jogo fez ANTES do problema. Carregado primeiro.
    O QUE NÃO FAZ: não comanda nada do jogo, não envia nada pela rede, não grava nome de jogador,
    senha, token ou chave. Só observa e guarda no aparelho. Qualquer erro aqui dentro é engolido.
    Cada evento: {sessao, n, t, app, card, tipo, acao, res, det, v, modo}; res = ok|info|aviso|falha.
    Uso no jogo: CCR.LOG.reg(card, tipo, acao, res, det) e CCR.LOG.contexto({rota, ver}).
-   Gerenciador: www/logs_v1.0.html (ver docs/LOG.md). */
+   Quem mostra e copia é o menu Jogador (player.js); guia em docs/LOG.md. */
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {}, doc = root.document;
-  const APP = 'clown-chaos-rider', CANAL = 'ccr-dev-obs', KEY = 'clown-chaos-rider:log-tec', VIVO = 'clown-chaos-rider:log-vivo';
+  const APP = 'clown-chaos-rider', KEY = 'clown-chaos-rider:log-tec', VIVO = 'clown-chaos-rider:log-vivo';
   const MEM = 4000, DISCO = 1500, APERTO = 400;
   const SEGREDO = /("?(?:senha|password|token|key|chave|authorization|secret|email|cpf)"?\s*[:=]\s*)("[^"]*"|[^\s,&}]+)/gi;
   /* acontecimentos que se repetem demais: entram só na contagem do pulso */
@@ -765,7 +778,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TELA = { BOOT: 'abrindo', MENU: 'menu', LAUNCH: 'largada', FLYING: 'voo', SPACE_PINBALL: 'espaço', DRONE_ASCENT: 'subida com o drone', SHOP: 'oficina', GARAGE: 'garagem' };
   const sessao = Math.random().toString(36).slice(2, 8), eventos = [];
   const conta = { toques: 0, post: 0, get: 0, lentos: 0, falhas: 0, travadas: 0, pior: 0, barulho: 0 };
-  let n = 0, sujo = false, rota = 'abrindo', jogo = null, canal = null;
+  let n = 0, sujo = false, rota = 'abrindo', jogo = null;
   const agora = () => (root.performance ? root.performance.now() : Date.now());
   const corta = (s, m) => String(s === undefined || s === null ? '' : s).replace(SEGREDO, '$1***').slice(0, m);
   const tenta = f => function () { try { return f.apply(this, arguments); } catch (e) { return undefined; } };
@@ -773,10 +786,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const por = (k, v) => { try { root.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
   const reg = tenta((card, tipo, acao, res, det) => {
+    if (jogo && jogo.dev && !jogo.dev.log.on) return null;            // gravação desligada no menu Jogador
     const e = { sessao, n: ++n, t: new Date().toISOString(), app: APP, card, tipo, acao: corta(acao, 160), res: res || 'info', det: det || null, v: CCR.VERSION || '?', modo: jogo && jogo.robot ? 'robo' : 'jogador' };
     eventos.push(e); if (eventos.length > MEM) eventos.splice(0, eventos.length - MEM);
     sujo = true; if (e.res === 'falha') conta.falhas++;
-    if (canal) canal.postMessage({ k: 'ev', e });
     return e;
   });
   const gravar = tenta(() => { if (!sujo) return; sujo = false; if (!por(KEY, eventos.slice(-DISCO))) por(KEY, eventos.slice(-APERTO)); });
@@ -791,27 +804,40 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (ultima && ultima.limpo === false) reg('sessao', 'nao-fechou', 'A sessão anterior NÃO fechou (travou, caiu ou desligou)', 'falha', { anterior: ultima.sessao, ultimoSinal: new Date(ultima.ts).toISOString() });
   })();
 
-  /* ---------- canal para o gerenciador ---------- */
-  tenta(() => {
-    if (!root.BroadcastChannel || !doc) return; canal = new root.BroadcastChannel(CANAL);
-    canal.onmessage = tenta(m => { if (m.data && m.data.k === 'pede') canal.postMessage({ k: 'backlog', eventos: eventos.slice(-DISCO) }); });
-  })();
-
-  /* ---------- texto para copiar ---------- */
-  function resumo(list) {
-    const por_ = k => list.reduce((a, e) => { a[e[k]] = (a[e[k]] || 0) + 1; return a; }, {});
-    return { total: list.length, sessoes: Object.keys(por_('sessao')).length, de: list.length ? list[0].t : null, ate: list.length ? list[list.length - 1].t : null, resultado: por_('res'), tipo: por_('tipo'), card: por_('card'), versoes: Object.keys(por_('v')) };
+  /* ---------- leitura: o menu Jogador mostra e copia ---------- */
+  const PROBLEMAS = 15, LINHAS = 200, ANTES = 12;
+  const hora = t => { const d = new Date(t), p = v => String(v).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+  const ruim = e => e.res === 'falha' || e.res === 'aviso' || e.tipo === 'anotacao';
+  const igual = e => `${e.tipo}|${e.res}|${e.tipo === 'anotacao' ? e.acao : String(e.acao).replace(/\d+([.,]\d+)?/g, '#')}`;
+  const antesDe = i => eventos.slice(Math.max(0, i - ANTES), i).reverse();
+  /* Problemas e anotações, do mais novo ao mais antigo. Os iguais viram um só, com a contagem;
+     falhas e anotações passam na frente dos avisos quando não cabe tudo. */
+  function problemas() {
+    const m = new Map();
+    for (let i = eventos.length - 1; i >= 0; i--) { const e = eventos[i]; if (!ruim(e)) continue; const k = igual(e), v = m.get(k); if (v) v.vezes++; else m.set(k, { e, vezes: 1, antes: antesDe(i) }); }
+    const all = Array.from(m.values()), forte = all.filter(p => p.e.res !== 'aviso');
+    return forte.concat(all.filter(p => p.e.res === 'aviso')).slice(0, PROBLEMAS).sort((a, b) => (a.e.t < b.e.t ? 1 : -1));
   }
-  /* Cada falha com os 12 eventos de antes, depois os mais novos (até 300), dentro de `teto` letras.
-     As falhas entram primeiro: quando falta espaço, o que sai é o enchimento mais antigo. */
-  function texto(teto) {
-    const pega = new Map(); let size = 0;
-    const poe = i => { if (pega.has(i)) return true; const l = JSON.stringify(eventos[i]); if (size + l.length + 2 > (teto || 60000) && pega.size) return false; size += l.length + 2; pega.set(i, l); return true; };
-    let falhas = 0; for (let i = eventos.length - 1; i >= 0 && falhas < 20; i--) if (eventos[i].res === 'falha') { falhas++; for (let j = i; j >= Math.max(0, i - 12); j--) poe(j); }
-    for (let i = eventos.length - 1; i >= Math.max(0, eventos.length - 300); i--) if (!poe(i)) break;
-    const ordem = Array.from(pega.keys()).sort((a, b) => a - b), fica = ordem.map(i => eventos[i]), linhas = ordem.map(i => pega.get(i));
-    return `{"formato":"bt2-dev-obs/1","gerador":"log.js ${CCR.VERSION}","geradoEm":"${new Date().toISOString()}","resumo":${JSON.stringify(resumo(fica))},"eventos":[\n${linhas.join(',\n')}\n]}`;
+  /* Os últimos acontecimentos, do mais novo ao mais antigo; repetidos em seguida viram uma linha. */
+  function linha() {
+    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso') continue; if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
+    return out;
   }
+  const frase = p => `${hora(p.e.t)} ${p.e.acao}${p.vezes > 1 ? ' (x' + p.vezes + ')' : ''}`;
+  const detalhe = e => (e.det ? Object.keys(e.det).filter(k => e.det[k] !== null && e.det[k] !== undefined && e.det[k] !== '').map(k => `${k} ${e.det[k]}`).join(', ') : '');
+  function resumo() {
+    const q = r => eventos.filter(e => e.res === r).length, tr = eventos.filter(e => e.tipo === 'travada' || e.tipo === 'tarefa-longa');
+    return `${eventos.length} acontecimentos, ${q('falha')} falhas, ${q('aviso')} avisos, ${tr.length} travadas (maior ${tr.reduce((a, e) => Math.max(a, (e.det && e.det.ms) || 0), 0)} ms)`;
+  }
+  const texto = () => {
+    const ult = t => eventos.filter(e => e.tipo === t).pop(), ab = ult('abertura'), pu = ult('pulso'), P = problemas();
+    const L = ['=== O que aconteceu por baixo ===', resumo()]; if (ab) L.push('Aparelho: ' + detalhe(ab)); if (pu) L.push('Último pulso: ' + detalhe(pu));
+    L.push('', 'Problemas e anotações (com o que veio antes, mais novo primeiro):'); if (!P.length) L.push('Nenhum.');
+    for (const p of P) { const d = detalhe(p.e); L.push(`[${p.e.res}] ${frase(p)}${d ? ' | ' + d : ''}`); if (p.antes.length) L.push('   antes: ' + p.antes.map(a => `${hora(a.t)} ${a.acao}`).join('; ')); }
+    L.push('', 'Últimos acontecimentos (mais novo primeiro):'); for (const p of linha()) L.push(`${p.e.res === 'info' || p.e.res === 'ok' ? '' : '[' + p.e.res + '] '}${frase(p)}`);
+    return L.join('\n');
+  };
+  const limpar = () => { eventos.length = 0; sujo = false; por(KEY, []); };
 
   /* ---------- o que se observa na página ---------- */
   let ultimoBatimento = agora(), pular = 0, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
@@ -897,7 +923,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   });
 
   CCR.LOG = {
-    reg, evento, quadro, jogo: ligar, texto, gravar, eventos,
+    reg, evento, quadro, jogo: ligar, texto, gravar, eventos, problemas, linha, frase, detalhe, resumo, limpar,
     contexto: tenta(c => { const r = c.rota && (TELA[c.rota] || c.rota); if (r && r !== rota) { rota = r; reg('menu', 'tela', 'Tela: ' + rota, 'info'); } if (c.ver) CCR.VERSION = c.ver; })
   };
   if (doc) tenta(observar)();
@@ -910,7 +936,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.18.0';
+  CCR.VERSION = '0.19.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -7958,7 +7984,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     <div class="d-linha"><button data-d="exporta">Relatório</button><button data-d="mais" aria-expanded="false">Mais</button></div>
     <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>
     <div class="d-mais" hidden>
-    <button data-d="tec">Copiar log</button>
     <button data-d="auto" aria-pressed="false">Assistir ao robô</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span>
     <button data-d="linhas" aria-pressed="false">Mostrar trajetórias</button>
     <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
@@ -7989,7 +8014,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
       on('mais', () => this.expand(this.more.hidden));
-      on('aplica', () => this.learn()); on('exporta', () => this.report()); on('tec', () => this.share(CCR.LOG.texto(), 'Log técnico')); on('padrao', () => this.reset());
+      on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
       const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
       this.speedBtn = m.querySelector('[data-m=vel]');
       m.querySelector('#b-parar').onclick = () => { this.g.sound.tap(); this.stop(); };
@@ -8158,15 +8183,30 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       on('b-t-salvar', () => this.save(e['t-nome'].value)); on('b-t-pular', () => this.close());
       on('t-grava', () => { const D = game.dev; D.record(!D.log.on); this.refresh(); });
       on('t-zap', () => { const t = this.log.zap(game.store.data); this.copy(t, 'Resumo copiado. Cole no WhatsApp ou toque no botão verde.'); e['t-abre'].href = 'https://wa.me/?text=' + encodeURIComponent(t); e['t-abre'].hidden = false; });
-      on('t-log', () => this.copy(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, game.store.data.tester), 'Log completo copiado.'));
+      on('t-log', () => this.copy(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, game.store.data.tester) + '\n\n' + CCR.LOG.texto(), 'Log completo copiado: partidas e problemas.'));
+      on('t-ver', () => this.view(e['t-painel'].hidden)); on('t-prob', () => this.list(false)); on('t-tudo', () => this.list(true));
+      on('t-anota', () => { const t = e['t-nota'].value.trim(); if (!t) return; const ok = CCR.LOG.reg('testador', 'anotacao', 'Anotação: ' + t, 'info'); e['t-diz'].textContent = ok ? 'Anotado no log.' : 'A gravação está desligada.'; if (ok) { e['t-nota'].value = ''; CCR.LOG.gravar(); } this.list(this.all); });
       // apagar pede um segundo toque
-      on('t-apaga', () => { if (!this.sure) { this.sure = true; e['t-apaga'].textContent = 'Toque de novo para apagar'; return; } this.log.clear(CCR.playerId(game.store.data.tester)); this.clean(); this.refresh(); e['t-diz'].textContent = 'Log apagado.'; });
+      on('t-apaga', () => { if (!this.sure) { this.sure = true; e['t-apaga'].textContent = 'Toque de novo para apagar'; return; } this.log.clear(CCR.playerId(game.store.data.tester)); CCR.LOG.limpar(); this.clean(); this.refresh(); e['t-diz'].textContent = 'Log apagado.'; });
       e['t-nome'].addEventListener('input', () => this.refresh());
       e['t-nome'].addEventListener('keydown', ev => { if (ev.key === 'Enter') this.save(e['t-nome'].value); });
     }
     get log() { return this.g.dev.log; }
     open() { this.at['t-nome'].value = this.g.store.data.tester; this.clean(); this.refresh(); this.box.hidden = false; }
-    clean() { const e = this.at; this.sure = false; e['t-apaga'].textContent = 'Apagar log'; e['t-texto'].hidden = e['t-abre'].hidden = true; e['t-diz'].textContent = ''; }
+    clean() { const e = this.at; this.sure = false; e['t-apaga'].textContent = 'Apagar log'; e['t-texto'].hidden = e['t-abre'].hidden = true; e['t-diz'].textContent = ''; this.view(false); }
+    /* ---------- o que aconteceu por baixo (log.js) ---------- */
+    view(on) { const e = this.at; e['t-painel'].hidden = !on; e['t-ver'].setAttribute('aria-expanded', String(on)); e['t-ver'].textContent = on ? 'Esconder' : 'Ver o que aconteceu'; if (on) this.list(false); }
+    list(all) {
+      const e = this.at, L = CCR.LOG, box = e['t-lista'], rows = all ? L.linha() : L.problemas(), make = (tag, text, cls) => { const n = doc.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+      this.all = all; e['t-prob'].setAttribute('aria-pressed', String(!all)); e['t-tudo'].setAttribute('aria-pressed', String(all)); e['t-soma'].textContent = L.resumo();
+      box.textContent = ''; box.scrollTop = 0; if (!rows.length) box.appendChild(make('p', all ? 'Nada gravado ainda.' : 'Nenhum problema gravado.'));
+      for (const p of rows) {
+        const d = L.detalhe(p.e); if (all && !d) { box.appendChild(make('p', L.frase(p), 'l-' + p.e.res)); continue; }
+        const n = doc.createElement('details'); n.className = 'l-' + p.e.res; n.appendChild(make('summary', L.frase(p))); if (d) n.appendChild(make('p', d));
+        if (p.antes.length) { n.appendChild(make('b', 'Antes disso:')); for (const a of p.antes) n.appendChild(make('p', L.frase({ e: a, vezes: 1 }))); }
+        box.appendChild(n);
+      }
+    }
     close() { this.g.store.data.asked = true; this.g.store.save(); this.at['t-nome'].blur(); this.box.hidden = true; this.g.ui.refresh(); }
     save(name) { this.g.store.data.tester = String(name).replace(/\s+/g, ' ').trim().slice(0, 24); this.close(); }
     refresh() {

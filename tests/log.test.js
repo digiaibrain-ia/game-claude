@@ -1,7 +1,8 @@
 'use strict';
-/* log.test.js — o caderno técnico: o coletor registra, o gerenciador recebe e exporta, sem erro. */
+/* log.test.js — o caderno técnico: o coletor registra e o menu Jogador mostra e copia tudo num lugar só. */
 const assert = require('assert'), path = require('path'), { open, ROOT } = require('./helpers');
-const MANAGER = 'file://' + path.join(ROOT, 'www/logs_v1.0.html');
+const SAVE = JSON.stringify({ stars: 77, runs: 5, tester: 'Lia', asked: true });
+const click = (g, s) => g.page.evaluate(s => document.querySelector(s).click(), s);
 const events = g => g.page.evaluate(() => CCR.LOG.eventos.slice());
 
 test('LOG: registra abertura, telas, corrida, toque, erro e anota quando a sessão não fechou', async () => {
@@ -16,22 +17,16 @@ test('LOG: registra abertura, telas, corrida, toque, erro e anota quando a sess�
   assert(await p.evaluate(() => CCR.LOG.eventos.some(e => e.tipo === 'nao-fechou' && e.res === 'falha')), 'não anotou a sessão que não fechou');
   assert.deepStrictEqual(g.errors.filter(e => !/falha de teste/.test(e)), []); await g.ctx.close();
 });
-test('LOG: o gerenciador em outra aba recebe pelo canal, abre o menu Exportar e gera JSON e Markdown', async () => {
-  const g = await open({}); const p = await g.ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); await p.goto(MANAGER);
-  await p.evaluate(() => localStorage.removeItem('clown-chaos-rider:log-tec'));
-  await g.page.evaluate(() => { CCR.LOG.reg('sistema', 'travada', 'Jogo parou por 2000 ms', 'falha', { ms: 2000 }); for (let i = 0; i < 4; i++) CCR.LOG.reg('controle', 'gas', 'Gás: dedo 1.0 s, acelerou 0.0 s', 'aviso'); });
-  await p.waitForFunction(() => Array.from(__logs.todos.values()).some(e => e.tipo === 'travada') && /ligado/.test(document.querySelector('#c-ca').textContent), null, { timeout: 8000 });
-  await p.waitForFunction(() => /Jogo parou/.test(document.querySelector('#tra').textContent));
-  await p.click('#agr'); assert(/×4/.test(await p.evaluate(() => document.querySelector('#tb').textContent)), 'não agrupou');
-  await p.click('#exp'); assert(await p.evaluate(() => document.querySelector('#menu').matches(':popover-open')), 'menu não abriu'); await p.keyboard.press('Escape'); assert(!(await p.evaluate(() => document.querySelector('#menu').matches(':popover-open'))), 'Esc não fechou');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#exp').then(() => p.click('[data-x=json]'))]); assert(/^clown-chaos-rider_logs_\d{8}_\d{6}\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
-  const out = await p.evaluate(() => [JSON.parse(__logs.comoJson()).formato, __logs.comoMd()]); assert.strictEqual(out[0], 'bt2-dev-obs/1'); assert(/## Travadas e falhas[^]*Jogo parou/.test(out[1]));
-  assert.deepStrictEqual(errors.concat(g.errors), []); await g.ctx.close();
+test('LOG: o menu Jogador mostra os problemas com o que veio antes e copia tudo num texto só', async () => {
+  const g = await open({ save: SAVE }); await g.page.evaluate(() => { __ccr.play(); __until((x, r) => r.t > 5); __ccr.quit(); const L = CCR.LOG; L.reg('corrida', 'evento', 'Logo antes', 'info'); L.reg('sistema', 'travada', 'Jogo parou por 2000 ms', 'falha', { ms: 2000 }); for (let i = 0; i < 4; i++) L.reg('controle', 'gas', `Gás: dedo ${i + 1}.0 s, acelerou 0.0 s`, 'aviso'); for (let i = 0; i < 900; i++) L.reg('corrida', 'evento', 'Enchimento ' + 'abcdefghij'[i % 10], 'info'); });
+  await click(g, '#b-testador'); await click(g, '#t-ver'); const list = await g.page.locator('#t-lista').textContent(); assert(/Jogo parou por 2000 ms/.test(list) && /Logo antes/.test(list) && /\(x4\)/.test(list), list);
+  await g.page.locator('#t-nota').fill('Gás não pegou na subida'); await click(g, '#t-anota'); assert(/Gás não pegou na subida/.test(await g.page.locator('#t-lista').textContent()));
+  await click(g, '#t-tudo'); assert(await g.page.locator('#t-lista > *').count() > 50);
+  await click(g, '#t-log'); const text = await g.page.locator('#t-texto').inputValue();
+  for (const s of ['ID: idJogadorLia', 'Partida a partida:', '=== O que aconteceu por baixo ===', '[falha]', 'Jogo parou por 2000 ms', 'Logo antes', 'Gás não pegou na subida']) assert(text.includes(s), 'faltou ' + s); assert(text.length < 30000, text.length + ' letras');
+  assert.deepStrictEqual(g.errors, []); await g.ctx.close();
 });
-test('LOG: Copiar log no painel DEV dá um texto curto que o gerenciador abre', async () => {
-  const g = await open({});
-  const text = await g.page.evaluate(() => { for (let i = 0; i < 900; i++) CCR.LOG.reg('corrida', 'evento', 'evento de enchimento número ' + i, i === 100 ? 'falha' : 'info'); document.getElementById('b-dev').click(); document.querySelector('[data-d=mais]').click(); document.querySelector('[data-d=tec]').click(); return document.querySelector('.d-texto').value; });
-  const o = JSON.parse(text); assert(text.length <= 62000 && o.eventos.some(e => e.res === 'falha') && o.eventos.length > 100, `${text.length} letras, ${o.eventos.length} eventos`);
-  const p = await g.ctx.newPage(); await p.goto(MANAGER); await p.click('#lim'); await p.click('#b-colar'); await p.fill('#colar textarea', text); await p.click('#c-ok');
-  assert(await p.evaluate(() => __logs.todos.size >= 100)); assert.deepStrictEqual(g.errors, []); await g.ctx.close();
+test('LOG: desligar a gravação para tudo; apagar limpa tudo; não sobra botão de log no DEV', async () => {
+  const g = await open({ save: SAVE }); await click(g, '#b-testador'); await click(g, '#t-grava'); const a = await g.page.evaluate(() => { const n = CCR.LOG.eventos.length; CCR.LOG.reg('menu', 'x', 'y'); return CCR.LOG.eventos.length - n; }); assert.strictEqual(a, 0);
+  await click(g, '#t-apaga'); await click(g, '#t-apaga'); assert.deepStrictEqual(await g.page.evaluate(() => [CCR.LOG.eventos.length, localStorage.getItem('clown-chaos-rider:log-tec'), !!document.querySelector('[data-d=tec]')]), [0, '[]', false]); assert.deepStrictEqual(g.errors, []); await g.ctx.close();
 });

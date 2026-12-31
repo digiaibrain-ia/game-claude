@@ -211,6 +211,14 @@
           <button class="bt" id="t-zap">Copiar resumo</button>
           <a class="bt zap" id="t-abre" target="_blank" rel="noopener" hidden>Abrir o WhatsApp</a>
           <button class="bt" id="t-log">Copiar log completo</button>
+          <button class="bt" id="t-ver" aria-expanded="false">Ver o que aconteceu</button>
+          <div id="t-painel" hidden>
+            <p id="t-soma"></p>
+            <div class="t-filtro" role="group" aria-label="O que mostrar"><button class="bt" id="t-prob" aria-pressed="true">Problemas</button><button class="bt" id="t-tudo" aria-pressed="false">Tudo</button></div>
+            <div id="t-lista"></div>
+            <input id="t-nota" type="text" maxlength="120" autocomplete="off" aria-label="Anotar um problema" placeholder="Anotar um problema">
+            <button class="bt" id="t-anota">Anotar no log</button>
+          </div>
           <button class="bt" id="t-apaga">Apagar log</button>
           <p id="t-diz" role="status"></p>
           <textarea id="t-texto" readonly hidden aria-label="Log do jogador"></textarea>

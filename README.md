@@ -210,4 +210,4 @@ Regras em `www/js/wind.js`, desenho em `www/js/wind-art.js`, números em `CCR.CF
 Regras em `www/js/heist.js`, desenho em `www/js/heist-art.js` e números em `CCR.CFG.HEIST`.
 
 ## Log técnico
-Coletor em `www/js/log.js`, gerenciador em `www/logs_v1.0.html` e guia em `docs/LOG.md`.
+Coletor em `www/js/log.js`; quem mostra e copia é o menu Jogador (`www/js/player.js`). Guia em `docs/LOG.md`.

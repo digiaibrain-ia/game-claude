@@ -1,22 +1,16 @@
-# Log técnico
+# Log do jogo
 
-Serve para achar travamentos e falhas olhando o que o jogo fez **antes** do problema. Só observa: não comanda nada, não envia nada pela internet e não grava nome de jogador. Fica no aparelho.
+Um log só, no menu **Jogador**. Junta as partidas (com o INDI) e o que o jogo fez por baixo, para achar travadas e falhas olhando o que veio **antes**. Só observa, não envia nada pela internet e fica no aparelho.
 
-É diferente do log do botão **Jogador**, que conta as partidas e o INDI.
+## Como usar no celular
+1. No menu, toque em **Jogador**.
+2. **Ver o que aconteceu** mostra os problemas. Toque num deles para ver os 12 acontecimentos de antes. **Tudo** mostra a linha do tempo.
+3. Se quiser, escreva o que sentiu em **Anotar um problema**.
+4. **Copiar log completo** e cole na conversa.
 
-## Como pegar o log do celular
-1. Depois do problema, abra o **DEV**, toque em **Mais** e em **Copiar log**.
-2. Cole na conversa, ou abra o gerenciador no computador e use **Colar log**.
+Se o jogo travar de vez, abra de novo: o registro fica guardado e aparece "A sessão anterior NÃO fechou".
 
-O texto copiado leva as falhas, os 12 eventos antes de cada uma e os mais recentes. Se o jogo travou de vez, abra de novo e copie: o registro fica guardado e aparece "A sessão anterior NÃO fechou".
-
-## Como abrir o gerenciador ao vivo (só no computador)
-Sirva a pasta `www` (por exemplo `npx http-server www`) e abra `index.html` numa aba e `logs_v1.0.html` em outra, no mesmo navegador. Sem abrir o jogo junto, ele também lê um JSON exportado ou colado.
-
-## Como achar um congelamento
-1. Aba **Travadas e falhas**.
-2. Abra a linha da falha e leia os 12 eventos de antes (o mais novo primeiro).
-3. **Exportar ▾** em JSON ou Markdown e mande.
+"Copiar resumo" continua curto, para o WhatsApp. "Gravação" liga e desliga tudo. "Apagar log" apaga as partidas da pessoa e todo o registro de baixo.
 
 ## O que cada tipo quer dizer
 | Card | Tipos | O que é |
@@ -27,11 +21,11 @@ Sirva a pasta `www` (por exemplo `npx http-server www`) e abra `index.html` numa
 | controle | toque, gesto, cancelado, gas | botões, riscos, toque cancelado pelo aparelho e Gás apertado |
 | sistema | erro, travada, tarefa-longa, rede, salvar, pulso | erros, travadas, rede, falha ao salvar e resumo a cada 30 s |
 | loja | compra | pedido e resultado da compra |
-| testador | anotacao, marca | o que você escreveu no gerenciador |
+| testador | anotacao | o que você anotou |
 
 **Limites de tempo:** toque acima de 150 ms é aviso e acima de 500 ms é falha. Travada acima de 300 ms é aviso e acima de 1,5 s é falha.
 
 ## O que foi provado e o que não foi
-- **Provado** no navegador de teste (`tests/log.test.js`): o coletor registra, o gerenciador recebe pelo canal, o menu Exportar abre, o JSON é baixado e o texto copiado abre.
-- **Falta provar no aparelho:** medição de travadas, sessão que não fechou e "Copiar log" no celular. A impressão em PDF não foi testada.
+- **Provado** no navegador de teste (`tests/log.test.js`): registra, mostra, anota, copia, desliga e apaga.
+- **Falta provar no aparelho:** medição de travadas e sessão que não fechou.
 - A corrida do robô só entra com começo e fim.

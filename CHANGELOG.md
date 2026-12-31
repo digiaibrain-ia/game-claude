@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.19.0 (31/12/2026)
+- **Um log só, no menu Jogador:** "Copiar log completo" leva as partidas, o INDI, os problemas e o que aconteceu antes de cada um.
+- **Ver o que aconteceu**, no mesmo menu: lista de problemas ou de tudo, e um campo para anotar.
+- Saíram o gerenciador em arquivo separado e o "Copiar log" do DEV. Desligar a gravação e apagar o log agora valem para tudo.
+
 ## 0.18.0 (31/12/2026)
 - **Log técnico:** o jogo anota toques, telas, corridas, Gás, erros e travadas, para achar o que aconteceu antes de um problema. Fica só no aparelho.
 - **Copiar log** no painel DEV (em "Mais") e **gerenciador de logs** em `www/logs_v1.0.html`. Guia em docs/LOG.md.
