@@ -4,6 +4,12 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.15.0 (31/12/2026)
+- **Vento do começo:** nos primeiros 2 km há uma faixa de vento entre 140 e 280 m de altura que empurra o palhaço de volta ao chão e para a frente. Cada corrida sorteia um nome de circo (Tornado de Pipoca, Ciclone Algodão-Doce, Frente Fria de Picolé, Ventania do Picadeiro, Monção de Bolhas, Tempestade de Confete), com coisas voando dentro.
+- **Para furar:** canhão, Globo da Morte, Monga, risco dourado e longo para cima, ou vir muito rápido.
+- **Ladeiras longas** no mesmo trecho.
+- O drone automático só aparece depois dos 2 km (o chamado e o de socorro continuam valendo). A primeira corrida não tem vento.
+
 ## 0.14.0 (31/12/2026)
 - **Cabine da Monga:** a casa de troca ganhou o nome na fachada. Depois da troca, a gorila sai de trás, urra, salta, destrói a cabine e arremessa o palhaço numa direção sorteada, sempre para a frente.
 

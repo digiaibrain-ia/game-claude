@@ -107,6 +107,10 @@
        fica dourada: só `kick` da força, mas o piloto plana `time` segundos (vezes a força) com `g` da gravidade e
        `drag` do ar, e vai cerca do dobro da distância. */
     AIM: { zones: [[70, 110], [250, 290]], kick: 0.65, time: 2.6, g: 0.33, drag: 0.4 },
+    /* vento do começo: faixa entre `lo` e `hi` de altitude até `end` (px; 10 px = 1 m). Empurra para baixo (`down`)
+       e para a frente (`push`, até `vmax`), com turbulência (`shake`). Fura por `pass` segundos quem sai do canhão,
+       do globo ou da Monga ou risca dourado e longo (`long` de força); quem vem a mais de `fast` px/s passa. */
+    WIND: { end: 20000, lo: 1400, hi: 2800, down: 2100, push: 260, vmax: 1400, shake: 900, pass: 3.5, long: 1.35, fast: 2300 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -286,7 +290,7 @@
   /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
   CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
   /* Ondas da pista: altura, comprimento e o quanto a descida embala e o topo faz decolar. */
-  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430, grow: 0.65, from: 3000, to: 22000 };
+  CCR.WAVES = { long: 100, longK: 0.00125, h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430, grow: 0.65, from: 3000, to: 22000 };
 
   /* ---------- posição dos brindes e brinquedos ----------
      freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =

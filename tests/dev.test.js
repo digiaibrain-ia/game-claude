@@ -31,7 +31,7 @@ test('DEV: sem partidas, explica o que fazer; com partidas, compara, aplica ou m
     const t = new CCR.telemetry.Trial([bad], [1, 2, 3, 4, 5, 6], { gifts: true }); while (!t.done) t.work(50); D.data.runs = t.res[0]; D.refresh(); document.querySelector('[data-d=aplica]').click(); const busy = document.querySelector('[data-d=auto]').disabled; let n = 0; while (D.work(40)) n++;
     return { busy, n, kept: D.result.kept, before: D.result.before.fun, after: D.result.after.fun, say: document.querySelector('.d-diz').textContent, moved: JSON.stringify(CCR.tuning) !== JSON.stringify(bad), saved: JSON.parse(localStorage.getItem('clown-chaos-rider:dev')).tune, runs: D.data.runs.length };
   });
-  assert(r.busy && r.n > 3, JSON.stringify(r)); assert.strictEqual(r.moved, !r.kept); if (!r.kept) { assert(r.after > r.before); assert(/Aplicado/.test(r.say) && r.saved, r.say); } else assert(/nada mudou/.test(r.say)); assert(r.runs >= 6);
+  assert(r.busy && r.n > 3, JSON.stringify(r)); assert.strictEqual(r.moved, !r.kept); if (!r.kept) { assert(r.after > r.before); assert(/melhorei/.test(r.say) && r.saved, r.say); } else assert(/nada mudou/.test(r.say)); assert(r.runs >= 6);
   await click(g, '[data-d=exporta]'); const text = await g.page.evaluate(() => document.querySelector('.d-texto').value); for (const w of ['Distância Média', 'Altitude Média', 'Taxa de Coleta', 'Índice de Diversão', 'Posicionamento em uso']) assert(text.includes(w), w);
   await click(g, '[data-d=padrao]'); assert.deepStrictEqual(await g.page.evaluate(() => [JSON.stringify(CCR.tuning) === JSON.stringify(CCR.cleanTuning(null)), __ccr.dev.data.runs.length]), [true, 0]); assert.deepStrictEqual(g.errors, []);
 });

@@ -35,7 +35,7 @@
 
   /* ---------- terreno ---------- */
   class Terrain {
-    constructor() { this.ramps = []; this.reset(1); }
+    constructor() { this.ramps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
 
     reset(seed) {
       const r = rng(seed ^ 0x51ED27);
@@ -50,7 +50,9 @@
       if (x < 420) return 0;
       // ondas largas: o comprimento passeia devagar (wander), então nenhuma colina é igual à anterior
       const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(W.from, W.to, x) * W.grow;
-      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2));
+      // ladeiras longas no trecho do vento: sobem e descem por cima das ondas de sempre
+      const L = smooth(inv(1900, 3600, x)) * (1 - smooth(inv(C.WIND.end - 2000, C.WIND.end, x)));
+      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2)) - L * this.long * W.long * Math.sin(x * W.longK + this.p2);
     }
 
     baseSlope(x) {

@@ -62,6 +62,7 @@
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
+      CCR.wind.start(this, opts.seed >>> 0);
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -181,6 +182,7 @@
       b.vx += dx * dv; b.vy += dy * dv;
       const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
       this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
+      CCR.wind.boosted(this, k, gold, dy);
       this.floatT = gold ? C.AIM.time * k : 0;                     // dourado: menos força, plana e vai mais longe
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
@@ -217,7 +219,7 @@
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -234,6 +236,7 @@
       if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
 
       const parked = !this.started && launch;
+      CCR.wind.step(this, h);
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
         if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;

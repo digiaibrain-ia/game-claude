@@ -202,3 +202,6 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 
 ## Risco no ar
 O impulso segue o dedo; as janelas onde a seta fica dourada (menos força, mais distância) estão em `CCR.CFG.AIM` e o gesto em `input.js`.
+
+## Vento do começo
+Regras em `www/js/wind.js`, desenho em `www/js/wind-art.js`, números em `CCR.CFG.WIND` e as ladeiras em `CCR.WAVES.long`.

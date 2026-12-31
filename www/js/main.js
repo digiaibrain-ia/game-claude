@@ -328,6 +328,7 @@
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t, H && H.it === it ? 'back' : null); else props.item(c, it, t);
       }
       if (this.dev) this.dev.draw(c, v);
+      CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;

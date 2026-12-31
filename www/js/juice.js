@@ -94,6 +94,8 @@
       'cart-in'(x, y) { sound.corn(); g.rider.impact(420, true); g.shake(0.35); g.buzz([15, 15, 15]); parts.shout('CARRINHO DOIDO!', 38, YELLOW, 1.1); parts.corn(x, y - 80, 14, 560); },
       'cart-pop'(x, y) { sound.corn(); parts.corn(x, y, 7, 640); parts.dust(x - 30, y + 80, 3, 'rgba(255,241,208,.9)'); g.shake(0.14); },
       'cart-out'(x, y) { sound.barrel(); sound.corn(); g.freeze(60); g.slowmo(0.15); g.shake(0.75); g.punch(0.12); g.buzz([30, 20, 50]); parts.boom(x, y + 40, 0.9); parts.corn(x, y + 20, 40, 1050); parts.confetti(x, y, 26, -PI / 2, 1.3, 900); parts.shout('PIPOCOU!', 50, YELLOW, 1.1); },
+      wind(x, y, k) { sound.gust(); g.shake(0.35); g.buzz([15, 25, 15]); if (g.run.windSaid) return; g.run.windSaid = true; parts.shout(k.name + '!', 28, k.color, 1.6); },
+      'wind-pass'(x, y) { sound.gust(); g.shake(0.3); g.punch(0.06); parts.shout('FUROU O VENTO!', 32, TEAL, 1.1); parts.ring(x, y, 20, 200, 0.4, 14, CREAM); },
       fan(x, y) { sound.gust(); g.rider.impact(300, true); g.shake(0.25); g.punch(-0.05); g.buzz(20); parts.shout('FUUUUM!', 42, '#c9f1ff', 1); parts.confetti(x, y - 40, 40, -PI / 2, 0.35, 1200); parts.smoke(x, y - 30, 8, -PI / 2, 0.4, 620, ['#ffffff', '#c9f1ff'], 26); },
       'swirl-in'() { sound.swirl(); g.shake(0.4); g.buzz([15, 20, 15, 20, 15]); g.rider.impact(560, false); parts.shout('REDEMOINHO!', 40, PINK, 1); },
       'swirl-out'(x, y) { sound.fling(); g.freeze(45); g.shake(0.6); g.punch(0.1); g.buzz([30, 20, 40]); parts.shout('UUUÔÔÔ!', 46, TEAL, 1); parts.confetti(x, y, 34, -PI / 4, 1.2, 1000); parts.ring(x, y, 20, 180, 0.36, 18, CREAM); parts.pieces(x, y, ['p-nut', 'p-spring', 'p-nut'], 600, 700); },

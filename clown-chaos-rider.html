@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.14.0">
+<meta name="version" content="0.15.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -752,7 +752,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.14.0';
+  CCR.VERSION = '0.15.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -866,6 +866,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        fica dourada: só `kick` da força, mas o piloto plana `time` segundos (vezes a força) com `g` da gravidade e
        `drag` do ar, e vai cerca do dobro da distância. */
     AIM: { zones: [[70, 110], [250, 290]], kick: 0.65, time: 2.6, g: 0.33, drag: 0.4 },
+    /* vento do começo: faixa entre `lo` e `hi` de altitude até `end` (px; 10 px = 1 m). Empurra para baixo (`down`)
+       e para a frente (`push`, até `vmax`), com turbulência (`shake`). Fura por `pass` segundos quem sai do canhão,
+       do globo ou da Monga ou risca dourado e longo (`long` de força); quem vem a mais de `fast` px/s passa. */
+    WIND: { end: 20000, lo: 1400, hi: 2800, down: 2100, push: 260, vmax: 1400, shake: 900, pass: 3.5, long: 1.35, fast: 2300 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -1045,7 +1049,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
   CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
   /* Ondas da pista: altura, comprimento e o quanto a descida embala e o topo faz decolar. */
-  CCR.WAVES = { h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430, grow: 0.65, from: 3000, to: 22000 };
+  CCR.WAVES = { long: 100, longK: 0.00125, h: 118, k: 0.0027, wander: 0.55, h2: 15, down: 0.4, pop: 130, lift: 0.17, min: 430, grow: 0.65, from: 3000, to: 22000 };
 
   /* ---------- posição dos brindes e brinquedos ----------
      freq multiplica a quantidade; dy desloca a altura em relação ao voo previsto (px, positivo =
@@ -1134,7 +1138,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   /* ---------- terreno ---------- */
   class Terrain {
-    constructor() { this.ramps = []; this.reset(1); }
+    constructor() { this.ramps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
 
     reset(seed) {
       const r = rng(seed ^ 0x51ED27);
@@ -1149,7 +1153,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (x < 420) return 0;
       // ondas largas: o comprimento passeia devagar (wander), então nenhuma colina é igual à anterior
       const W = CCR.WAVES, e = smooth(inv(420, 1900, x)), big = 1 + inv(W.from, W.to, x) * W.grow;
-      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2));
+      // ladeiras longas no trecho do vento: sobem e descem por cima das ondas de sempre
+      const L = smooth(inv(1900, 3600, x)) * (1 - smooth(inv(C.WIND.end - 2000, C.WIND.end, x)));
+      return -e * (W.h * big * Math.sin(x * W.k + W.wander * Math.sin(x * 0.00071 + this.p3) + this.p1) + W.h2 * Math.sin(x * 0.0061 + this.p2)) - L * this.long * W.long * Math.sin(x * W.longK + this.p2);
     }
 
     baseSlope(x) {
@@ -2439,6 +2445,59 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* wind.js — o vento do começo da pista. Só regras (roda também no Node); o desenho está em wind-art.js.
+
+   Nos primeiros 2 km há uma faixa de vento acima da pista: ela empurra o palhaço de volta para o chão
+   e para a frente. Fura a faixa quem sai do canhão, do globo ou da Monga, quem risca longo e dourado
+   para cima, ou quem chega muito rápido. Acima dela, ou depois dos 2 km, não há vento. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, W = CCR.CFG.WIND;
+  const { rng } = CCR.math;
+
+  /* Um fenômeno de circo por corrida, e o que ele arrasta. */
+  const KINDS = [
+    { name: 'TORNADO DE PIPOCA', color: '#ffd23a', things: ['corn', 'barrel', 'pin'] },
+    { name: 'CICLONE ALGODÃO-DOCE', color: '#ff7ab8', things: ['cotton', 'balloon', 'hat'] },
+    { name: 'FRENTE FRIA DE PICOLÉ', color: '#8fdcff', things: ['popsicle', 'float', 'hat'] },
+    { name: 'VENTANIA DO PICADEIRO', color: '#ff8a1f', things: ['hat', 'hoop', 'ticket'] },
+    { name: 'MONÇÃO DE BOLHAS', color: '#35d0c0', things: ['bubble', 'float', 'balloon'] },
+    { name: 'TEMPESTADE DE CONFETE', color: '#b98cff', things: ['confetti', 'pin', 'ticket'] }
+  ];
+  const BIG = { cannon: 1, globe: 1, booth: 1 };            // saídas que têm força para furar
+
+  /* Sorteio à parte: não muda o resto da pista. */
+  function start(run, seed) {
+    run.wind = run.first ? null : KINDS[rng(seed ^ 0x317D).int(0, KINDS.length - 1)];   // a primeira corrida, de aprender, não tem vento
+    run.passT = 0; run.windT = 0; run.windSaid = false; run.windIn = false; run.pierced = false;
+  }
+  function held(run) { if (BIG[run.held.k]) run.passT = W.pass; }
+  function boosted(run, k, gold, dy) { if (gold && dy < 0 && k >= W.long) run.passT = W.pass; }
+
+  function step(run, h) {
+    if (!run.wind) return;
+    const b = run.body, alt = -b.y;
+    run.passT -= h; run.windT += h;
+    const inside = b.x > 0 && b.x < W.end && alt > W.lo && alt < W.hi;
+    if (!inside) { run.windIn = false; run.pierced = false; return; }
+    if (b.speed > W.fast) run.passT = Math.max(run.passT, W.pass);      // quem chega embalado não é segurado no meio do caminho
+    if (run.passT > 0) {                                       // furou
+      if (!run.pierced && b.vy < 0) { run.pierced = true; run.emit('wind-pass', b.x, b.y); }
+      return;
+    }
+    if (!run.windIn) { run.windIn = true; run.emit('wind', b.x, b.y, run.wind); }
+    const deep = Math.min(1, (alt - W.lo) / 300);              // a borda é macia
+    b.vy += W.down * deep * h;
+    if (b.vx < W.vmax) b.vx += W.push * h;
+    b.vy += Math.sin(run.windT * 17) * W.shake * h; b.w += Math.sin(run.windT * 11) * 5 * h;      // turbulência
+  }
+
+  /* No trecho do vento o drone automático não passa (o chamado e o de socorro passam). */
+  const holds = run => !!run.wind && run.body.x < W.end;
+  CCR.wind = { KINDS, start, step, held, boosted, holds };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* run.js — as regras de uma corrida, do topo da ladeira até parar.
    Junta física, mundo, cargas e combos; o Super Drone está em run-drone.js e os itens da
    pista em run-itens.js. Não desenha nem toca som: avisa o que
@@ -2503,6 +2562,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
+      CCR.wind.start(this, opts.seed >>> 0);
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -2622,6 +2682,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       b.vx += dx * dv; b.vy += dy * dv;
       const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
       this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
+      CCR.wind.boosted(this, k, gold, dy);
       this.floatT = gold ? C.AIM.time * k : 0;                     // dourado: menos força, plana e vai mais longe
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
@@ -2658,7 +2719,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -2675,6 +2736,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.veh.glide && b.vy > 0 && b.touchT > 0.05) g *= 1 - this.veh.glide * airAt(alt) * Math.min(1, Math.abs(b.vx) / 620);
 
       const parked = !this.started && launch;
+      CCR.wind.step(this, h);
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
         if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
@@ -2998,7 +3060,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       d.t += dt;
       switch (d.mode) {
         case 'off':
-          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8 && !CCR.wind.holds(this)) {     // nem no começo (vento) nem no fim de uma corrida longa
             d.wait -= dt;
             if (d.wait <= 0 && b.speed > 120) this.sendDrone();
           }
@@ -3429,7 +3491,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
@@ -5699,6 +5761,63 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.chaosArt = { prepare, draw, MARGIN };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
+  <script>
+/* wind-art.js — desenho do vento: a faixa colorida, os riscos e as coisas de circo arrastadas. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, W = CCR.CFG.WIND;
+  const { TAU } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect, starPath } = CCR.sprites;
+  const { stamp } = CCR.props;
+  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', TEAL = '#17c3b2', PINK = '#ff4f9a';
+
+  const PAINT = {
+    corn(c) { for (const [x, y, r] of [[0, 0, 13], [-11, 6, 9], [11, 5, 9], [1, -11, 9]]) { dot(c, x, y, r + 2.5, INK); dot(c, x, y, r, y < 0 ? YELLOW : CREAM); } },
+    barrel(c) { stamp(c, 'barrel', 0.5, 0.5, 0.75); },
+    ticket(c) { stamp(c, 'ticket', 0.5, 0.5, 1.1); },
+    balloon(c) { line(c, 0, 14, 6, 44, 2.4, INK); oval(c, 0, -6, 19, 23, 0, INK); oval(c, 0, -6, 16, 20, 0, RED); oval(c, -6, -13, 4, 7, 0.4, 'rgba(255,255,255,.7)'); },
+    pin(c) { oval(c, 0, 10, 15, 24, 0, INK); dot(c, 0, -20, 11.5, INK); oval(c, 0, 10, 12, 21, 0, CREAM); dot(c, 0, -20, 8.5, CREAM); line(c, -8, -9, 8, -9, 5, RED); },
+    hat(c) { rrect(c, -16, -30, 32, 34, 4); c.fillStyle = '#4b2a66'; c.fill(); outline(c, 3); line(c, -15, -3, 15, -3, 7, RED); oval(c, 0, 6, 29, 8, 0, INK); oval(c, 0, 5, 25, 5, 0, '#4b2a66'); },
+    hoop(c, t) { for (const [w, col] of [[11, INK], [6, YELLOW]]) { c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t; dot(c, Math.cos(a) * 24, Math.sin(a) * 24, 4, RED); } },
+    cotton(c) { line(c, 0, 8, 0, 40, 7, INK); line(c, 0, 8, 0, 40, 3, CREAM); for (const [x, y, r] of [[0, -6, 18], [-14, 3, 12], [14, 2, 12], [0, -18, 12]]) { dot(c, x, y, r + 2.5, INK); } for (const [x, y, r] of [[0, -6, 18], [-14, 3, 12], [14, 2, 12], [0, -18, 12]]) dot(c, x, y, r, '#ff9ccb'); },
+    popsicle(c) { line(c, 0, 16, 0, 38, 9, INK); line(c, 0, 16, 0, 38, 5, '#d9a86c'); rrect(c, -15, -28, 30, 47, 14); c.fillStyle = '#8fdcff'; c.fill(); outline(c, 3); line(c, -5, -18, -5, 6, 4, '#fff'); },
+    float(c) { for (const [w, col] of [[22, INK], [15, YELLOW]]) { c.beginPath(); c.arc(0, 0, 19, 0, TAU); c.lineWidth = w; c.strokeStyle = col; c.stroke(); } dot(c, 18, -16, 11, INK); dot(c, 18, -16, 8, YELLOW); line(c, 25, -15, 34, -12, 6, '#ff8a1f'); dot(c, 20, -19, 2.2, INK); },
+    bubble(c) { c.beginPath(); c.arc(0, 0, 22, 0, TAU); c.fillStyle = 'rgba(255,255,255,.3)'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#ffffff'; c.stroke(); oval(c, -8, -9, 4, 7, 0.6, '#fff'); },
+    confetti(c, t) { [RED, YELLOW, TEAL, PINK, CREAM].forEach((col, i) => { c.save(); c.translate(Math.cos(i * 2.4) * 20, Math.sin(i * 2.4) * 16); c.rotate(t * 3 + i); rrect(c, -7, -3.5, 14, 7, 2); c.fillStyle = col; c.fill(); outline(c, 1.8); c.restore(); }); starPath(c, 0, 0, 10, 0.45, t, 5); c.fillStyle = YELLOW; c.fill(); }
+  };
+
+  /* Desenha só o que está à vista. `v` é o retângulo da câmera, em coordenadas do mundo. */
+  function draw(c, run, v, t) {
+    const k = run.wind; if (!k || v.left > W.end) return;
+    const left = Math.max(v.left, 0), right = Math.min(v.right, W.end), top = -W.hi, bottom = -W.lo;
+    if (right <= left || v.bottom < top || v.top > bottom) return;
+    c.save();
+    const g = c.createLinearGradient(0, bottom + 90, 0, bottom - 260);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.45, k.color); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.globalAlpha = 0.52; c.fillStyle = g; c.fillRect(left, Math.max(top, v.top - 20), right - left, bottom + 90 - Math.max(top, v.top - 20));
+    // riscos de vento correndo para a frente
+    c.lineCap = 'round'; c.lineWidth = 8; c.strokeStyle = '#ffffff';
+    const SPAN = 420;
+    for (let n = Math.floor((left - t * 620) / SPAN); n * SPAN + t * 620 < right; n++) {
+      for (let row = 0; row < 5; row++) {
+        const x = n * SPAN + t * 620 + (row * 137) % SPAN, y = bottom - 40 - row * 230 - Math.sin(n * 1.7 + row) * 60;
+        if (y < v.top - 30 || y > v.bottom + 30 || x < left || x > right) continue;
+        c.globalAlpha = 0.55; c.beginPath(); c.moveTo(x - 110, y); c.quadraticCurveTo(x - 40, y - 26, x + 30, y); c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
+    // as coisas arrastadas, girando
+    const GAP = 230;
+    for (let n = Math.floor((left - t * 360) / GAP) - 1; n * GAP + t * 360 < right + 60; n++) {
+      const m = ((n % 97) + 97) % 97, x = n * GAP + t * 360, y = bottom - 60 - (m * 263) % 620 + Math.sin(t * 2.3 + m) * 40;
+      if (x < left - 60 || y < v.top - 70 || y > v.bottom + 70) continue;
+      c.save(); c.translate(x, y); c.rotate(t * (1.2 + m % 3) + m); c.scale(2.1, 2.1); PAINT[k.things[m % k.things.length]](c, t); c.restore();
+    }
+    c.restore();
+  }
+  CCR.windArt = { draw };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
 <script>
 /* particles.js — partículas e textos flutuantes.
    Os objetos são criados uma única vez e reaproveitados em rodízio: por mais longa que
@@ -6320,6 +6439,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'cart-in'(x, y) { sound.corn(); g.rider.impact(420, true); g.shake(0.35); g.buzz([15, 15, 15]); parts.shout('CARRINHO DOIDO!', 38, YELLOW, 1.1); parts.corn(x, y - 80, 14, 560); },
       'cart-pop'(x, y) { sound.corn(); parts.corn(x, y, 7, 640); parts.dust(x - 30, y + 80, 3, 'rgba(255,241,208,.9)'); g.shake(0.14); },
       'cart-out'(x, y) { sound.barrel(); sound.corn(); g.freeze(60); g.slowmo(0.15); g.shake(0.75); g.punch(0.12); g.buzz([30, 20, 50]); parts.boom(x, y + 40, 0.9); parts.corn(x, y + 20, 40, 1050); parts.confetti(x, y, 26, -PI / 2, 1.3, 900); parts.shout('PIPOCOU!', 50, YELLOW, 1.1); },
+      wind(x, y, k) { sound.gust(); g.shake(0.35); g.buzz([15, 25, 15]); if (g.run.windSaid) return; g.run.windSaid = true; parts.shout(k.name + '!', 28, k.color, 1.6); },
+      'wind-pass'(x, y) { sound.gust(); g.shake(0.3); g.punch(0.06); parts.shout('FUROU O VENTO!', 32, TEAL, 1.1); parts.ring(x, y, 20, 200, 0.4, 14, CREAM); },
       fan(x, y) { sound.gust(); g.rider.impact(300, true); g.shake(0.25); g.punch(-0.05); g.buzz(20); parts.shout('FUUUUM!', 42, '#c9f1ff', 1); parts.confetti(x, y - 40, 40, -PI / 2, 0.35, 1200); parts.smoke(x, y - 30, 8, -PI / 2, 0.4, 620, ['#ffffff', '#c9f1ff'], 26); },
       'swirl-in'() { sound.swirl(); g.shake(0.4); g.buzz([15, 20, 15, 20, 15]); g.rider.impact(560, false); parts.shout('REDEMOINHO!', 40, PINK, 1); },
       'swirl-out'(x, y) { sound.fling(); g.freeze(45); g.shake(0.6); g.punch(0.1); g.buzz([30, 20, 40]); parts.shout('UUUÔÔÔ!', 46, TEAL, 1); parts.confetti(x, y, 34, -PI / 4, 1.2, 1000); parts.ring(x, y, 20, 180, 0.36, 18, CREAM); parts.pieces(x, y, ['p-nut', 'p-spring', 'p-nut'], 600, 700); },
@@ -7364,7 +7485,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
@@ -8025,6 +8146,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (circusArt.MARGIN[it.k]) circusArt.draw(c, it, t, null); else if (chaosArt.MARGIN[it.k]) chaosArt.draw(c, it, t, H && H.it === it ? 'back' : null); else props.item(c, it, t);
       }
       if (this.dev) this.dev.draw(c, v);
+      CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;

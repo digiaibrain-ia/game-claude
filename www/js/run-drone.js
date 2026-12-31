@@ -53,7 +53,7 @@
       d.t += dt;
       switch (d.mode) {
         case 'off':
-          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8) {     // no fim de uma corrida longa ele não passa mais
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8 && !CCR.wind.holds(this)) {     // nem no começo (vento) nem no fim de uma corrida longa
             d.wait -= dt;
             if (d.wait <= 0 && b.speed > 120) this.sendDrone();
           }

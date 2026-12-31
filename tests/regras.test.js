@@ -10,8 +10,9 @@ const DT = 1 / 60;
 function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 1500, vx: 400, vy: 0 }, o);
   const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
-  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.world.airWait = 1e9;
-  const w = run.world; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
+  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null;   // o vento tem teste próprio run.world.airWait = 1e9;
+  const w = run.world; w.terrain.long = 0; while (w.items.length) w.drop(w.items.length - 1);   // peças medidas no terreno de sempre; as ladeiras têm teste próprio
+   w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
   return { run, ev, w, b: run.body, has: n => ev.some(e => e[0] === n) };
 }
@@ -170,6 +171,26 @@ test('risco dourado: menos força e cerca do dobro da distância do vermelho', (
   assert(go(1.8, false)[1] > go(0.5, false)[1] * 2 && go(1.8, true)[1] > go(0.5, true)[1] * 2, 'risco longo não foi mais longe');
 });
 
+/* Voo dentro do vento: igual ao fly, mas com o fenômeno ligado. */
+const windy = o => { const f = fly(o); CCR.wind.start(f.run, 5); return f; };
+test('vento: nos primeiros 2 km empurra para baixo e para a frente; fora da faixa e depois dos 2 km, nada', () => {
+  const go = (x, alt, on) => { const { run, b } = (on ? windy : fly)({ x, alt, vx: 500 }); for (let i = 0; i < 60; i++) run.step(DT); return [b.vx, b.vy]; };
+  const calm = go(6000, 2400, false), blown = go(6000, 2400, true); assert(blown[0] > calm[0] + 50 && blown[1] > calm[1] + 300, `${calm} ${blown}`);
+  for (const [x, alt] of [[6000, 700], [6000, 4000], [26000, 2000]]) { const a = go(x, alt, false), c = go(x, alt, true); assert(Math.abs(a[1] - c[1]) < 1, `vento em x=${x} alt=${alt}`); }
+});
+test('vento: fura com risco dourado e longo, com canhão, globo ou Monga, e vindo muito rápido', () => {
+  const up = f => { f.run.step(DT); const vy = f.b.vy; for (let i = 0; i < 30; i++) f.run.step(DT); return f; };
+  const go = (k, gold) => { const f = windy({ alt: 1500, vx: 300 }); f.run.boost(0, -1, k, gold); return up(f); };
+  assert(go(1.8, true).has('wind-pass'), 'dourado longo não furou'); for (const [k, gold] of [[0.6, true], [1.8, false]]) { const f = go(k, gold); assert(f.has('wind') && !f.has('wind-pass'), `furou com ${k} ${gold}`); }
+  for (const kind of ['cannon', 'globe', 'booth']) { const f = windy({ alt: 1500 }); f.run.held = { k: kind }; CCR.wind.held(f.run); assert(f.run.passT > 3, kind); }
+  const fast = windy({ alt: 1500, vx: 600, vy: -2600 }); up(fast); assert(fast.has('wind-pass') && !fast.has('wind'), 'rápido não passou');
+});
+test('vento: a primeira corrida não tem; no trecho dele o drone automático espera; cada corrida tem um fenômeno de circo', () => {
+  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert.strictEqual(first.wind, null);
+  const names = new Set(); for (let s = 1; s <= 40; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); names.add(r.wind.name); } assert.strictEqual(names.size, CCR.wind.KINDS.length, [...names].join());
+  const near = windy({ x: 6000, alt: 600 }), far = windy({ x: 26000, alt: 600 }); for (const f of [near, far]) { f.run.drone.wait = 0; f.run.step(DT); } assert(!near.has('drone-spawn') && far.has('drone-spawn'), 'drone');
+});
+
 test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));
@@ -215,9 +236,20 @@ const until = (f, ok, n = 400) => { while (n-- && !ok()) f.run.step(DT); };
 const near = (k, o) => { const f = fly({ vx: 700, alt: 0 }), { run, b, w } = f, T = w.terrain; o = Object.assign({ x: 6000, up: 0, vx: 700, vy: 0 }, o); b.place(o.x, T.base(o.x) - FOOT - o.up); b.a = T.angle(o.x); b.vx = o.vx; b.vy = o.up ? o.vy : o.vx * T.baseSlope(o.x); b.touchT = o.up ? 1 : 0; f.it = k === 'keg' ? CCR.chaos.add.keg(w, o.x + 150, b.y) : k === 'popcorn' ? w.popcorn(o.x + 150) : CCR.chaos.add[k](w, o.x + 150); f.it.t = 9; return f; };
 test('ondas: colinas largas, com subida e descida de verdade e larguras diferentes', () => {
   for (let s = 1; s <= 6; s++) {
-    const T = new Terrain(); T.reset(s * 77); const tops = []; let lo = 1e9, hi = -1e9; for (let x = 2400; x < 40000; x += 10) { if (T.baseSlope(x) < 0 && T.baseSlope(x + 10) >= 0) tops.push(x); lo = Math.min(lo, T.base(x)); hi = Math.max(hi, T.base(x)); }
+    const T = new Terrain(); T.reset(s * 77); T.long = 0; const tops = []; let lo = 1e9, hi = -1e9; for (let x = 2400; x < 40000; x += 10) { if (T.baseSlope(x) < 0 && T.baseSlope(x + 10) >= 0) tops.push(x); lo = Math.min(lo, T.base(x)); hi = Math.max(hi, T.base(x)); }
     const gaps = tops.slice(1).map((x, i) => x - tops[i]); assert(gaps.length >= 12 && gaps.length <= 22, 'colinas ' + gaps.length); assert(Math.max(...gaps) - Math.min(...gaps) > 250, 'todas iguais'); assert(hi - lo > 330 && hi - lo < 460, 'altura ' + (hi - lo)); const amp = (a, b) => { let m = 1e9, M = -1e9; for (let x = a; x < b; x += 10) { m = Math.min(m, T.base(x)); M = Math.max(M, T.base(x)); } return M - m; }; assert(amp(26000, 34000) > amp(2400, 6000) * 1.35, 'as colinas não crescem');
   }
+});
+test('ladeiras: nos primeiros 2 km a pista sobe e desce mais, sem virar parede; depois volta ao normal', () => {
+  for (let s = 1; s <= 6; s++) {
+    const on = new Terrain(), off = new Terrain(); on.reset(s * 77); off.reset(s * 77); off.long = 0; let extra = 0, steep = 0, was = 0;
+    for (let x = 3600; x < 18000; x += 10) { extra = Math.max(extra, Math.abs(on.base(x) - off.base(x))); steep = Math.max(steep, Math.abs(on.baseSlope(x))); was = Math.max(was, Math.abs(off.baseSlope(x))); }
+    assert(extra > 90, 'ladeira fraca ' + extra); assert(steep < was + 0.14, `íngreme demais: ${was} -> ${steep}`); for (const x of [500, 1900, 20000, 30000]) assert.strictEqual(on.base(x), off.base(x));
+  }
+});
+test('ladeiras: a rampa e a cama elástica funcionam também nelas, em quem vem embalado', () => {
+  for (let x = 3600; x < 18000; x += 1310) { const hilly = fn => { const f = fly({ alt: 0, x, vx: 900 }); f.w.terrain.long = 1; f.b.place(x, f.w.terrain.base(x) - FOOT); f.b.vx = 900; f.b.vy = 900 * f.w.terrain.baseSlope(x); f.b.a = f.w.terrain.angle(x); f.b.touchT = 0; fn(f.w, x + 420); for (let i = 0; i < 240; i++) f.run.step(DT); return f; };
+    assert(hilly((w, k) => w.ramp(k - 150, 190, 84)).has('ramp'), 'rampa na ladeira em x=' + x); }
 });
 test('ondas: a descida embala e quem chega rápido decola no topo da subida', () => {
   const T0 = fly({}).w.terrain; let d = 5000; while (T0.baseSlope(d) < 0.27) d += 10; const f = fly({ alt: 0 }); f.b.place(d, T0.base(d) - FOOT); f.b.a = T0.angle(d); f.b.vx = 400; f.b.vy = 400 * T0.baseSlope(d); f.b.touchT = 0; for (let i = 0; i < 30; i++) f.run.step(DT); assert(f.b.speed > 500, 'não embalou ' + f.b.speed);

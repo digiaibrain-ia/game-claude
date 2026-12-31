@@ -16,7 +16,7 @@ test('abre sem erro e sem acessar a rede', async () => {
 test('estados: uma corrida completa passa por todas as fases e volta à oficina', async () => {
   const g = await open({ save: RICH }), log = await g.page.evaluate(() => {
     const G = __ccr, seen = [G.state], go = G.go.bind(G); G.go = s => { const ok = go(s); if (ok) seen.push(s); return ok; };
-    G.go('GARAGE'); G.go('SHOP'); G.play(); __until(g => g.state === 'FLYING'); G.run.drone.wait = 0; __ticks(20); const r = G.run, d = r.drone; r.boost(d.x - r.body.x, d.y + 158 - r.body.y);
+    G.go('GARAGE'); G.go('SHOP'); G.play(); __until(g => g.state === 'FLYING'); G.run.wind = null; G.run.drone.wait = 0; __ticks(20); const r = G.run, d = r.drone; r.boost(d.x - r.body.x, d.y + 158 - r.body.y);
     __until(g => g.state === 'SPACE_PINBALL'); __until(g => g.state === 'FLYING'); __until(g => g.state === 'SHOP', 60000); return seen;
   });
   assert.deepStrictEqual(log.slice(0, 7), ['MENU', 'GARAGE', 'SHOP', 'LAUNCH', 'FLYING', 'DRONE_ASCENT', 'SPACE_PINBALL']); assert.strictEqual(log[7], 'FLYING'); assert.strictEqual(log[log.length - 1], 'SHOP'); assert.deepStrictEqual(g.errors, []);
@@ -26,7 +26,7 @@ test('estados: trocas sem sentido são recusadas', async () => {
 });
 test('reações: todo aviso das regras tem uma resposta na tela', () => {
   const src = f => fs.readFileSync(path.join(WWW, 'js', f), 'utf8'), ev = new Set(), juice = src('juice.js');
-  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js')).matchAll(/this\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
+  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js') + src('wind.js')).matchAll(/(?:this|run)\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
   for (const e of ev) { if (e === 'start' || e === 'drone-gone') continue; assert(new RegExp(`(^|\\s)'?${e}'?\\(`, 'm').test(juice), 'sem reação: ' + e); } assert(ev.size > 20);
 });
 
