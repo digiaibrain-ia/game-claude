@@ -23,7 +23,7 @@ test('LOG: o menu Jogador mostra os problemas com o que veio antes e copia tudo 
   await g.page.locator('#t-nota').fill('Gás não pegou na subida'); await click(g, '#t-anota'); assert(/Gás não pegou na subida/.test(await g.page.locator('#t-lista').textContent()));
   await click(g, '#t-tudo'); assert(await g.page.locator('#t-lista > *').count() > 50);
   await click(g, '#t-log'); const text = await g.page.locator('#t-texto').inputValue();
-  for (const s of ['ID: idJogadorLia', 'Partida a partida:', '=== O que aconteceu por baixo ===', '[falha]', 'Jogo parou por 2000 ms', 'Logo antes', 'Gás não pegou na subida']) assert(text.includes(s), 'faltou ' + s); assert(text.length < 30000, text.length + ' letras');
+  for (const s of ['ID: idJogadorLia', 'Partida a partida:', 'evoluções: nenhuma', '=== O que aconteceu por baixo ===', '[falha]', 'Jogo parou por 2000 ms', 'Logo antes', 'Gás não pegou na subida']) assert(text.includes(s), 'faltou ' + s); assert(text.length < 30000, text.length + ' letras');
   assert.deepStrictEqual(g.errors, []); await g.ctx.close();
 });
 test('LOG: desligar a gravação para tudo; apagar limpa tudo; não sobra botão de log no DEV', async () => {

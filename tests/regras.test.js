@@ -255,9 +255,11 @@ test('evoluções temáticas: cada uma liga no nível certo da sua melhoria', ()
   assert.deepStrictEqual(t({ wheels: 3, bounce: 3, aero: 3 }), { popcorn: true, mentos: false, springs: true, cannon: true }); assert(t({ wheels: 10 }).mentos);
   const a = new CCR.Run(), b = new CCR.Run(); a.start({ seed: 1, vehicle: 'skate', levels: CCR.powers({ wheels: 0, horns: 0, bounce: 2, aero: 0, drone: 0 }) }); b.start({ seed: 1, vehicle: 'skate', levels: CCR.powers({ wheels: 0, horns: 0, bounce: 3, aero: 0, drone: 0 }) }); assert(b.rest > a.rest * 1.1, 'mola gigante não mudou o quique');
 });
-test('canhão no teto: dispara quando o fôlego acaba e só rearma depois de recuperar', () => {
-  const f = onGround({ aero: 3 }), { run } = f; run.wear = 0; run.fuel = 0.05; let shots = 0; for (let i = 0; i < 400; i++) { run.gas = true; run.step(DT); } shots = f.has('roof-cannon') ? 1 : 0; assert(shots && !run.roofArmed, 'não disparou');
-  run.fuel = C.FUEL; run.step(DT); assert(run.roofArmed);
+test('canhão no teto: um tiro depois de 4 s acelerando no mesmo aperto; soltar rearma', () => {
+  const f = onGround({ aero: 3 }), { run, b, w } = f; const shots = () => f.ev.filter(e => e[0] === 'roof-cannon').length;
+  const press = s => { for (let i = 0; i < s / DT; i++) { b.place(3000, w.terrain.base(3000) - FOOT); b.vx = 400; b.vy = 0; run.gas = true; run.step(DT); } };
+  press(CCR.ROOF.after - 0.5); assert.strictEqual(shots(), 0, 'cedo demais'); press(1); assert.strictEqual(shots(), 1); press(6); assert.strictEqual(shots(), 1, 'dois tiros no mesmo aperto');
+  run.gas = false; run.step(DT); press(CCR.ROOF.after + 0.5); assert.strictEqual(shots(), 2);
 });
 test('Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo paga, uma vez a cada 10 s; frias, não', () => {
   const go = heat => { const f = onGround(), { run } = f; run.wear = heat; run.healed = run.t - (heat ? C.WEAR_LO + (C.WEAR_HI - C.WEAR_LO) * 0.9 : 0); run.gasT = 1; const s = run.stars; assert(run.gasLaunch(), 'não lançou'); return { f, got: run.stars - s }; };

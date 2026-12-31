@@ -51,7 +51,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.roofArmed = true; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.roofArmed = true; this.pressT = 0; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -155,11 +155,14 @@
       if (close) { this.closeT = X.cd; b.vx += X.fwd; this.gain(X.stars, b.x, b.y - 70); this.emit('close-call', b.x, b.y, X.stars); }
       return true;
     }
-    /* Canhão de Palhaço no Teto: o fôlego acabou com o dedo no Gás, o canhão dá mais uns metros. */
-    roofCannon() {
+    /* Canhão de Palhaço no Teto: depois de acelerar bastante no mesmo aperto, o canhão dá mais uns metros.
+       Um tiro por aperto; soltar o Gás rearma. */
+    roofCannon(dt) {
       const R = CCR.ROOF, b = this.body;
-      if (!this.roofArmed) { if (this.fuel >= C.FUEL * R.rearm) this.roofArmed = true; return; }
-      if (this.fuel > 0 || !this.gassing) return;
+      if (!this.gas) { this.pressT = 0; this.roofArmed = true; return; }
+      if (!this.gassing) return;
+      this.pressT += dt;
+      if (!this.roofArmed || this.pressT < R.after) return;
       this.roofArmed = false; this.roofT = 0.4; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
       this.emit('roof-cannon', b.x, b.y);
     }
@@ -212,7 +215,7 @@
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
       this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
-      if (this.themes.cannon) this.roofCannon();
+      if (this.themes.cannon) this.roofCannon(dt);
       this.holdGas = this.gas ? this.holdGas + dt : 0;
       // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
       if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {

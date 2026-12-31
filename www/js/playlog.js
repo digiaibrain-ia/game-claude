@@ -21,6 +21,7 @@
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
     for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax', 'gasDedo', 'gasUso']) q[k] = num(r[k]);
     if (num(r.indi)) q.indi = Math.min(100, num(r.indi));
+    if (r.evo) q.evo = String(r.evo).slice(0, 120);
     q.fase = String(r.fase || '').slice(0, 14); if (r.id) q.id = String(r.id).slice(0, 40);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
@@ -47,7 +48,7 @@
       if (this.cur) this.end('recomeçou', now);
       if (this.last && (!id || this.last.id === id)) this.last.volta = Math.max(1, num((now - this.endedAt) / 1000));       // quanto demorou para jogar de novo
       this.run = run; this.frames = 0; this.time = 0; this.vmax = 0; this.dedo = 0; this.uso = 0;
-      this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0 };
+      this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0, evo: Object.keys(CCR.THEMES).filter(k => run.themes && run.themes[k]).map(k => CCR.THEMES[k].name).join(' + ') || 'nenhuma' };
     }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
@@ -70,7 +71,7 @@
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
       const note = indiLine(R); if (note) L.splice(L.length - 2, 0, note);
-      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ` + (r.indi ? `INDI ${r.indi}, ` : '') + `${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
+      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ` + (r.indi ? `INDI ${r.indi}, ` : '') + `${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.evo ? `, evoluções: ${r.evo}` : '') + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }

@@ -4,6 +4,12 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.22.0 (31/12/2026)
+- **Quase Deu Ruim** liga com as rodinhas em 50% (antes 70%).
+- **Canhão no Teto** dispara depois de 4 s acelerando no mesmo aperto.
+- **Buzina no espaço** volta a cada 2,5 s.
+- O log do Jogador mostra as evoluções ligadas em cada partida.
+
 ## 0.21.0 (31/12/2026)
 - **Quase Deu Ruim:** com as rodinhas quase fervendo, o botão fica vermelho ("Solte!"); soltar na hora paga 40 estrelas e dá um empurrão (uma vez a cada 10 s).
 - **Evoluções temáticas:** Motor a Pipoca (Rodinhas 3), Refrigerante com Mentos (Rodinhas 10), Molas Gigantes (Amortecedores 3, quicam mais) e Canhão de Palhaço no Teto (Aerodinâmica 3, dispara quando o fôlego do Gás acaba). A Oficina mostra cada uma.

@@ -103,7 +103,7 @@
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     /* Gás segurado no alto: depois de DIVE_T s mergulha (DIVE px/s², até DIVE_V px/s) para achar a pista.
        No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s. */
-    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 4,
+    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 2.5,
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
        Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
@@ -237,11 +237,11 @@
   };
   /* `powers` são as forças (0 a 5) que a corrida recebe. */
   CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
-  /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão quando o fôlego acaba, e a fração que o rearma. */
+  /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão depois de `after` s acelerando no mesmo aperto. */
   CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
-  CCR.ROOF = { fwd: 520, up: 680, rearm: 0.5 };
+  CCR.ROOF = { fwd: 520, up: 680, after: 4 };
   /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
-  CCR.CLOSE = { wear: 0.7, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
+  CCR.CLOSE = { wear: 0.5, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
   CCR.droneEvery = l => 17 - 2.3 * l;
   CCR.droneTop = l => 18600 + 700 * l;
