@@ -102,9 +102,9 @@
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
-    /* risco no ar, com a mesma regra de ângulo do canhão: a seta balança de lo a hi (graus) em `sweep` s e o dedo
-       que sai dispara. Na faixa dourada (`gold` s em volta de `mid`) o impulso vale `bonus`. Toque menor que `min` s não gasta buzina. */
-    AIM: { lo: 20, hi: 80, mid: 52.5, sweep: 0.6, gold: 0.13, bonus: 1.25, min: 0.08 },
+    /* risco no ar: o impulso vai no ângulo do dedo. Dentro das janelas (graus: 90 é para cima, 270 para baixo)
+       a seta muda de cor e o impulso vale `bonus`. */
+    AIM: { zones: [[70, 110], [250, 290]], bonus: 1.25 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -239,7 +239,7 @@
     /* canhão: o cano balança de lo a hi (graus) em `sweep` s; um toque dispara. Sem toque, dispara sozinho em
        `fuse` s, passando pelos 45°. Faixa dourada: centro `mid` (graus) e `gold` s de duração a cada passagem;
        acertar vale `perfect` vezes a força, mais `combo` por acerto seguido (até `chain`) e devolve 1 buzina. */
-    cannon: { angle: Math.PI / 4, lo: 20, hi: 80, mid: 52.5, sweep: 0.53, safe: 0.3, gold: 0.22, perfect: 1.25, combo: 0.06, chain: 3, speed: 1600, top: 2200, len: 118 },
+    cannon: { angle: Math.PI / 4, lo: 20, hi: 90, mid: 52.5, sweep: 0.62, safe: 0.3, gold: 0.22, perfect: 1.25, combo: 0.06, chain: 3, speed: 1600, top: 2200, len: 118 },
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },

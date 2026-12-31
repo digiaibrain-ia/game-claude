@@ -200,5 +200,5 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Cometa, buraco e estrela-surpresa:** regras em `space.js`, desenho em `circus-art.js`.
 - **Replay:** `replay.js` anota posições 20 vezes por segundo e reencena; os pesos de cada momento estão em `WORTH`.
 
-## Risco no ar (0.11.0)
-A seta balança como o canhão; os números estão em `CCR.CFG.AIM` e o gesto em `input.js`.
+## Risco no ar
+O impulso segue o dedo; as janelas onde a seta fica verde estão em `CCR.CFG.AIM` e o gesto em `input.js`.

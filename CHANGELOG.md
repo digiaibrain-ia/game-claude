@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.12.0 (31/12/2026)
+- **Risco voltou a ser como antes:** vai para onde o dedo riscar, com a seta saindo do dedo. A seta que balançava saiu.
+- A seta é vermelha e fica **verde** nas janelas de ângulo (70° a 110° e 250° a 290°, com 90° para cima). Ali o impulso vale 25% a mais.
+- **Canhão** agora sobe até 90° (na vertical).
+
 ## 0.11.1 (31/12/2026)
 - **Loja mais segura:** se a rede cair depois da cobrança, tocar de novo entrega sem cobrar outra vez; pagamento em análise não se perde e chega assim que o jogo volta para a frente; nada é entregue em dobro.
 - Duas abas abertas não apagam mais o progresso uma da outra.

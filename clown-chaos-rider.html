@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.11.1">
+<meta name="version" content="0.12.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -743,7 +743,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.11.1';
+  CCR.VERSION = '0.12.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -852,9 +852,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
-    /* risco no ar, com a mesma regra de ângulo do canhão: a seta balança de lo a hi (graus) em `sweep` s e o dedo
-       que sai dispara. Na faixa dourada (`gold` s em volta de `mid`) o impulso vale `bonus`. Toque menor que `min` s não gasta buzina. */
-    AIM: { lo: 20, hi: 80, mid: 52.5, sweep: 0.6, gold: 0.13, bonus: 1.25, min: 0.08 },
+    /* risco no ar: o impulso vai no ângulo do dedo. Dentro das janelas (graus: 90 é para cima, 270 para baixo)
+       a seta muda de cor e o impulso vale `bonus`. */
+    AIM: { zones: [[70, 110], [250, 290]], bonus: 1.25 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -989,7 +989,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* canhão: o cano balança de lo a hi (graus) em `sweep` s; um toque dispara. Sem toque, dispara sozinho em
        `fuse` s, passando pelos 45°. Faixa dourada: centro `mid` (graus) e `gold` s de duração a cada passagem;
        acertar vale `perfect` vezes a força, mais `combo` por acerto seguido (até `chain`) e devolve 1 buzina. */
-    cannon: { angle: Math.PI / 4, lo: 20, hi: 80, mid: 52.5, sweep: 0.53, safe: 0.3, gold: 0.22, perfect: 1.25, combo: 0.06, chain: 3, speed: 1600, top: 2200, len: 118 },
+    cannon: { angle: Math.PI / 4, lo: 20, hi: 90, mid: 52.5, sweep: 0.62, safe: 0.3, gold: 0.22, perfect: 1.25, combo: 0.06, chain: 3, speed: 1600, top: 2200, len: 118 },
     trapeze: { rope: 150, arms: 92, start: -0.96, end: 0.87, speed: 1250, top: 2000 },   // ângulos do pêndulo em rad
     ring: { time: 5, mult: 2, push: 200, keep: 1.12, top: 2300 },
     tent: { kick: 1900, top: 2300, w: 88, h: 128 },
@@ -6423,8 +6423,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   const HINTS = {
     launch: { text: ['Risque o dedo para a frente', 'ou toque várias vezes seguidas'], path: [-0.24, 0.02, 0.24, -0.02] },
-    boost: { text: ['Encoste o dedo e solte quando', 'a seta passar na faixa dourada'], path: [0, 0, 0, 0] },
-    drone: { text: ['Solte quando a seta apontar', 'para o drone e ele vem'], path: [0, 0, 0, 0] },
+    boost: { text: ['Risque em qualquer direção:', 'seta verde vale mais'], path: [-0.15, 0.05, 0.16, -0.11] },
+    drone: { text: ['Risque na direção do drone', 'e ele vem te buscar'], path: [0, 0, 0, 0] },
     steer: { text: ['Arraste para os lados', 'e pegue as estrelas'], path: [-0.2, 0, 0.2, 0], swing: true },
     space: { text: ['Quique nos planetas:', 'cada batida vale mais estrelas'] },
     cannon: { text: ['Toque na tela quando a seta', 'passar na faixa dourada'], path: [0, 0, 0, 0] },
@@ -6460,17 +6460,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const q = 1 - g3(this.g.iris), R = 70 + q * Math.hypot(v.w, v.h); c.beginPath(); c.rect(0, 0, v.w, v.h); c.arc(v.sx(r.body.x), v.sy(r.body.y), R, 0, TAU, true); c.fillStyle = INK; c.fill();
     }
 
-    /* Mira do risco: a seta sai do palhaço e balança como o cano do canhão; o arco mostra até onde vai e a faixa
-       dourada. Arrastar o dedo engrossa e alonga a seta. */
+    /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
     sling(c, r) {
-      const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy || r.held && r.held.k !== 'trapeze') return;
-      const v = this.g.view, R = 112 + 46 * s.q, w = 8 + 9 * s.q, col = s.gold ? '#ffd23a' : s.q > 0.66 ? '#ff2338' : '#ff8a1f';
-      c.save(); c.translate(v.sx(r.body.x), v.sy(r.body.y)); c.lineCap = c.lineJoin = 'round';
-      const arc = (from, to, width, color) => { c.beginPath(); c.arc(0, 0, R, -to, -from); c.lineWidth = width; c.strokeStyle = color; c.stroke(); };
-      arc(s.lo, s.hi, 12, INK); arc(s.lo, s.hi, 6, '#fff1d0'); arc(s.zone[0], s.zone[1], 20, INK); arc(s.zone[0], s.zone[1], 13, '#ffd23a');
-      c.rotate(-s.a); const L = R - w * 1.6;
-      c.beginPath(); c.moveTo(34, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
+      const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#35e06a' : '#ff2338';          // vermelha; verde dentro da janela de ângulo
+      c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
+      c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.restore();
     }
     /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
@@ -6587,9 +6584,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
              frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
-   No ar:    encostar o dedo faz a seta subir e descer, como no canhão, com o tempo em câmera
-             lenta; ao soltar, gasta 1 carga no ângulo da seta. Arrastar dá mais força. A
-             direção do risco não importa; na faixa dourada o impulso vale mais.
+   No ar:    encostar e arrastar mostra a mira, com o tempo em câmera lenta; ao soltar, gasta
+             1 carga e impulsiona naquele ângulo exato (perto da vertical vale mais); quanto mais longo o risco, mais forte.
    No chão:  dedo parado acelera sem gastar buzina.
    No drone: arrastar para os lados pilota.
 
@@ -6602,10 +6598,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const DRAG = 26;                     // distância que transforma toque em risco na ladeira (px)
   const FLICK_MIN = 18;               // menor risco no ar que vale (px)
   const MEMORY = 0.32;                 // na ladeira, a velocidade do dedo é a dos últimos 0,32 s
-  const A = C.AIM, RAD = Math.PI / 180;
-  /* Ângulo da seta (rad, para cima) t segundos depois de armar, e a faixa dourada [de, até]. */
-  const sweep = t => { const k = t / A.sweep % 2; return (A.lo + (A.hi - A.lo) * (k < 1 ? k : 2 - k)) * RAD; };
-  const GOLD = (() => { const half = A.gold / A.sweep * (A.hi - A.lo) / 2; return [(A.mid - half) * RAD, (A.mid + half) * RAD]; })();
+  /* O risco (dx, dy, em tela) está numa janela de ângulo? Contado como no canhão: 90° para cima, 270° para baixo. */
+  const inZone = (dx, dy) => { const deg = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360; return C.AIM.zones.some(z => deg >= z[0] - 1e-6 && deg <= z[1] + 1e-6); };
 
   class Input {
     constructor(game) {
@@ -6636,20 +6630,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Comprimento de um risco de força máxima: acompanha o tamanho da tela. */
     /* Uma vez por quadro, com o tempo real: conta há quanto tempo cada dedo está mirando. */
     update(dt) {
-      for (const f of this.fingers.values()) { f.age += dt; if (!f.fired && f.mode === 'FLYING' && (f.air || f.drag)) f.aimT += dt; }
+      for (const f of this.fingers.values()) { f.age += dt; if (!f.fired && f.mode === 'FLYING' && Math.hypot(f.x - f.x0, f.y - f.y0) >= FLICK_MIN) f.aimT += dt; }
     }
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && !f.air && !f.drag && f.age >= C.GAS_T) return true; return false; }
+    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
-    /* Força do risco, de 0 a 1, pelo comprimento arrastado. */
-    pull(f) { return Math.max(0, Math.min(1, (Math.hypot(f.x - f.x0, f.y - f.y0) - FLICK_MIN) / (this.full - FLICK_MIN))); }
-    /* Mira em andamento, para o desenho: ângulo da seta agora, faixa dourada e força. */
+    /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
       for (const f of this.fingers.values()) {
-        if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode() || !(f.air || f.drag)) continue;
-        const a = sweep(f.aimT); return { a, lo: A.lo * RAD, hi: A.hi * RAD, zone: GOLD, gold: a >= GOLD[0] && a <= GOLD[1], q: this.pull(f) };
+        if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode()) continue;
+        const d = Math.hypot(f.x - f.x0, f.y - f.y0);
+        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(f.x - f.x0, f.y - f.y0), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
       }
       return null;
     }
@@ -6657,15 +6650,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g, a = f.path[0], dx = x - f.x0, dy = y - f.y0, d = Math.hypot(dx, dy);      // o risco inteiro, desde que o dedo encostou
       f.fired = true;
       if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
-      else {
-        const ang = sweep(f.aimT), power = d > FLICK_MIN ? C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * this.pull(f) : 1;   // sem arrastar, força normal
-        g.run.boost(Math.cos(ang), -Math.sin(ang), power, ang >= GOLD[0] && ang <= GOLD[1]);
-      }
+      else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(dx, dy));
     }
-    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.drag = false; f.air = f.mode === 'FLYING' && this.airborne(); f.path = [[t, x, y]]; }
+    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.path = [[t, x, y]]; }
 
-    /* No ar de verdade (no chão, e logo acima dele, dedo parado é gás e não mira). */
-    airborne() { const r = this.g.run; return this.g.inRun && (!!r.held || !!r.galaxy || !(r.grounded || r.lowFly)); }
     down(id, x, y, t) {
       const g = this.g, f = { id }; this.fresh(f, x, y, t); this.fingers.set(id, f);
       if (g.paused) return;
@@ -6680,7 +6668,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (f.mode === 'DRONE_ASCENT') { g.run.steer((x - f.x0) / Math.max(70, g.view.w * 0.16)); return; }
       if (f.fired) return;
       const d = Math.hypot(x - f.x0, y - f.y0);
-      if (f.mode === 'FLYING' && d >= FLICK_MIN) f.drag = true;
       if (f.mode === 'LAUNCH') {
         if (d > DRAG && !f.swipe) { f.swipe = true; g.run.holdCancel(); }
         if (f.swipe && d >= this.full) this.fire(f, x, y, t);
@@ -6694,7 +6681,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { if (f.drag || (f.air && f.aimT >= A.min)) this.fire(f, x, y, t); else if (!f.air && f.age >= C.GAS_T) g.run.gasLaunch(); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); }
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 

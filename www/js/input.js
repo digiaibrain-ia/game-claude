@@ -2,9 +2,8 @@
 
    Ladeira:  toque rápido embala; segurar carrega o medidor e soltar empurra; riscar para a
              frente empurra conforme o tamanho e a velocidade do risco; riscar para cima pula.
-   No ar:    encostar o dedo faz a seta subir e descer, como no canhão, com o tempo em câmera
-             lenta; ao soltar, gasta 1 carga no ângulo da seta. Arrastar dá mais força. A
-             direção do risco não importa; na faixa dourada o impulso vale mais.
+   No ar:    encostar e arrastar mostra a mira, com o tempo em câmera lenta; ao soltar, gasta
+             1 carga e impulsiona naquele ângulo exato (perto da vertical vale mais); quanto mais longo o risco, mais forte.
    No chão:  dedo parado acelera sem gastar buzina.
    No drone: arrastar para os lados pilota.
 
@@ -17,10 +16,8 @@
   const DRAG = 26;                     // distância que transforma toque em risco na ladeira (px)
   const FLICK_MIN = 18;               // menor risco no ar que vale (px)
   const MEMORY = 0.32;                 // na ladeira, a velocidade do dedo é a dos últimos 0,32 s
-  const A = C.AIM, RAD = Math.PI / 180;
-  /* Ângulo da seta (rad, para cima) t segundos depois de armar, e a faixa dourada [de, até]. */
-  const sweep = t => { const k = t / A.sweep % 2; return (A.lo + (A.hi - A.lo) * (k < 1 ? k : 2 - k)) * RAD; };
-  const GOLD = (() => { const half = A.gold / A.sweep * (A.hi - A.lo) / 2; return [(A.mid - half) * RAD, (A.mid + half) * RAD]; })();
+  /* O risco (dx, dy, em tela) está numa janela de ângulo? Contado como no canhão: 90° para cima, 270° para baixo. */
+  const inZone = (dx, dy) => { const deg = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360; return C.AIM.zones.some(z => deg >= z[0] - 1e-6 && deg <= z[1] + 1e-6); };
 
   class Input {
     constructor(game) {
@@ -51,20 +48,19 @@
     /* Comprimento de um risco de força máxima: acompanha o tamanho da tela. */
     /* Uma vez por quadro, com o tempo real: conta há quanto tempo cada dedo está mirando. */
     update(dt) {
-      for (const f of this.fingers.values()) { f.age += dt; if (!f.fired && f.mode === 'FLYING' && (f.air || f.drag)) f.aimT += dt; }
+      for (const f of this.fingers.values()) { f.age += dt; if (!f.fired && f.mode === 'FLYING' && Math.hypot(f.x - f.x0, f.y - f.y0) >= FLICK_MIN) f.aimT += dt; }
     }
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && !f.air && !f.drag && f.age >= C.GAS_T) return true; return false; }
+    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
-    /* Força do risco, de 0 a 1, pelo comprimento arrastado. */
-    pull(f) { return Math.max(0, Math.min(1, (Math.hypot(f.x - f.x0, f.y - f.y0) - FLICK_MIN) / (this.full - FLICK_MIN))); }
-    /* Mira em andamento, para o desenho: ângulo da seta agora, faixa dourada e força. */
+    /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
       for (const f of this.fingers.values()) {
-        if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode() || !(f.air || f.drag)) continue;
-        const a = sweep(f.aimT); return { a, lo: A.lo * RAD, hi: A.hi * RAD, zone: GOLD, gold: a >= GOLD[0] && a <= GOLD[1], q: this.pull(f) };
+        if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode()) continue;
+        const d = Math.hypot(f.x - f.x0, f.y - f.y0);
+        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(f.x - f.x0, f.y - f.y0), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
       }
       return null;
     }
@@ -72,15 +68,10 @@
       const g = this.g, a = f.path[0], dx = x - f.x0, dy = y - f.y0, d = Math.hypot(dx, dy);      // o risco inteiro, desde que o dedo encostou
       f.fired = true;
       if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
-      else {
-        const ang = sweep(f.aimT), power = d > FLICK_MIN ? C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * this.pull(f) : 1;   // sem arrastar, força normal
-        g.run.boost(Math.cos(ang), -Math.sin(ang), power, ang >= GOLD[0] && ang <= GOLD[1]);
-      }
+      else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(dx, dy));
     }
-    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.drag = false; f.air = f.mode === 'FLYING' && this.airborne(); f.path = [[t, x, y]]; }
+    fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.path = [[t, x, y]]; }
 
-    /* No ar de verdade (no chão, e logo acima dele, dedo parado é gás e não mira). */
-    airborne() { const r = this.g.run; return this.g.inRun && (!!r.held || !!r.galaxy || !(r.grounded || r.lowFly)); }
     down(id, x, y, t) {
       const g = this.g, f = { id }; this.fresh(f, x, y, t); this.fingers.set(id, f);
       if (g.paused) return;
@@ -95,7 +86,6 @@
       if (f.mode === 'DRONE_ASCENT') { g.run.steer((x - f.x0) / Math.max(70, g.view.w * 0.16)); return; }
       if (f.fired) return;
       const d = Math.hypot(x - f.x0, y - f.y0);
-      if (f.mode === 'FLYING' && d >= FLICK_MIN) f.drag = true;
       if (f.mode === 'LAUNCH') {
         if (d > DRAG && !f.swipe) { f.swipe = true; g.run.holdCancel(); }
         if (f.swipe && d >= this.full) this.fire(f, x, y, t);
@@ -109,7 +99,7 @@
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { if (f.drag || (f.air && f.aimT >= A.min)) this.fire(f, x, y, t); else if (!f.air && f.age >= C.GAS_T) g.run.gasLaunch(); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); }
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 
