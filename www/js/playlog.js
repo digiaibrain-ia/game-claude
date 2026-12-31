@@ -20,10 +20,14 @@
     if (!r || typeof r !== 'object') return null;
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
     for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax', 'gasDedo', 'gasUso']) q[k] = num(r[k]);
+    if (num(r.indi)) q.indi = Math.min(100, num(r.indi));
     q.fase = String(r.fase || '').slice(0, 14); if (r.id) q.id = String(r.id).slice(0, 40);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
   }
+
+  /* Nota média de diversão das partidas que têm uma. */
+  const indiLine = R => { const v = R.filter(r => r.indi); return v.length ? `INDI (diversão, 0 a 100): média ${Math.round(v.reduce((a, r) => a + r.indi, 0) / v.length)} em ${v.length} partidas` : ''; };
 
   class PlayLog {
     constructor() { this.cur = null; this.last = null; this.endedAt = 0; this.load(); }
@@ -49,8 +53,9 @@
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
       if (this.run && this.run.gas) this.dedo += dt; if (this.run && this.run.gassing) this.uso += dt; }     // gás: tempo com o dedo e tempo que acelerou de fato
     pause() { if (this.cur) this.cur.pausas++; }
-    end(how, now) {
+    end(how, now, indi) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
+      if (indi > 0) r.indi = Math.round(indi);
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
       Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
@@ -64,7 +69,8 @@
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...R.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
-      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
+      const note = indiLine(R); if (note) L.splice(L.length - 2, 0, note);
+      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ` + (r.indi ? `INDI ${r.indi}, ` : '') + `${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }
@@ -74,10 +80,10 @@
   PlayLog.prototype.zap = function (d) {
     const R = this.mine(d.tester), name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
     for (const r of R) { used[r.veiculo] = (used[r.veiculo] || 0) + 1; const z = Math.floor(r.d / 500) * 500; zones[z] = (zones[z] || 0) + 1; }
-    const horns = sum('riscos'), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `ID: ${CCR.playerId(d.tester)}`, `Jogador: ${d.tester || 'sem nome'}`,
+    const horns = sum('riscos'), note = indiLine(R), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `ID: ${CCR.playerId(d.tester)}`, `Jogador: ${d.tester || 'sem nome'}`,
       `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
       `Partidas: ${d.runs} no total, ${R.length} gravadas`,
-      `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
+      ...(note ? [note] : []), `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
     if (!R.length) return L.concat('Buzinas e zonas de queda: a gravação é automática: jogue (sem o robô) e copie de novo.').join('\n');
     const add = f => R.reduce((a, r) => a + (f(r) || 0), 0);
     L.push(`Tempo jogado: ${add(r => r.s)} s (média ${Math.round(add(r => r.s) / R.length)} s)`, `Estrelas: ${add(r => r.estrelas)} (média ${Math.round(add(r => r.estrelas) / R.length)})`);

@@ -215,6 +215,28 @@ test('assalto: pinos caem em cadeia, barril explode e lança, tenda joga para ci
   at(one('barrel').x); run.step(DT); assert(f.has('heist-boom') && b.vy < -700 && b.vx > 700); at(one('tent').x); run.step(DT); assert(f.has('heist-tent') && b.vy < -600);
 });
 
+/* Uma corrida medida de faz de conta, para conferir a nota. */
+const measured = o => Object.assign({ v: 2, dead: 0, kinds: 0, pick: 0, s: 0, t: 60, has: { wind: true, heist: true, monga: true }, ground: {}, skill: {} }, o);
+test('INDI: cinco partes que somam 100; cada uma sobe com o que mede', () => {
+  const T = CCR.telemetry; assert.deepStrictEqual(T.PARTS.map(p => p[1]), [25, 25, 20, 15, 15]);
+  const top = measured({ kinds: 40, pick: 0.65, s: 900, ground: { wind: 1, heist: 3, monga: 1, globe: 1, crash: 10 }, skill: { gold: 4, short: 1, long: 1, feat: 12, prize: 8 } }); assert(Math.abs(T.fun(top) - 100) < 1e-6, 'máximo ' + T.fun(top));
+  const zero = measured({ dead: 0.5 }); assert(T.fun(zero) < 1e-6, 'mínimo ' + T.fun(zero));
+  for (const [i, o] of [[1, { ground: { heist: 3 } }], [2, { kinds: 15 }], [3, { skill: { gold: 2 } }], [3, { skill: { short: 1 } }], [4, { pick: 0.65 }]]) assert(T.fun(measured(o)) > T.fun(measured({})) && T.parts(measured(o))[i] > T.parts(measured({}))[i], JSON.stringify(o));
+});
+test('INDI: quem não tinha como ver vento, assalto ou Monga não perde ponto no chão', () => {
+  const T = CCR.telemetry, ground = { globe: 1, crash: 10 };
+  assert.strictEqual(Math.round(T.parts(measured({ has: {}, ground }))[1]), 25); assert(T.parts(measured({ ground }))[1] < 10);
+});
+test('INDI: a corrida anota batidas no caminhão, risco curto e longo e a faixa dourada', () => {
+  const tele = new CCR.telemetry.Telemetry(), f = fly({ alt: 1500 }); const run = f.run; tele.begin(run, false);
+  run.boost(1, 0, 0.6); tele.event('boost'); run.boostCd = 0; run.boost(1, 0, 1.6); tele.event('boost'); for (const e of ['swipe-gold', 'heist-hit', 'heist-hit', 'globe-in', 'cow']) tele.event(e);
+  const r = tele.end(); assert.deepStrictEqual([r.v, r.skill.short, r.skill.long, r.skill.gold, r.ground.heist, r.ground.globe, r.ground.crash], [2, 1, 1, 1, 2, 1, 1]); assert(r.fun > 0 && r.fun <= 100);
+});
+test('INDI: o log do jogador mostra a nota de cada partida e a média', () => {
+  const log = new CCR.PlayLog(); log.on = true; const { run } = fly({ alt: 0 }); log.start(run, 0, CCR.playerId('Lia')); run.t = 30; log.end('parou', 1000, 72.4);
+  const text = log.report('406x784', 'Lia'); assert(/INDI \(diversão, 0 a 100\): média 72 em 1 partidas/.test(text) && /INDI 72, 30 s/.test(text), text);
+});
+
 test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));

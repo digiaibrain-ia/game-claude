@@ -6,8 +6,8 @@
    Trial:      joga corridas inteiras em pedacinhos, para comparar ajustes nas mesmas pistas
                sem travar a tela.
 
-   O Índice de Diversão é uma fórmula, não a opinião de alguém: junta ritmo, variedade,
-   alcance, altura e coleta numa nota de 0 a 100. Serve para comparar um ajuste com outro. */
+   O Índice de Diversão é uma fórmula, não a opinião de alguém: junta ritmo, caos no solo,
+   variedade, habilidade e recompensa numa nota de 0 a 100 (o INDI). Serve para comparar um ajuste com outro. */
 (function (root) {
   'use strict';
   const CCR = root.CCR;
@@ -19,17 +19,29 @@
     'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
-  const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
+  const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
+  /* O que cada parte do INDI olha: derrubadas no chão, proezas de habilidade e prêmios que aparecem. */
+  const CRASH = { cow: 1, fence: 1, crates: 1, popcorn: 1, barrel: 1, keg: 1, rock: 1, 'heist-pin': 1, 'heist-boom': 1, 'heist-tent': 1 };
+  const FEAT = { 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
+  const PRIZE = { gift: 1, ticket: 1, gem: 1, card: 1, 'heist-win': 1 };
+  const SHORT = 0.9, LONG = 1.35, SPM = 700;                   // força do risco curto e do longo; estrelas por minuto que dão nota máxima
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
 
-  /* Nota de 0 a 100 de uma corrida já medida. */
-  const PARTS = [['ritmo', 32], ['variedade', 20], ['distância', 16], ['altura', 14], ['coleta', 18]];
+  /* Nota de 0 a 100 de uma corrida já medida (o INDI, ver docs/INDI.md). */
+  const PARTS = [['ritmo', 25], ['caos no solo', 25], ['variedade', 20], ['habilidade', 15], ['recompensa', 15]];
   /* Quantos pontos cada parte somou, na ordem de PARTS. */
   function parts(r) {
-    const flow = 1 - r.dead, kinds = Math.min(1, r.kinds / 9), far = 1 - Math.exp(-r.d / 2500), high = 1 - Math.exp(-r.a / 1200);
+    const g = r.ground || {}, k = r.skill || {}, has = r.has || {}, one = v => Math.min(1, v || 0);
+    const flow = 1 - clamp(r.dead / 0.3, 0, 1);
+    // caos no solo: só conta o que a corrida podia ter (a Monga pede dois veículos; a primeira não tem vento nem assalto)
+    const chaos = [[has.wind, one(g.wind), 0.2], [has.heist, one(g.heist / 3), 0.35], [has.monga, one(g.monga), 0.15], [true, one(g.globe), 0.1], [true, one(g.crash / 10), 0.2]].filter(q => q[0]);
+    const ground = chaos.reduce((a, q) => a + q[1] * q[2], 0) / chaos.reduce((a, q) => a + q[2], 0);
+    const variety = one(r.kinds / 30);
+    const hand = 0.4 * one(k.gold / 4) + 0.15 * one(k.short) + 0.15 * one(k.long) + 0.3 * one(k.feat / 12);
     const pick = 1 - Math.min(1, Math.abs(r.pick - 0.65) / 0.65);          // pegar tudo é fácil demais; pegar nada frustra
-    return [flow, kinds, far, high, pick].map((v, i) => v * PARTS[i][1]);
+    const prize = 0.45 * one(r.s / Math.max(1, r.t / 60) / SPM) + 0.35 * pick + 0.2 * one(k.prize / 8);
+    return [flow, ground, variety, hand, prize].map((v, i) => v * PARTS[i][1]);
   }
   function fun(r) { return parts(r).reduce((a, b) => a + b, 0); }
 
@@ -40,9 +52,15 @@
       this.path = []; this.every = 0.12; this.loss = []; this.peak = []; this.t = 0; this.next = 0; this.gap = 0; this.dead = 0; this.kinds = {};
       this.old = [0, 0, 0, 0, 0, 0, 0, 0]; this.oldT = 0; this.k = 0; this.upY = 0; this.up = false; this.lossT = 0;
       this.seen = {}; this.got = {}; this.off = {}; this.space = [];
+      this.ground = { wind: 0, heist: 0, monga: 0, globe: 0, crash: 0 }; this.skill = { gold: 0, short: 0, long: 0, feat: 0, prize: 0 };
     }
     event(e) {
-      if (!this.on) return; const j = JOY[e]; if (!j) return;
+      if (!this.on) return;
+      const g = this.ground, k = this.skill;
+      if (e === 'wind' || e === 'wind-pass') g.wind++; else if (e === 'heist-hit') g.heist++; else if (e === 'monga') g.monga++; else if (e === 'globe-in') g.globe++;
+      if (CRASH[e]) g.crash++; if (FEAT[e]) k.feat++; if (PRIZE[e]) k.prize++;
+      if (e === 'swipe-gold') k.gold++; else if (e === 'boost') { if (this.run.lastK <= SHORT) k.short++; else if (this.run.lastK >= LONG) k.long++; }
+      const j = JOY[e]; if (!j) return;
       this.kinds[j] = (this.kinds[j] || 0) + 1;
       if (this.gap > QUIET) this.dead += this.gap - QUIET;
       this.gap = 0;
@@ -86,7 +104,8 @@
       const top = []; for (let i = 0; i < this.peak.length; i += 2) top.push([this.peak[i], this.peak[i + 1]]); top.sort((p, q) => p[1] - q[1]);
       const seen = Object.assign({}, this.seen), got = Object.assign({}, this.got), sum = o => Object.keys(o).reduce((q, k) => q + o[k], 0), off = {};
       for (const k in this.off) off[k] = Math.round(median(this.off[k]));
-      const r = { bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
+      const has = { wind: !!run.wind, heist: !!run.heist, monga: run.owned.length > 1 };
+      const r = { v: 2, has, ground: this.ground, skill: this.skill, bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
       r.fun = fun(r); return r;
     }
   }
@@ -155,7 +174,9 @@
   const ints = (a, max) => (Array.isArray(a) ? a.slice(0, max).map(v => (isFinite(v) ? Math.round(v) : 0)) : []), even = a => (a.length & 1 ? a.slice(0, -1) : a);
   const nums = o => { const q = {}; if (o && typeof o === 'object') for (const k of ['star', 'horn', 'gift'].concat(TOYS)) if (isFinite(o[k])) q[k] = Number(o[k]); return q; };
   function cleanRun(r) {
-    if (!r || typeof r !== 'object') return null; const q = { bot: r.bot === true }; for (const k of ['d', 'a', 's', 't', 'dead', 'kinds', 'pick', 'sp', 'con']) q[k] = isFinite(r[k]) ? Number(r[k]) : 0;
+    if (!r || typeof r !== 'object' || r.v !== 2) return null; const q = { v: 2, bot: r.bot === true };   // nota antiga não se compara: fica de fora
+    const bag = (o, keys) => { const out = {}; for (const k of keys) out[k] = o && isFinite(o[k]) ? Number(o[k]) : 0; return out; };
+    q.ground = bag(r.ground, ['wind', 'heist', 'monga', 'globe', 'crash']); q.skill = bag(r.skill, ['gold', 'short', 'long', 'feat', 'prize']); q.has = bag(r.has, ['wind', 'heist', 'monga']); for (const k of ['d', 'a', 's', 't', 'dead', 'kinds', 'pick', 'sp', 'con']) q[k] = isFinite(r[k]) ? Number(r[k]) : 0;
     q.seen = nums(r.seen); q.got = nums(r.got); q.off = nums(r.off); q.path = even(ints(r.path, POINTS * 2 + 8)); q.loss = even(ints(r.loss, 200)); q.peak = even(ints(r.peak, 6)); q.fun = fun(q); return q;
   }
   function load() {
@@ -166,5 +187,5 @@
   }
   function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
 
-  CCR.telemetry = { PARTS, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
+  CCR.telemetry = { PARTS, parts, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

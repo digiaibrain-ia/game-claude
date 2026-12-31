@@ -113,15 +113,16 @@
     started(robot) {
       const g = this.g; this.tele.on = false; g.run.world.probe = null;
       this.bot = robot ? new CCR.AutoPlayer(g.run, g.seed, 1) : null;
-      if (robot || this.data.on) this.tele.begin(g.run, robot);
+      if (robot || this.data.on || this.log.on) this.tele.begin(g.run, robot);      // a partida de gente também ganha o INDI
       if (!robot) this.log.start(g.run, Date.now(), CCR.playerId(g.store.data.tester));
       this.refresh();
     }
     before(dt) { if (this.bot) this.bot.step(dt); }
     after(dt) {
       this.tele.step(dt);
-      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now());
-      if (this.g.run.over && this.tele.on) { const r = this.tele.end(); if (r && r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
+      const r = this.g.run.over && this.tele.on ? this.tele.end() : null;
+      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now(), r && r.fun);
+      if (r && (r.bot || this.data.on)) { if (r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
     }
 
     /* ================= otimizador ================= */

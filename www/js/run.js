@@ -175,7 +175,7 @@
       dx /= len; dy /= len;
       if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
-      this.boosts++; this.ballT = 0;
+      this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
       const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.kick : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);

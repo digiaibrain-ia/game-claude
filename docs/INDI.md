@@ -1,38 +1,27 @@
 # INDI, o indicador de diversão
 
-Documento para discussão. **Nada aqui muda o jogo sem o seu OK.**
+Nota de 0 a 100 de cada corrida (`www/js/telemetry.js`). Vale para o robô (botão DEV) e para o jogador (log do botão Jogador).
 
-## O que o INDI é hoje
-Uma nota de 0 a 100 calculada em cada corrida (`www/js/telemetry.js`). Serve para o Auto-Aprendiz comparar um ajuste com outro.
-
-| Parte | Vale | Como é medida |
+## Como é calculada (desde a 0.17.0)
+| Parte | Vale | O que dá nota máxima |
 |---|---|---|
-| Ritmo | 32 | tempo sem "nada acontecer" por mais de 2,5 s |
-| Variedade | 20 | quantos tipos de evento apareceram (9 já dão nota máxima) |
-| Distância | 16 | quanto mais longe, mais, com ganho cada vez menor |
-| Altura | 14 | o mesmo, para a altitude |
-| Coleta | 18 | o ideal é pegar 65% do que passa ao alcance |
+| Ritmo | 25 | nenhum trecho com mais de 4 s sem nada acontecer (30% do tempo parado zera) |
+| Caos no solo | 25 | passar pelo vento, 3 batidas no caminhão, a Monga, o Globo da Morte e 10 derrubadas |
+| Variedade | 20 | 30 tipos diferentes de evento na mesma corrida |
+| Habilidade | 15 | 4 riscos dourados, usar risco curto **e** longo, 12 proezas (mosca no canhão, furar o vento, saltar obstáculo, mortal) |
+| Recompensa | 15 | 700 estrelas por minuto, pegar 65% do que passa ao alcance e 8 prêmios |
 
-## Medida de referência (v0.13.0, robô, 60 pistas)
-Nota **87,6**: ritmo 26,5/32, variedade 20/20, distância 15,2/16, altura 11,4/14, coleta 14,5/18.
-Corrida média: 8,6 km, 144 s, 17% do tempo sem nada acontecendo.
+Quem não podia ver o vento e o assalto (primeira corrida) ou a Monga (só um veículo) não perde ponto por isso.
 
-## Onde a nota engana
-- É um **robô** jogando. Ele não sente susto, raiva nem vontade de jogar de novo.
-- Variedade já está no máximo: colocar brinquedo novo não sobe a nota.
-- Não mede o que o jogador **decide** (mirar, arriscar, escolher o risco vermelho ou o dourado).
-- Não mede "quase consegui", que é o que faz repetir a corrida.
-- Globo da morte, gás, trapézio e roda-gigante entram como um evento qualquer.
+## Medida de referência (v0.17.0, robô, 60 pistas)
+Nota **66**: ritmo 19,6/25, caos no solo 16/25, variedade 16,7/20, habilidade 3,4/15, recompensa 10,3/15.
 
-## Proposta: o INDI em três perguntas
-1. **Aconteceu coisa?** (ritmo e variedade, o que já existe)
-2. **Eu mandei?** Ações do jogador que deram certo: risco dourado, canhão na mosca, gás bem usado, salto sobre armadilha.
-3. **Quero de novo?** Só de jogador de verdade: partidas seguidas, tempo até tocar em "Jogar de novo", recorde por pouco.
+A nota nova **não se compara** com a antiga (87,6): a conta é outra. As medições antigas do DEV foram descartadas.
 
-Sugestão de pesos para começar: 35 / 35 / 30.
+## Limites
+- O robô não faz risco curto, longo nem dourado, então a habilidade dele é sempre baixa. Para essa parte, vale o log de quem joga.
+- O robô usa um veículo só, então não vê a Monga.
+- A nota não sente vontade de jogar de novo. O log do jogador mostra isso à parte ("Quis jogar de novo").
 
-## Para você decidir
-1. O que mais te diverte hoje? E o que mais te irrita?
-2. Uma corrida boa dura quanto tempo? (hoje, em média, 2 min 24 s)
-3. Prefere que a nota premie **habilidade** ou **bagunça**?
-4. Podemos pedir nota de 1 a 5 ao jogador no fim de algumas corridas? (entra no log que ele manda)
+## Para calibrar com você
+Depois de algumas partidas, mande o log. Compare a nota de cada partida com o que você sentiu: se uma partida divertida teve nota baixa, mudamos os pesos.

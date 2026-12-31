@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.17.0 (31/12/2026)
+- **Novo INDI:** ritmo 25, caos no solo 25, variedade 20, habilidade 15 e recompensa 15. Regras em docs/INDI.md.
+- O log do jogador mostra a nota de cada partida e a média.
+- A nota nova não se compara com a antiga; as medições antigas do DEV são descartadas.
+
 ## 0.16.0 (31/12/2026)
 - **Assalto à bilheteria:** entre 360 e 560 m, o Sr. Casquinha assalta o circo e foge num caminhão de sorvete blindado. Três batidas recuperam o dinheiro (estrelas e um diamante). Passar rente à bilheteria abre o cofre.
 - **Coisas largadas na fuga:** pinos gigantes (caem em cadeia), barris que explodem e tendas que jogam para cima.

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.16.0">
+<meta name="version" content="0.17.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -752,7 +752,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.16.0';
+  CCR.VERSION = '0.17.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -2763,7 +2763,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       dx /= len; dy /= len;
       if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
-      this.boosts++; this.ballT = 0;
+      this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
       const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.kick : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
@@ -3570,8 +3570,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
    Trial:      joga corridas inteiras em pedacinhos, para comparar ajustes nas mesmas pistas
                sem travar a tela.
 
-   O Índice de Diversão é uma fórmula, não a opinião de alguém: junta ritmo, variedade,
-   alcance, altura e coleta numa nota de 0 a 100. Serve para comparar um ajuste com outro. */
+   O Índice de Diversão é uma fórmula, não a opinião de alguém: junta ritmo, caos no solo,
+   variedade, habilidade e recompensa numa nota de 0 a 100 (o INDI). Serve para comparar um ajuste com outro. */
 (function (root) {
   'use strict';
   const CCR = root.CCR;
@@ -3583,17 +3583,29 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
-  const QUIET = 2.5;                                          // segundos sem nada acontecer até contar como tempo morto
+  const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
+  /* O que cada parte do INDI olha: derrubadas no chão, proezas de habilidade e prêmios que aparecem. */
+  const CRASH = { cow: 1, fence: 1, crates: 1, popcorn: 1, barrel: 1, keg: 1, rock: 1, 'heist-pin': 1, 'heist-boom': 1, 'heist-tent': 1 };
+  const FEAT = { 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
+  const PRIZE = { gift: 1, ticket: 1, gem: 1, card: 1, 'heist-win': 1 };
+  const SHORT = 0.9, LONG = 1.35, SPM = 700;                   // força do risco curto e do longo; estrelas por minuto que dão nota máxima
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
 
-  /* Nota de 0 a 100 de uma corrida já medida. */
-  const PARTS = [['ritmo', 32], ['variedade', 20], ['distância', 16], ['altura', 14], ['coleta', 18]];
+  /* Nota de 0 a 100 de uma corrida já medida (o INDI, ver docs/INDI.md). */
+  const PARTS = [['ritmo', 25], ['caos no solo', 25], ['variedade', 20], ['habilidade', 15], ['recompensa', 15]];
   /* Quantos pontos cada parte somou, na ordem de PARTS. */
   function parts(r) {
-    const flow = 1 - r.dead, kinds = Math.min(1, r.kinds / 9), far = 1 - Math.exp(-r.d / 2500), high = 1 - Math.exp(-r.a / 1200);
+    const g = r.ground || {}, k = r.skill || {}, has = r.has || {}, one = v => Math.min(1, v || 0);
+    const flow = 1 - clamp(r.dead / 0.3, 0, 1);
+    // caos no solo: só conta o que a corrida podia ter (a Monga pede dois veículos; a primeira não tem vento nem assalto)
+    const chaos = [[has.wind, one(g.wind), 0.2], [has.heist, one(g.heist / 3), 0.35], [has.monga, one(g.monga), 0.15], [true, one(g.globe), 0.1], [true, one(g.crash / 10), 0.2]].filter(q => q[0]);
+    const ground = chaos.reduce((a, q) => a + q[1] * q[2], 0) / chaos.reduce((a, q) => a + q[2], 0);
+    const variety = one(r.kinds / 30);
+    const hand = 0.4 * one(k.gold / 4) + 0.15 * one(k.short) + 0.15 * one(k.long) + 0.3 * one(k.feat / 12);
     const pick = 1 - Math.min(1, Math.abs(r.pick - 0.65) / 0.65);          // pegar tudo é fácil demais; pegar nada frustra
-    return [flow, kinds, far, high, pick].map((v, i) => v * PARTS[i][1]);
+    const prize = 0.45 * one(r.s / Math.max(1, r.t / 60) / SPM) + 0.35 * pick + 0.2 * one(k.prize / 8);
+    return [flow, ground, variety, hand, prize].map((v, i) => v * PARTS[i][1]);
   }
   function fun(r) { return parts(r).reduce((a, b) => a + b, 0); }
 
@@ -3604,9 +3616,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.path = []; this.every = 0.12; this.loss = []; this.peak = []; this.t = 0; this.next = 0; this.gap = 0; this.dead = 0; this.kinds = {};
       this.old = [0, 0, 0, 0, 0, 0, 0, 0]; this.oldT = 0; this.k = 0; this.upY = 0; this.up = false; this.lossT = 0;
       this.seen = {}; this.got = {}; this.off = {}; this.space = [];
+      this.ground = { wind: 0, heist: 0, monga: 0, globe: 0, crash: 0 }; this.skill = { gold: 0, short: 0, long: 0, feat: 0, prize: 0 };
     }
     event(e) {
-      if (!this.on) return; const j = JOY[e]; if (!j) return;
+      if (!this.on) return;
+      const g = this.ground, k = this.skill;
+      if (e === 'wind' || e === 'wind-pass') g.wind++; else if (e === 'heist-hit') g.heist++; else if (e === 'monga') g.monga++; else if (e === 'globe-in') g.globe++;
+      if (CRASH[e]) g.crash++; if (FEAT[e]) k.feat++; if (PRIZE[e]) k.prize++;
+      if (e === 'swipe-gold') k.gold++; else if (e === 'boost') { if (this.run.lastK <= SHORT) k.short++; else if (this.run.lastK >= LONG) k.long++; }
+      const j = JOY[e]; if (!j) return;
       this.kinds[j] = (this.kinds[j] || 0) + 1;
       if (this.gap > QUIET) this.dead += this.gap - QUIET;
       this.gap = 0;
@@ -3650,7 +3668,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const top = []; for (let i = 0; i < this.peak.length; i += 2) top.push([this.peak[i], this.peak[i + 1]]); top.sort((p, q) => p[1] - q[1]);
       const seen = Object.assign({}, this.seen), got = Object.assign({}, this.got), sum = o => Object.keys(o).reduce((q, k) => q + o[k], 0), off = {};
       for (const k in this.off) off[k] = Math.round(median(this.off[k]));
-      const r = { bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
+      const has = { wind: !!run.wind, heist: !!run.heist, monga: run.owned.length > 1 };
+      const r = { v: 2, has, ground: this.ground, skill: this.skill, bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
       r.fun = fun(r); return r;
     }
   }
@@ -3719,7 +3738,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const ints = (a, max) => (Array.isArray(a) ? a.slice(0, max).map(v => (isFinite(v) ? Math.round(v) : 0)) : []), even = a => (a.length & 1 ? a.slice(0, -1) : a);
   const nums = o => { const q = {}; if (o && typeof o === 'object') for (const k of ['star', 'horn', 'gift'].concat(TOYS)) if (isFinite(o[k])) q[k] = Number(o[k]); return q; };
   function cleanRun(r) {
-    if (!r || typeof r !== 'object') return null; const q = { bot: r.bot === true }; for (const k of ['d', 'a', 's', 't', 'dead', 'kinds', 'pick', 'sp', 'con']) q[k] = isFinite(r[k]) ? Number(r[k]) : 0;
+    if (!r || typeof r !== 'object' || r.v !== 2) return null; const q = { v: 2, bot: r.bot === true };   // nota antiga não se compara: fica de fora
+    const bag = (o, keys) => { const out = {}; for (const k of keys) out[k] = o && isFinite(o[k]) ? Number(o[k]) : 0; return out; };
+    q.ground = bag(r.ground, ['wind', 'heist', 'monga', 'globe', 'crash']); q.skill = bag(r.skill, ['gold', 'short', 'long', 'feat', 'prize']); q.has = bag(r.has, ['wind', 'heist', 'monga']); for (const k of ['d', 'a', 's', 't', 'dead', 'kinds', 'pick', 'sp', 'con']) q[k] = isFinite(r[k]) ? Number(r[k]) : 0;
     q.seen = nums(r.seen); q.got = nums(r.got); q.off = nums(r.off); q.path = even(ints(r.path, POINTS * 2 + 8)); q.loss = even(ints(r.loss, 200)); q.peak = even(ints(r.peak, 6)); q.fun = fun(q); return q;
   }
   function load() {
@@ -3730,7 +3751,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
   function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
 
-  CCR.telemetry = { PARTS, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
+  CCR.telemetry = { PARTS, parts, Telemetry, Trial, stats, versus, propose, deadZones, fun, load, save, KEY, KEEP, TOYS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -7675,10 +7696,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (!r || typeof r !== 'object') return null;
     const q = { veiculo: String(r.veiculo || '?').slice(0, 20), c: {}, fim: String(r.fim || '?').slice(0, 20) };
     for (const k of ['nivel', 's', 'd', 'a', 'estrelas', 'fps', 'lentos', 'pausas', 'volta', 'cargas', 'calor', 'vmax', 'gasDedo', 'gasUso']) q[k] = num(r[k]);
+    if (num(r.indi)) q.indi = Math.min(100, num(r.indi));
     q.fase = String(r.fase || '').slice(0, 14); if (r.id) q.id = String(r.id).slice(0, 40);
     for (const k in COUNT) { const n = r.c && num(r.c[COUNT[k]]); if (n) q.c[COUNT[k]] = n; }
     return q;
   }
+
+  /* Nota média de diversão das partidas que têm uma. */
+  const indiLine = R => { const v = R.filter(r => r.indi); return v.length ? `INDI (diversão, 0 a 100): média ${Math.round(v.reduce((a, r) => a + r.indi, 0) / v.length)} em ${v.length} partidas` : ''; };
 
   class PlayLog {
     constructor() { this.cur = null; this.last = null; this.endedAt = 0; this.load(); }
@@ -7704,8 +7729,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
       if (this.run && this.run.gas) this.dedo += dt; if (this.run && this.run.gassing) this.uso += dt; }     // gás: tempo com o dedo e tempo que acelerou de fato
     pause() { if (this.cur) this.cur.pausas++; }
-    end(how, now) {
+    end(how, now, indi) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
+      if (indi > 0) r.indi = Math.round(indi);
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
       Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
@@ -7719,7 +7745,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       L.push(`Tempo jogado: ${sum(r => r.s)} s (média ${avg(r => r.s)} s)`, `Distância média: ${avg(r => r.d)} m; maior: ${Math.max(...R.map(r => r.d))} m`,
         `Quis jogar de novo: ${back.length} vezes; demorou em média ${back.length ? Math.round(back.reduce((a, r) => a + r.volta, 0) / back.length) : 0} s`,
         `Desenho: ${avg(r => r.fps)} quadros por segundo; quadros lentos: ${sum(r => r.lentos)}`, '', 'Partida a partida:');
-      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
+      const note = indiLine(R); if (note) L.splice(L.length - 2, 0, note);
+      R.forEach((r, i) => L.push(`${i + 1}) ${r.veiculo} nível ${r.nivel}: ` + (r.indi ? `INDI ${r.indi}, ` : '') + `${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim: ${r.fim}` + (r.pausas ? `, pausas ${r.pausas}` : '') + (r.volta ? `, voltou em ${r.volta} s` : '') + `, acabou na fase ${r.fase || '?'} com ${r.cargas} buzinas, rodinhas ${r.calor}% quentes, pico ${r.vmax} km/h` + (r.gasDedo ? `, gás: dedo ${r.gasDedo} s, acelerou ${r.gasUso} s` : '') +
         ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
       return L.join('\n');
     }
@@ -7729,10 +7756,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   PlayLog.prototype.zap = function (d) {
     const R = this.mine(d.tester), name = id => (CCR.VEHICLES ? CCR.vehicle(id).name : id), sum = k => R.reduce((a, r) => a + (r.c[k] || 0), 0), used = {}, zones = {};
     for (const r of R) { used[r.veiculo] = (used[r.veiculo] || 0) + 1; const z = Math.floor(r.d / 500) * 500; zones[z] = (zones[z] || 0) + 1; }
-    const horns = sum('riscos'), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `ID: ${CCR.playerId(d.tester)}`, `Jogador: ${d.tester || 'sem nome'}`,
+    const horns = sum('riscos'), note = indiLine(R), L = [`*Clown Chaos Rider* v${CCR.VERSION}`, `ID: ${CCR.playerId(d.tester)}`, `Jogador: ${d.tester || 'sem nome'}`,
       `Veículo: ${name(d.vehicle)}` + (R.length ? ` (gravadas: ${Object.keys(used).map(k => `${name(k)} ${used[k]}`).join(', ')})` : ''),
       `Partidas: ${d.runs} no total, ${R.length} gravadas`,
-      `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
+      ...(note ? [note] : []), `Distância máx: ${Math.max(d.best.distance, ...R.map(r => r.d))} m`, `Altitude máx: ${Math.max(d.best.altitude, ...R.map(r => r.a))} m`];
     if (!R.length) return L.concat('Buzinas e zonas de queda: a gravação é automática: jogue (sem o robô) e copie de novo.').join('\n');
     const add = f => R.reduce((a, r) => a + (f(r) || 0), 0);
     L.push(`Tempo jogado: ${add(r => r.s)} s (média ${Math.round(add(r => r.s) / R.length)} s)`, `Estrelas: ${add(r => r.estrelas)} (média ${Math.round(add(r => r.estrelas) / R.length)})`);
@@ -7864,15 +7891,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     started(robot) {
       const g = this.g; this.tele.on = false; g.run.world.probe = null;
       this.bot = robot ? new CCR.AutoPlayer(g.run, g.seed, 1) : null;
-      if (robot || this.data.on) this.tele.begin(g.run, robot);
+      if (robot || this.data.on || this.log.on) this.tele.begin(g.run, robot);      // a partida de gente também ganha o INDI
       if (!robot) this.log.start(g.run, Date.now(), CCR.playerId(g.store.data.tester));
       this.refresh();
     }
     before(dt) { if (this.bot) this.bot.step(dt); }
     after(dt) {
       this.tele.step(dt);
-      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now());
-      if (this.g.run.over && this.tele.on) { const r = this.tele.end(); if (r && r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
+      const r = this.g.run.over && this.tele.on ? this.tele.end() : null;
+      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now(), r && r.fun);
+      if (r && (r.bot || this.data.on)) { if (r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
     }
 
     /* ================= otimizador ================= */
