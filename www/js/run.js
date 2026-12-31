@@ -171,7 +171,7 @@
     /* Turbo Buzina: um impulso exatamente na direção (dx, dy), gastando 1 carga.
        Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
-    boost(dx, dy, power) {
+    boost(dx, dy, power, gold) {
       const k = power > 0 ? clamp(power, C.SWIPE_MIN, C.SWIPE_MAX) : 1;     // sem força informada (teclado, robô): normal
       if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
@@ -186,13 +186,14 @@
       this.boosts++; this.ballT = 0;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
-      const kick = C.BOOST * this.veh.boost * k, dv = kick + (along < 0 ? -along * 0.8 : 0);
+      const kick = C.BOOST * this.veh.boost * k * (gold ? C.AIM.bonus : 1), dv = kick + (along < 0 ? -along * 0.8 : 0);
       b.vx += dx * dv; b.vy += dy * dv;
       const more = kick * Math.max(0, k - 1) * C.THRUST / C.THRUST_T;       // só o risco longo ganha o resto, aos poucos
       this.thrustT = more > 0 ? C.THRUST_T : 0; this.tx = dx * more; this.ty = dy * more;
       b.w += (dx * 0.55 + (dy > 0 ? 0.35 : -0.35)) * 5.2 * this.veh.spin;
       this.stopT = 0;
       this.emit('boost', dx, dy, k);
+      if (gold) { this.golds++; this.emit('swipe-gold'); }
       this.lure(dx, dy);
       return true;
     }

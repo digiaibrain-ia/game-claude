@@ -197,3 +197,6 @@ Personagens, nomes, desenhos e sons foram feitos para este jogo.
 - **Pedra, carrinho e ventilador:** regras em `chaos.js`, medidas em `CCR.CHAOS`, desenho em `chaos-art.js`.
 - **Cometa, buraco e estrela-surpresa:** regras em `space.js`, desenho em `circus-art.js`.
 - **Replay:** `replay.js` anota posições 20 vezes por segundo e reencena; os pesos de cada momento estão em `WORTH`.
+
+## Risco no ar (0.11.0)
+A seta balança como o canhão; os números estão em `CCR.CFG.AIM` e o gesto em `input.js`.

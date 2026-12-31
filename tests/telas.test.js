@@ -45,27 +45,29 @@ test('toque: riscar para a frente embala e riscar para cima pula', async () => {
   const g = await open(); await g.page.evaluate(() => { __ccr.play(); __ticks(5); }); await g.swipe(100, 500, 260, 495); assert(await g.page.evaluate(() => __ccr.run.body.vx) > 80); await g.page.evaluate(() => __ticks(10));
   await g.page.evaluate(() => __until((x, r) => r.body.touchT < 0.05)); await g.swipe(200, 560, 205, 400); assert(await g.page.evaluate(() => __ccr.run.body.vy) < -200, 'não pulou');
 });
-test('toque: no ar, o impulso sai no ângulo do dedo e gasta 1 carga por risco', async () => {
+test('toque: no ar, a seta balança como o canhão e o impulso sai no ângulo dela, seja qual for o risco', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
-  for (const deg of [0, 35, 90, 140, 180, 215, 270, 320]) {
-    const a = deg * Math.PI / 180, before = await g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 300; return [r.body.vx, r.body.vy, r.charges]; });
-    await g.swipe(195, 400, 195 + Math.cos(a) * 120, 400 + Math.sin(a) * 120, 8); const z = await g.page.evaluate(() => { const r = __ccr.run; return [r.body.vx, r.body.vy, r.charges]; });
-    const got = Math.atan2(z[1] - before[1], z[0] - before[0]) * 180 / Math.PI, err = Math.abs(((got - deg) % 360 + 540) % 360 - 180); assert(err < 2.5, `dedo a ${deg}°, impulso a ${got.toFixed(1)}°`); assert.strictEqual(z[2], before[2] - 1);
-  }
-  const n = await g.page.evaluate(() => __ccr.run.charges); await g.tap(200, 400); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), n, 'um toque parado não gasta carga');
+  const set = () => g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 0; r.body.vy = 0; r.body.touchT = 1; return r.golds; });
+  const hold = async (deg, dx, dy) => { const golds = await set(); await g.touch('touchStart', [[195, 400]]); if (dx || dy) await g.touch('touchMove', [[195 + dx, 400 + dy]]);
+    const seen = await g.page.evaluate(t => { __ticks(t); const s = __ccr.input.aim(); const b = __ccr.run.body; return s && { a: s.a * 180 / Math.PI, vx: b.vx, vy: b.vy }; }, Math.round((deg - 20) / 60 * 36)); await g.touch('touchEnd', []);
+    const z = await g.page.evaluate(() => { const r = __ccr.run; return [r.body.vx, r.body.vy, r.charges, r.golds]; }); const got = Math.atan2(seen.vy - z[1], z[0] - seen.vx) * 180 / Math.PI;          // o que o impulso somou à velocidade
+    assert(Math.abs(got - seen.a) < 2.5 && got >= 19 && got <= 81, `seta ${seen.a}, impulso ${got}`); assert.strictEqual(z[2], 7); return { got, gold: z[3] - golds, v: Math.hypot(z[0], z[1]) }; };
+  const low = await hold(30, 0, 0), mid = await hold(52.5, 0, 0), high = await hold(75, 0, 0); assert(low.got < mid.got && mid.got < high.got, JSON.stringify([low, mid, high])); assert.deepStrictEqual([low.gold, mid.gold, high.gold], [0, 1, 0]); assert(mid.v > low.v * 1.15, 'faixa dourada sem bônus');
+  for (const d of [[-120, 0], [0, 120]]) await hold(40, d[0], d[1]);                  // riscar para trás ou para baixo não muda a direção
+  await set(); await g.tap(200, 400); assert.strictEqual(await g.page.evaluate(() => __ccr.run.charges), 8, 'um encostão rápido não gasta carga'); assert.deepStrictEqual(g.errors, []);
 });
-test('toque: risco longo empurra mais que o curto e mostra a mira', async () => {
+test('toque: arrastar mais longo empurra mais e a mira aparece', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
-  const go = async len => { await g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 0; r.body.vy = 0; }); await g.swipe(60, 400, 60 + len, 400, 6); return g.page.evaluate(() => __ccr.run.body.vx); };
-  const curto = await go(40), longo = await go(240); assert(longo > curto * 1.6, `curto ${curto}, longo ${longo}`);
+  const go = async len => { await g.page.evaluate(() => { const r = __ccr.run; r.charges = 8; r.boostCd = 0; r.body.place(6000, -3000); r.body.vx = 0; r.body.vy = 0; }); await g.swipe(60, 400, 60 + len, 400, 6); return g.page.evaluate(() => Math.hypot(__ccr.run.body.vx, __ccr.run.body.vy)); };
+  const curto = await go(40), longo = await go(240); assert(longo > curto * 1.4, `curto ${curto}, longo ${longo}`);
   await g.page.evaluate(() => { __ccr.run.boostCd = 0; }); await g.touch('touchStart', [[60, 400]]); await g.touch('touchMove', [[150, 380]]);
   const aim = await g.page.evaluate(() => { __ccr.draw(); const s = __ccr.input.aim(); return s && s.q; }); assert(aim > 0.2 && aim < 0.9, 'mira ' + aim); await g.touch('touchEnd', []); assert.deepStrictEqual(g.errors, []);
 });
-test('toque: no ar, arrastar deixa o tempo lento (até 2 s) e só soltar dispara', async () => {
+test('toque: no ar, mirar deixa o tempo lento (até 2 s) e só soltar dispara', async () => {
   const g = await open({ save: JSON.stringify({ runs: 3, levels: { horns: 5 } }) }); await flying(g);
   await g.page.evaluate(() => { const r = __ccr.run; r.body.place(6000, -5000); r.body.vx = 300; r.body.vy = 0; r.drone.wait = 1e9; __ticks(20); });
   const rate = () => g.page.evaluate(() => { const r = __ccr.run; r.body.place(6000, -5000); const t = r.t; __ticks(30); return (r.t - t) / 0.5; });
-  await g.touch('touchStart', [[60, 400]]); assert((await rate()) > 0.9, 'só encostar não desacelera'); await g.touch('touchMove', [[300, 300]]);
+  await g.touch('touchStart', [[60, 400]]); assert((await rate()) < 0.45, 'encostar no ar já arma a seta e desacelera'); await g.touch('touchMove', [[300, 300]]);
   const slow = await rate(); assert(slow > 0.3 && slow < 0.45, 'tempo a ' + slow); assert.strictEqual(await g.page.evaluate(() => __ccr.run.boosts), 0, 'disparou antes de soltar');
   await g.page.evaluate(() => __ticks(100)); assert((await rate()) > 0.9, 'passou dos 2 s');
   await g.touch('touchEnd', []); assert.strictEqual(await g.page.evaluate(() => __ccr.run.boosts), 1); assert.deepStrictEqual(g.errors, []);

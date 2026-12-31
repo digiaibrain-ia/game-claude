@@ -165,6 +165,8 @@
         const b = body(), a = Math.atan2(b.vy, b.vx); sound.perfect(); g.slowmo(0.22); g.blink('#ffe45c', 0.4); g.punch(0.1); g.buzz([20, 20, 60]);
         parts.shout(n > 1 ? `NA MOSCA x${n}!` : 'NA MOSCA!', 48, YELLOW, 1.2); parts.confetti(b.x, b.y, 40, a, 0.8, 900); parts.ring(b.x, b.y, 20, 230, 0.5, 20, YELLOW); parts.ring(b.x, b.y, 10, 150, 0.4, 12, PINK); g.ui.nudge('horns');
       },
+      /* risco solto na faixa dourada */
+      'swipe-gold'() { const b = body(); sound.perfect(); g.blink('#ffe45c', 0.22); g.punch(0.06); g.buzz(25); parts.shout('PERFEITO!', 40, YELLOW); parts.ring(b.x, b.y, 16, 160, 0.4, 14, YELLOW); },
       'cannon-out'() {
         seen('cannon', 3);
         const b = body(), a = Math.atan2(b.vy, b.vx); sound.cannon(); g.rider.honk(0.7, -0.7); g.shake(0.95); g.punch(0.12); g.freeze(35); g.blink('#ffe9a8', 0.35); g.buzz([40, 20, 30]);
