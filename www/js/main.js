@@ -329,6 +329,7 @@
       }
       if (this.dev) this.dev.draw(c, v);
       CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
+      CCR.heistArt.draw(c, r, v, t);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;

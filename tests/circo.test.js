@@ -6,7 +6,7 @@ const T = CCR.telemetry, K = CCR.CIRCUS, C = CCR.CFG, DT = 1 / 60, { FOOT } = CC
 /* Piloto no ar, com o mundo vazio. */
 function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 2500, vx: 700, vy: 0 }, o); const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
-  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9;run.wind = null; const w = run.world; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
+  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9;run.wind = null; run.heist = null; const w = run.world; w.airWait = w.skyWait = 1e9; while (w.items.length) w.drop(w.items.length - 1); w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
   return { run, ev, w, b: run.body, has: n => ev.some(e => e[0] === n), until: (f, max) => { let n = 0; while (!f() && n++ < (max || 600)) run.step(DT); return n * DT; } };
 }

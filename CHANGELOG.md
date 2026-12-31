@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.16.0 (31/12/2026)
+- **Assalto à bilheteria:** entre 360 e 560 m, o Sr. Casquinha assalta o circo e foge num caminhão de sorvete blindado. Três batidas recuperam o dinheiro (estrelas e um diamante). Passar rente à bilheteria abre o cofre.
+- **Coisas largadas na fuga:** pinos gigantes (caem em cadeia), barris que explodem e tendas que jogam para cima.
+- Uma seta mostra onde o caminhão está quando ele sai da tela. A primeira corrida não tem assalto.
+
 ## 0.15.0 (31/12/2026)
 - **Vento do começo:** nos primeiros 2 km há uma faixa de vento entre 140 e 280 m de altura que empurra o palhaço de volta ao chão e para a frente. Cada corrida sorteia um nome de circo (Tornado de Pipoca, Ciclone Algodão-Doce, Frente Fria de Picolé, Ventania do Picadeiro, Monção de Bolhas, Tempestade de Confete), com coisas voando dentro.
 - **Para furar:** canhão, Globo da Morte, Monga, risco dourado e longo para cima, ou vir muito rápido.

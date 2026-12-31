@@ -111,6 +111,10 @@
        e para a frente (`push`, até `vmax`), com turbulência (`shake`). Fura por `pass` segundos quem sai do canhão,
        do globo ou da Monga ou risca dourado e longo (`long` de força); quem vem a mais de `fast` px/s passa. */
     WIND: { end: 20000, lo: 1400, hi: 2800, down: 2100, push: 260, vmax: 1400, shake: 900, pass: 3.5, long: 1.35, fast: 2300 },
+    /* assalto à bilheteria: ela fica entre `from` e `to` (px); o caminhão sai quando o piloto chega a `near` dela,
+       anda a `speed`, aguenta `hits` batidas e foge depois de `time` s. Estrelas: cofre, batida e vitória.
+       Peças a menos de `chain` px caem em cadeia. */
+    HEIST: { from: 3600, to: 5600, near: 700, speed: 430, hits: 3, time: 22, safe: 25, hit: 20, win: 80, chain: 75 },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,

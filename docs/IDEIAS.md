@@ -1,6 +1,6 @@
 # Ideias em discussão
 
-Anotadas do dono do projeto. Só a Monga foi feita. Tamanho: P (pequeno), M (médio), G (grande).
+Anotadas do dono do projeto. Feitas: a Monga (0.14.0), o vento e as ladeiras (0.15.0) e o vilão com o caminhão (0.16.0). Tamanho: P (pequeno), M (médio), G (grande).
 
 ## 1. Solo com ladeiras e trechos no formato atual (M)
 Alternar ladeiras longas com a pista de hoje.

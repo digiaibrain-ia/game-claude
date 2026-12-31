@@ -205,3 +205,6 @@ O impulso segue o dedo; as janelas onde a seta fica dourada (menos força, mais 
 
 ## Vento do começo
 Regras em `www/js/wind.js`, desenho em `www/js/wind-art.js`, números em `CCR.CFG.WIND` e as ladeiras em `CCR.WAVES.long`.
+
+## Assalto à bilheteria
+Regras em `www/js/heist.js`, desenho em `www/js/heist-art.js` e números em `CCR.CFG.HEIST`.

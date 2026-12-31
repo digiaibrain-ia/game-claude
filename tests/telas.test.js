@@ -26,7 +26,7 @@ test('estados: trocas sem sentido são recusadas', async () => {
 });
 test('reações: todo aviso das regras tem uma resposta na tela', () => {
   const src = f => fs.readFileSync(path.join(WWW, 'js', f), 'utf8'), ev = new Set(), juice = src('juice.js');
-  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js') + src('wind.js')).matchAll(/(?:this|run)\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
+  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js') + src('wind.js') + src('heist.js')).matchAll(/(?:this|run)\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
   for (const e of ev) { if (e === 'start' || e === 'drone-gone') continue; assert(new RegExp(`(^|\\s)'?${e}'?\\(`, 'm').test(juice), 'sem reação: ' + e); } assert(ev.size > 20);
 });
 

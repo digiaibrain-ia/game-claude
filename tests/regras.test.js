@@ -10,7 +10,7 @@ const DT = 1 / 60;
 function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 1500, vx: 400, vy: 0 }, o);
   const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
-  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null;   // o vento tem teste próprio run.world.airWait = 1e9;
+  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null; run.heist = null;   // o vento tem teste próprio run.world.airWait = 1e9;
   const w = run.world; w.terrain.long = 0; while (w.items.length) w.drop(w.items.length - 1);   // peças medidas no terreno de sempre; as ladeiras têm teste próprio
    w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
@@ -189,6 +189,30 @@ test('vento: a primeira corrida não tem; no trecho dele o drone automático esp
   const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert.strictEqual(first.wind, null);
   const names = new Set(); for (let s = 1; s <= 40; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); names.add(r.wind.name); } assert.strictEqual(names.size, CCR.wind.KINDS.length, [...names].join());
   const near = windy({ x: 6000, alt: 600 }), far = windy({ x: 26000, alt: 600 }); for (const f of [near, far]) { f.run.drone.wait = 0; f.run.step(DT); } assert(!near.has('drone-spawn') && far.has('drone-spawn'), 'drone');
+});
+
+/* Perto da bilheteria, no chão, com o assalto ligado. */
+const robbery = (o = {}) => { const f = fly({ alt: 0, x: 3000, vx: 400 }); CCR.heist.start(f.run, o.seed || 5); const H = f.run.heist; const at = x => { f.b.place(x, f.w.terrain.base(x) - FOOT); f.b.vx = 400; f.b.vy = 0; }; at(H.x - 600); return Object.assign(f, { H, at }); };
+test('assalto: uma vez por corrida, entre 360 e 560 m, nunca na primeira', () => {
+  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert.strictEqual(first.heist, null);
+  for (let s = 1; s <= 30; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); assert(r.heist.x >= C.HEIST.from && r.heist.x <= C.HEIST.to, 'bilheteria em ' + r.heist.x); }
+});
+test('assalto: passar rente abre o cofre, o caminhão foge, três batidas recuperam o dinheiro', () => {
+  const f = robbery(), { run, b, H, at } = f; run.step(DT); assert(H.s === 'chase' && f.has('heist-start') && H.tx > b.x);
+  H.props.length = 0; const s0 = run.stars; at(H.x); run.step(DT); assert(H.broke && f.has('heist-booth') && run.stars >= s0 + C.HEIST.safe);
+  for (let n = 1; n <= 3; n++) { at(H.tx - 40); H.cd = 0; run.step(DT); assert.strictEqual(H.hits, n); assert(b.vy < -500, 'não jogou para cima ' + b.vy); }
+  assert(H.s === 'won' && f.has('heist-win') && run.stars >= s0 + C.HEIST.safe + 3 * C.HEIST.hit + C.HEIST.win && run.loot.gems === 1);
+  for (let i = 0; i < 200; i++) run.step(DT); assert.strictEqual(H.hits, 3, 'bateu depois de vencer');
+});
+test('assalto: passar voando por cima não perde o caminhão; sem bater, ele foge no fim', () => {
+  const f = robbery(), { run, b, H } = f; run.step(DT); H.props.length = 0;
+  b.place(H.tx + 300, f.w.terrain.base(H.tx + 300) - 900); b.vx = 900; for (let i = 0; i < 200; i++) { b.y = f.w.terrain.base(b.x) - 900; b.vy = 0; run.step(DT); }
+  assert(H.tx > b.x, 'o caminhão ficou para trás: ' + (H.tx - b.x)); H.t = C.HEIST.time + 1; run.step(DT); assert(H.s === 'lost' && f.has('heist-lost') && !H.hits);
+});
+test('assalto: pinos caem em cadeia, barril explode e lança, tenda joga para cima', () => {
+  const f = robbery(), { run, b, H, at } = f; run.step(DT); H.tx = 20000; H.cd = 1e9;
+  const one = k => H.props.find(p => p.k === k && p.on); const pin = one('pin'), s0 = run.stars; at(pin.x); run.step(DT); assert(H.props.filter(p => p.k === 'pin' && !p.on).length >= 3 && run.stars > s0 + 6, 'sem cadeia');
+  at(one('barrel').x); run.step(DT); assert(f.has('heist-boom') && b.vy < -700 && b.vx > 700); at(one('tent').x); run.step(DT); assert(f.has('heist-tent') && b.vy < -600);
 });
 
 test('memória: objetos vivos não crescem com a distância', () => {

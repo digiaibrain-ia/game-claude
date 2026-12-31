@@ -62,7 +62,7 @@
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
-      CCR.wind.start(this, opts.seed >>> 0);
+      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0);
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -208,6 +208,7 @@
       for (let i = 0; i < n; i++) this.sub(h);
       this.stepDrone(dt);
       CCR.galaxy.step(this, dt);
+      CCR.heist.step(this, dt);
       this.world.update(dt, this);
       this.track(dt);
     }

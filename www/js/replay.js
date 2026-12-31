@@ -7,7 +7,7 @@
   const { lerp, wrap, clamp } = CCR.math;
   const EVERY = 1 / 20, BACK = 3.2, AFTER = 1.7, KEEP = BACK + AFTER + 0.4, LEAST = 1.2;      // anotações por segundo; segundos antes e depois do momento
   /* Quanto cada acontecimento vale na escolha do melhor momento. */
-  const WORTH = { boom: 9, 'hole-out': 9, 'cannon-gold': 8, comet: 8, 'cart-out': 8, 'booth-swap': 7, party: 7, bonk: 6, 'globe-out': 6, 'swirl-out': 6, constel: 6, 'hydrant-out': 5, ring: 5, keg: 5, barrel: 5, 'rock-top': 5, 'ferris-out': 4, fan: 4, planet: 3, cow: 3, popcorn: 3, lona: 2, tramp: 1, launch: 1 };
+  const WORTH = { boom: 9, 'heist-win': 9, 'heist-hit': 7, 'hole-out': 9, 'cannon-gold': 8, comet: 8, 'cart-out': 8, 'booth-swap': 7, party: 7, bonk: 6, 'globe-out': 6, 'swirl-out': 6, constel: 6, 'hydrant-out': 5, ring: 5, keg: 5, barrel: 5, 'rock-top': 5, 'ferris-out': 4, fan: 4, planet: 3, cow: 3, popcorn: 3, lona: 2, tramp: 1, launch: 1 };
   /* Reações repetidas no replay além das de cima (só efeito: nada aqui mexe em estrelas ou no cofre). */
   const ALSO = { 'cannon-in': 1, 'cannon-out': 1, 'cart-in': 1, 'cart-pop': 1, 'hydrant-in': 1, 'hydrant-burst': 1, 'ferris-in': 1, 'globe-in': 1, 'swirl-in': 1, 'hole-in': 1, 'booth-in': 1, 'booth-out': 1, 'trapeze-in': 1, 'trapeze-out': 1, ouch: 1, snap: 1, fence: 1, crates: 1, nails: 1, trap: 1, rock: 1, cone: 1, barricade: 1, smash: 1, sat: 1, junk: 1, meteor: 1, break: 1, land: 1, boost: 1, flip: 1, tent: 1 };
   const BODY = ['x', 'y', 'a', 'vx', 'vy', 'w', 'touchT', 'wheelT'];
