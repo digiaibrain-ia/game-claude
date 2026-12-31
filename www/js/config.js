@@ -117,7 +117,19 @@
     /* assalto à bilheteria: ela fica entre `from` e `to` (px); o caminhão sai quando o piloto chega a `near` dela,
        anda a `speed`, aguenta `hits` batidas e foge depois de `time` s. Estrelas: cofre, batida e vitória.
        Peças a menos de `chain` px caem em cadeia. */
-    HEIST: { from: 3600, to: 5600, near: 700, speed: 430, hits: 3, time: 22, safe: 25, hit: 20, win: 80, chain: 75 },
+    HEIST: { from: 3600, to: 5600, near: 700, low: 2200, again: [14000, 22000], speed: 430, hits: 3, time: 22, safe: 25, hit: 20, win: 80, chain: 75 },
+    /* ribanceira: a primeira depois de `first` px, outra a cada `every`; largura `w`, fundo `depth`, rede a `net` do fundo.
+       `lip`: quanto os pés podem ficar abaixo da beirada sem cair. `near`: altura máxima que ainda paga `prize`.
+       `before` e `after`: pista livre dos dois lados. `out`: velocidade de saída (frente, cima). */
+    GULLY: { first: 2300, every: [6800, 10500], w: [380, 620], depth: 340, net: 90, lip: 36, near: 700, prize: 15, time: 1.15, before: 340, after: 260, out: [560, 860] },
+    /* furacão: altura `h`, meia largura `r` embaixo e em cima, passeio `roam`; arremessa a `v` px/s num ângulo `a` (graus) */
+    TWISTER: { first: [6200, 9200], every: [9000, 15000], h: 2700, r: [55, 250], roam: 380, speed: 0.5, see: 1500, miss: 3500, time: 1.3, turns: 3.5, rise: 520, v: [1250, 1750], a: [25, 70] },
+    /* polícia: sai `delay` s depois do assalto, a `back` px atrás, e persegue por `time` s, de v[0] a v[1] px/s, nunca a mais
+       de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
+    POLICE: {
+      delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
+      heli: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 82, grab: 0.55 }
+    },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,

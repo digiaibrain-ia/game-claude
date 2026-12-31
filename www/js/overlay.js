@@ -48,13 +48,14 @@
 
     /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
     sling(c, r) {
-      const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
-      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo
+      const s = this.g.input.aim(); if (!s || r.over) return; const none = r.charges <= 0 && !r.galaxy;
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = none ? '#a79bb5' : s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo; cinza sem buzina
       c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
       c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
       c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.restore();
+      if (none) { c.font = '800 20px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK; const x = clamp(s.x0, 70, this.g.view.w - 70), y = s.y0 + 34; c.strokeText('sem buzina', x, y); c.fillStyle = '#fff1d0'; c.fillText('sem buzina', x, y); }
     }
     /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
     countdown(c, v, left, alt) {

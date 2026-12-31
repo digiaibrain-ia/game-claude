@@ -10,7 +10,7 @@ const DT = 1 / 60;
 function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 1500, vx: 400, vy: 0 }, o);
   const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
-  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null; run.heist = null;   // o vento tem teste próprio run.world.airWait = 1e9;
+  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null; run.heist = null; run.tw = null; run.police = null; run.terrain.gaps.length = 0;   // o vento tem teste próprio run.world.airWait = 1e9;
   const w = run.world; w.terrain.long = 0; while (w.items.length) w.drop(w.items.length - 1);   // peças medidas no terreno de sempre; as ladeiras têm teste próprio
    w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
@@ -185,17 +185,19 @@ test('vento: fura com risco dourado e longo, com canhão, globo ou Monga, e vind
   for (const kind of ['cannon', 'globe', 'booth']) { const f = windy({ alt: 1500 }); f.run.held = { k: kind }; CCR.wind.held(f.run); assert(f.run.passT > 3, kind); }
   const fast = windy({ alt: 1500, vx: 600, vy: -2600 }); up(fast); assert(fast.has('wind-pass') && !fast.has('wind'), 'rápido não passou');
 });
-test('vento: a primeira corrida não tem; no trecho dele o drone automático espera; cada corrida tem um fenômeno de circo', () => {
-  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert.strictEqual(first.wind, null);
+test('vento: vale desde a primeira corrida; no trecho dele o drone automático espera; cada corrida tem um fenômeno de circo', () => {
+  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert(first.wind && !CCR.wind.holds(first), 'na estreia o drone vem mesmo com vento');
   const names = new Set(); for (let s = 1; s <= 40; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); names.add(r.wind.name); } assert.strictEqual(names.size, CCR.wind.KINDS.length, [...names].join());
   const near = windy({ x: 6000, alt: 600 }), far = windy({ x: 26000, alt: 600 }); for (const f of [near, far]) { f.run.drone.wait = 0; f.run.step(DT); } assert(!near.has('drone-spawn') && far.has('drone-spawn'), 'drone');
 });
 
 /* Perto da bilheteria, no chão, com o assalto ligado. */
 const robbery = (o = {}) => { const f = fly({ alt: 0, x: 3000, vx: 400 }); CCR.heist.start(f.run, o.seed || 5); const H = f.run.heist; const at = x => { f.b.place(x, f.w.terrain.base(x) - FOOT); f.b.vx = 400; f.b.vy = 0; }; at(H.x - 600); return Object.assign(f, { H, at }); };
-test('assalto: uma vez por corrida, entre 360 e 560 m, nunca na primeira', () => {
-  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert.strictEqual(first.heist, null);
-  for (let s = 1; s <= 30; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); assert(r.heist.x >= C.HEIST.from && r.heist.x <= C.HEIST.to, 'bilheteria em ' + r.heist.x); }
+test('assalto: entre 360 e 560 m, desde a primeira corrida, com três carrinhos', () => {
+  const first = new CCR.Run(); first.start({ seed: 3, vehicle: 'skate', first: true }); assert(first.heist);
+  const carts = new Set();
+  for (let s = 1; s <= 30; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate' }); carts.add(r.heist.cart); assert(r.heist.x >= C.HEIST.from && r.heist.x <= C.HEIST.to, 'bilheteria em ' + r.heist.x); }
+  assert.strictEqual(carts.size, 3);
 });
 test('assalto: passar rente abre o cofre, o caminhão foge, três batidas recuperam o dinheiro', () => {
   const f = robbery(), { run, b, H, at } = f; run.step(DT); assert(H.s === 'chase' && f.has('heist-start') && H.tx > b.x);
@@ -208,6 +210,37 @@ test('assalto: passar voando por cima não perde o caminhão; sem bater, ele fog
   const f = robbery(), { run, b, H } = f; run.step(DT); H.props.length = 0;
   b.place(H.tx + 300, f.w.terrain.base(H.tx + 300) - 900); b.vx = 900; for (let i = 0; i < 200; i++) { b.y = f.w.terrain.base(b.x) - 900; b.vy = 0; run.step(DT); }
   assert(H.tx > b.x, 'o caminhão ficou para trás: ' + (H.tx - b.x)); H.t = C.HEIST.time + 1; run.step(DT); assert(H.s === 'lost' && f.has('heist-lost') && !H.hits);
+});
+test('assalto: quem está alto demais não perde a vez; depois de resolvido vem outro carrinho', () => {
+  const f = robbery(), { run, b, H } = f, keep = (alt, n) => { for (let i = 0; i < n; i++) { b.y = f.w.terrain.base(b.x) - alt; b.vy = 0; run.step(DT); } };
+  b.place(9000, -5000); b.vx = 500; keep(5000, 60); assert.strictEqual(H.s, 'wait'); keep(400, 400); assert.strictEqual(H.s, 'chase', 'não começou na volta');
+  keep(5000, 5); assert.strictEqual(H.s, 'wait', 'subiu e perdeu'); const cart = H.cart; H.s = 'won'; H.t = 6; run.step(DT); assert(H.s === 'wait' && H.hits === 0 && H.cart !== cart && H.x > b.x + 10000);
+});
+
+/* ================= ribanceira, furacão e polícia ================= */
+const hole = o => { const f = fly(Object.assign({ x: 5600, alt: 0, vx: 500 }, o)), g = { x0: 6000, x1: 6500, depth: C.GULLY.depth, paid: false }; f.w.terrain.gaps.push(g); const y = f.w.terrain.base(f.b.x) - FOOT; if (!o || !o.alt) f.b.place(f.b.x, y), f.b.vx = 500; return Object.assign(f, { g }); };
+test('ribanceira: aparece em toda corrida, longe da bilheteria, e nunca embaixo de uma peça', () => {
+  for (let s = 1; s <= 25; s++) { const r = new CCR.Run(); r.start({ seed: s, vehicle: 'skate', first: s % 2 === 0 }); const T = r.terrain; r.world.extendRoad(30000); assert(T.gaps.length >= 3, 'poucas: ' + T.gaps.length); assert(T.gaps[0].x0 < 4600, 'demora');
+    for (const it of r.world.items) if (!it.air && it.k !== 'star' && it.x > 0) assert(!T.gapAt(it.x, 20), `${it.k} no buraco, seed ${s}`); }
+});
+test('ribanceira: quem cai é devolvido pela rede do outro lado e ela fica tampada; quem voa por cima ganha', () => {
+  const f = hole(), { run, b, g } = f; let low = -1e9; for (let i = 0; i < 400 && !f.has('gully-out'); i++) { run.step(DT); low = Math.max(low, b.y - f.w.terrain.base(b.x)); }
+  assert(f.has('gully-in') && f.has('gully-net') && f.has('gully-out') && low > 150, 'fundo ' + low); for (let i = 0; i < 30; i++) run.step(DT); assert(b.x > g.x1 && !run.over && g.shut && !f.w.terrain.gapAt(6250), 'x ' + b.x);
+  const h = hole({ alt: 500, vx: 1200 }), s0 = h.run.stars; for (let i = 0; i < 60; i++) h.run.step(DT); assert(h.has('gully-over') && !h.has('gully-in') && h.run.stars >= s0 + C.GULLY.prize);
+});
+test('furacão: pega no chão e no alto, gira e arremessa para a frente; some e outro nasce adiante', () => {
+  for (const alt of [60, 1200, 2400]) { const f = fly({ x: 7000, alt: 0, vx: 300 }), { run, b } = f; CCR.twister.start(run, 5); run.tw.home = run.tw.x = 7000; run.tw.t = 0; b.place(7000, f.w.terrain.base(7000) - alt); run.step(DT); assert(run.held && run.held.k === 'twister', 'não pegou a ' + alt);
+    for (let i = 0; i < 200 && run.held; i++) run.step(DT); assert(f.has('twister-out') && b.vx > 300 && b.vy < -300, `${b.vx} ${b.vy}`); for (let i = 0; i < 200; i++) run.step(DT); assert(run.tw.on && run.tw.x > b.x + 3000, 'não renasceu'); }
+});
+const chased = (o, speed) => { const f = fly(Object.assign({ alt: 0, x: 6000 }, o)), { run, b, w } = f; CCR.police.start(run); CCR.police.alarm(run); f.go = s => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + speed * DT; b.place(x, w.terrain.base(x) - FOOT); b.vx = speed; run.step(DT); } }; return f; };
+test('polícia: parado vai preso e a corrida acaba; correndo despista e ganha; num brinquedo ninguém prende', () => {
+  const slow = chased({}, 60); slow.go(12); assert(slow.has('police-start') && slow.has('busted') && slow.run.over && slow.run.cause === 'preso', 'escapou devagar'); for (let i = 0; i < 60; i++) slow.run.step(DT); assert(isFinite(slow.b.x) && slow.run.held.k === 'police');
+  const fast = chased({}, 700), s0 = fast.run.stars; fast.go(18); assert(fast.has('police-away') && !fast.has('busted') && fast.run.stars >= s0 + C.POLICE.prize);
+  const toy = chased({}, 60); toy.go(3); toy.run.held = { k: 'nada' }; toy.run.police.x = toy.b.x; for (let i = 0; i < 90; i++) CCR.police.step(toy.run, DT); assert(!toy.has('busted'));
+});
+test('polícia: no espaço vem um helicóptero, uma vez por visita; parado ele prende, longe não', () => {
+  const go = move => { const f = fly({ alt: 14000 }), { run, b } = f; CCR.police.start(run); run.phase = 'SPACE_PINBALL'; run.spaceT = 0; for (let i = 0; i < 25 / DT && !run.over; i++) { b.place(move ? 6000 + i * 11 : 6000, -14000); b.vx = move ? 660 : 0; run.phase = 'SPACE_PINBALL'; run.spaceT += DT; run.t += DT; CCR.police.step(run, DT); } return f; };
+  const still = go(false); assert(still.has('police-start') && still.has('busted') && still.run.over); const away = go(true); assert(away.has('police-away') && !away.has('busted')); assert.strictEqual(away.ev.filter(e => e[0] === 'police-start').length, 1);
 });
 test('assalto: pinos caem em cadeia, barril explode e lança, tenda joga para cima', () => {
   const f = robbery(), { run, b, H, at } = f; run.step(DT); H.tx = 20000; H.cd = 1e9;
@@ -280,7 +313,7 @@ test('risco: quanto mais longo, mais forte, e o empurrão continua um instante',
 });
 
 test('pula-pula: quica sozinho enquanto anda, para quando o embalo acaba e rende menos distância que a bicicleta', () => {
-  const go = vehicle => { let d = 0, boings = 0; for (let k = 1; k <= 40; k++) { const r = play({ seed: k * 97, vehicle, levels: LV(0) }, 0.6); assert(r.ended, 'não terminou ' + k); d += r.sum.distance; boings += r.ev.boing || 0; } return { d: d / 40, boings: boings / 40 }; };
+  const go = vehicle => { let d = 0, boings = 0; for (let k = 1; k <= 160; k++) { const r = play({ seed: k * 97, vehicle, levels: LV(0) }, 0.6); assert(r.ended, 'não terminou ' + k); d += r.sum.distance; boings += r.ev.boing || 0; } return { d: d / 160, boings: boings / 160 }; };
   const pogo = go('pogo'), bmx = go('bmx'); assert(pogo.boings >= 3, 'quicou ' + pogo.boings); assert.strictEqual(bmx.boings, 0); assert(pogo.d < bmx.d, `pula-pula ${pogo.d | 0} m x bmx ${bmx.d | 0} m`);
 });
 

@@ -346,7 +346,7 @@
 
     /* ================= resumo animado ================= */
     openShop() {
-      const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
+      const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? (L.cause === 'preso' ? 'Preso!' : 'Fim da corrida') : 'Oficina do Circo';
       e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';

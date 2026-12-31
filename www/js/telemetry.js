@@ -16,13 +16,13 @@
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
   /* O que cada parte do INDI olha: derrubadas no chão, proezas de habilidade e prêmios que aparecem. */
   const CRASH = { cow: 1, fence: 1, crates: 1, popcorn: 1, barrel: 1, keg: 1, rock: 1, 'heist-pin': 1, 'heist-boom': 1, 'heist-tent': 1 };
-  const FEAT = { 'close-call': 1, 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
+  const FEAT = { 'gully-over': 1, 'police-away': 1, 'close-call': 1, 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
   const PRIZE = { gift: 1, ticket: 1, gem: 1, card: 1, 'heist-win': 1 };
   const SHORT = 0.9, LONG = 1.35, SPM = 700;                   // força do risco curto e do longo; estrelas por minuto que dão nota máxima
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);

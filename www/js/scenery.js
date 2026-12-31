@@ -251,7 +251,7 @@
       for (let i = Math.floor(L / S); i <= Math.floor(R / S); i++) {
         const x = (i + 0.5) * S; if (x > -760 && x < 520) continue;
         const z = CCR.zoneAt(x), h = hash3(i, 31, z), set = NEAR[z];
-        if (z === 1 && h % 5 === 0) continue;
+        if (z === 1 && h % 5 === 0 || T.gapAt(x, 90)) continue;
         const name = set[(i * 3 + (h >>> 7) % 2 + 7000) % set.length], y = Math.max(T.base(x - 44), T.base(x + 44)) + 12;
         c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
       }
@@ -270,6 +270,7 @@
             c.fillStyle = CCR.PARTY[(k + i + 70) % 6]; c.beginPath(); c.moveTo(X - 13, Y); c.lineTo(X + 13, Y); c.lineTo(X + f, Y + 27); c.closePath(); c.fill();
           }
         }
+        if (T.gapAt(x, 12)) continue;                       // poste não fica no ar
         line(c, x, y + 4, x, y - H - 6, 9, '#5a3a78'); line(c, x - 1.6, y, x - 1.6, y - H, 2.6, '#8a6bb0'); limb(c, x, y - H, x + 6, y - H - 26, x + 34, y - H - 22, 6, '#5a3a78', 0); dot(c, x + 38, y - H - 15, 10, '#fff0b8'); oval(c, x + 38, y - H - 23, 14, 5.5, 0, '#5a3a78');
       }
     }
@@ -324,6 +325,7 @@
     marks(c, v, T, best, t, rival) {
       if (v.bottom < -900) return;
       for (let k = Math.max(1, Math.floor(v.left / 1000)); k <= Math.floor((v.right + 60) / 1000); k++) {
+        if (T.gapAt(k * 1000, 40)) continue;
         const x = k * 1000, y = T.base(x), big = k % 5 === 0; c.save(); c.translate(x, y);
         line(c, 0, 0, 0, big ? -92 : -62, 9, INK); line(c, 0, 0, 0, big ? -90 : -60, 4, '#c9b8dc');
         const s = String(k * 100), w = s.length * (big ? 19 : 14) + 26, h = big ? 38 : 29; rrect(c, -w / 2, (big ? -122 : -86), w, h, 8); c.fillStyle = big ? '#ffc629' : '#fff1d0'; c.fill(); outline(c, 4);

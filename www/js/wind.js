@@ -17,11 +17,11 @@
     { name: 'MONÇÃO DE BOLHAS', color: '#35d0c0', things: ['bubble', 'icecream', 'float', 'balloon'] },
     { name: 'TEMPESTADE DE CONFETE', color: '#b98cff', things: ['confetti', 'tent', 'pin', 'ticket'] }
   ];
-  const BIG = { cannon: 1, globe: 1, booth: 1 };            // saídas que têm força para furar
+  const BIG = { cannon: 1, globe: 1, booth: 1, twister: 1 };            // saídas que têm força para furar
 
   /* Sorteio à parte: não muda o resto da pista. */
   function start(run, seed) {
-    run.wind = run.first ? null : KINDS[rng(seed ^ 0x317D).int(0, KINDS.length - 1)];   // a primeira corrida, de aprender, não tem vento
+    run.wind = KINDS[rng(seed ^ 0x317D).int(0, KINDS.length - 1)];
     run.passT = 0; run.windT = 0; run.windSaid = false; run.windIn = false; run.pierced = false;
   }
   function held(run) { if (BIG[run.held.k]) run.passT = W.pass; }
@@ -45,7 +45,7 @@
     b.vy += Math.sin(run.windT * 17) * W.shake * h; b.w += Math.sin(run.windT * 11) * 5 * h;      // turbulência
   }
 
-  /* No trecho do vento o drone automático não passa (o chamado e o de socorro passam). */
-  const holds = run => !!run.wind && run.body.x < W.end;
+  /* No trecho do vento o drone automático não passa (o chamado, o de socorro e o da primeira corrida passam). */
+  const holds = run => !!run.wind && !run.first && run.body.x < W.end;
   CCR.wind = { KINDS, start, step, held, boosted, holds };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

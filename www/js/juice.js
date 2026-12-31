@@ -16,7 +16,7 @@
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
     const seen = (k, n) => { if (g.robot || g.replay.on) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
-    let sparkT = 0, waterT = 0, fizzT = 0, popT = 0;
+    let sparkT = 0, waterT = 0, fizzT = 0, popT = 0, sirenT = 0;
 
     return {
       /* ---------- ladeira ---------- */
@@ -98,7 +98,19 @@
       'cart-in'(x, y) { sound.corn(); g.rider.impact(420, true); g.shake(0.35); g.buzz([15, 15, 15]); parts.shout('CARRINHO DOIDO!', 38, YELLOW, 1.1); parts.corn(x, y - 80, 14, 560); },
       'cart-pop'(x, y) { sound.corn(); parts.corn(x, y, 7, 640); parts.dust(x - 30, y + 80, 3, 'rgba(255,241,208,.9)'); g.shake(0.14); },
       'cart-out'(x, y) { sound.barrel(); sound.corn(); g.freeze(60); g.slowmo(0.15); g.shake(0.75); g.punch(0.12); g.buzz([30, 20, 50]); parts.boom(x, y + 40, 0.9); parts.corn(x, y + 20, 40, 1050); parts.confetti(x, y, 26, -PI / 2, 1.3, 900); parts.shout('PIPOCOU!', 50, YELLOW, 1.1); },
-      'heist-start'(x, y) { sound.moo(); g.shake(0.4); g.buzz([40, 30, 40]); parts.shout('ASSALTO NA BILHETERIA!', 26, RED, 1.5); g.later(0.9, () => parts.shout('PEGUE O CAMINHÃO!', 30, YELLOW, 1.3)); },
+      'heist-start'(x, y, k) { sound.moo(); g.shake(0.4); g.buzz([40, 30, 40]); parts.shout('ASSALTO NA BILHETERIA!', 26, RED, 1.5); g.later(0.9, () => parts.shout({ sorvete: 'PEGUE O SORVETE!', churros: 'PEGUE O CHURRO!', algodao: 'PEGUE O ALGODÃO!' }[k] || 'PEGUE O CARRINHO!', 30, YELLOW, 1.3)); },
+      /* ---------- ribanceira, furacão e polícia ---------- */
+      'gully-in'() { sound.fling(); g.rider.impact(600, false); g.shake(0.35); g.buzz([20, 20, 40]); parts.shout('RIBANCEIRAAA!', 38, RED, 1.1); },
+      'gully-net'(x, y) { sound.tramp(1600); g.freeze(40); g.shake(0.5); g.buzz(35); parts.dust(x, y, 12, 'rgba(255,241,208,.9)'); parts.confetti(x, y, 20, -PI / 2, 1, 700); },
+      'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
+      'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
+      'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
+      'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
+      'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
+      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout(k === 'heli' ? 'HELICÓPTERO! FUJA!' : 'POLÍCIA! FUJA!', k === 'heli' ? 30 : 36, '#7db0ff', 1.5); },
+      'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
+      'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
+      busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },
       'heist-booth'(x, y) { sound.crash(); sound.perfect(); g.shake(0.35); g.freeze(35); parts.confetti(x, y, 36, -PI / 2, 1.4, 760); parts.shout('COFRE ABERTO!', 30, YELLOW, 1); },
       'heist-hit'(x, y, n) { sound.crash(); sound.barrel(); g.freeze(60); g.shake(0.7); g.punch(0.1); g.buzz([30, 30, 60]); parts.sparks(x, y, 24, -PI / 2, 1.8, 820); parts.shout(`PÁ! ${n}/3`, 44, CREAM, 0.9); parts.ring(x, y, 16, 170, 0.35, 18, PINK); },
       'heist-win'(x, y) { sound.barrel(); sound.constel(); g.freeze(90); g.slowmo(0.4); g.shake(1); g.punch(0.14); g.blink('#ffd94a', 0.4); g.buzz([40, 30, 90]); parts.confetti(x, y, 60, -PI / 2, PI, 900); parts.shout('DINHEIRO RECUPERADO!', 28, YELLOW, 1.8); },
@@ -228,6 +240,7 @@
       /* ---------- efeitos contínuos ---------- */
       flow(dt, hot) {
         const r = g.run, b = r.body, p = feet(), sp = b.speed; if (!g.inRun) return;
+        if (r.police && r.police.s === 'chase' && (sirenT -= dt) <= 0) { sirenT = 1.7; sound.siren(); }
         sparkT -= dt; waterT -= dt; parts.follow(b.x, b.y);
         if (b.touchT < 0.04 && sp > 780 && sparkT <= 0) { sparkT = 0.05; parts.sparks(p[0] - 16, p[1] - 3, 2, PI, 0.4, 420); if (Math.random() < 0.3) parts.dust(p[0] - 20, p[1] - 4, 1, 'rgba(255,241,208,.8)'); }
         if (r.wear > 0.3 && b.touchT < 0.06 && sp > 60 && Math.random() < dt * 26 * r.wear) parts.smoke(p[0], p[1] - 4, 1, -PI / 2, 0.7, 120, ['#8a6fa8', '#b9a6cf'], 18);

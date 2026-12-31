@@ -121,7 +121,7 @@
     after(dt) {
       this.tele.step(dt);
       const r = this.g.run.over && this.tele.on ? this.tele.end() : null;
-      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now(), r && r.fun);
+      if (this.g.run.over && !this.g.robot) this.log.end(this.g.run.cause || 'parou', Date.now(), r && r.fun);
       if (r && (r.bot || this.data.on)) { if (r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
     }
 

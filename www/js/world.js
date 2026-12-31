@@ -45,6 +45,7 @@
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3; this.swirlAt = -1e9; this.boothAt = -1e9;             // peças das colinas: sorteio à parte
       const tk = rng(seed ^ 0x71C3E7); this.ticketWait = tk.chance(CCR.TICKET.chance) ? tk.range(CCR.TICKET.first[0], CCR.TICKET.first[1]) : Infinity;
+      CCR.gully.reset(this, rng(seed ^ 0x6A9));
       this.buildHill();
       this.extendRoad(0);
     }
@@ -154,6 +155,7 @@
     /* ---------- pista: sequência infinita de pequenos cenários ---------- */
     extendRoad(px) {
       while (this.cursor < px + AHEAD) {
+        const hole = CCR.gully.extend(this, this.cursor); if (hole) { this.cursor += hole; continue; }
         const x = this.cursor; this.cursor += this.roadPiece(x);
         const r = this.cardRnd;
         if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
@@ -355,7 +357,7 @@
     /* ---------- passo do mundo (uma vez por quadro) ---------- */
     update(dt, run) {
       const px = run.body.x, py = run.body.y, items = this.items;
-      this.extendRoad(px);
+      this.extendRoad(px); const gaps = this.terrain.gaps; while (gaps.length && gaps[0].x1 < px - BEHIND) gaps.shift();
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;

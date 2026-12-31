@@ -53,5 +53,5 @@
     }
     c.restore();
   }
-  CCR.windArt = { draw };
+  CCR.windArt = { draw, PAINT };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

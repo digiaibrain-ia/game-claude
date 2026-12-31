@@ -11,7 +11,7 @@ Nota de 0 a 100 de cada corrida (`www/js/telemetry.js`). Vale para o robô (bot�
 | Habilidade | 15 | 4 riscos dourados, usar risco curto **e** longo, 12 proezas (mosca no canhão, furar o vento, saltar obstáculo, mortal, Quase Deu Ruim) |
 | Recompensa | 15 | 700 estrelas por minuto, pegar 65% do que passa ao alcance e 8 prêmios |
 
-Quem não podia ver o vento e o assalto (primeira corrida) ou a Monga (só um veículo) não perde ponto por isso.
+Quem não podia ver a Monga (só um veículo) não perde ponto por isso. Desde a 0.23.0 o vento e o assalto valem também na primeira corrida.
 
 ## Medida de referência (v0.17.0, robô, 60 pistas)
 Nota **66**: ritmo 19,6/25, caos no solo 16/25, variedade 16,7/20, habilidade 3,4/15, recompensa 10,3/15.

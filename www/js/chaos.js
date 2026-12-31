@@ -28,6 +28,7 @@
   };
   /* Há espaço livre na pista em volta de x? */
   function clear(w, x, pad) {
+    if (w.terrain.gapAt(x, pad)) return false;
     for (const it of w.items) { if (it.air || it.k === 'star') continue; const from = it.k === 'ramp' ? it.x : it.x - it.w; if (x > from - pad && x < it.x + it.w + pad) return false; }
     return true;
   }
@@ -73,7 +74,7 @@
   function update(w, it, dt, run) {
     if (it.k !== 'swirl') {
       const S = K[it.k], gap = it.x - run.body.x; if (run.held && run.held.it === it) return;
-      if (gap < S.see && gap > -900) it.x += S.roll * dt; it.y = w.terrain.base(it.x); it.a = Math.atan(w.terrain.baseSlope(it.x)); return;
+      if (gap < S.see && gap > -900) it.x += S.roll * dt; it.y = w.terrain.base(it.x) - w.terrain.leap(it.x); it.a = Math.atan(w.terrain.baseSlope(it.x)); return;
     }
     it.x = it.home0 + Math.sin(it.t * K.swirl.speed + it.ph) * K.swirl.roam; it.y = w.terrain.base(it.x);
   }
@@ -112,12 +113,12 @@
   function holdCart(run, h) {
     const H = run.held, b = run.body, it = H.it, S = K.cart, T = run.terrain; H.t += h;
     const q = clamp(H.t / S.time, 0, 1), v = lerp(H.v0, H.v1, smooth(q)), in0 = smooth(Math.min(1, H.t / 0.12));
-    it.x += v * h; it.y = T.base(it.x); it.a = Math.atan(T.baseSlope(it.x));
+    it.x += v * h; it.y = T.base(it.x) - T.leap(it.x); it.a = Math.atan(T.baseSlope(it.x));
     b.touchT = b.wheelT = 1; b.w = 0; b.vx = v; b.vy = v * T.baseSlope(it.x); b.a = it.a + Math.sin(H.t * 31) * 0.07;
     b.x = lerp(H.x0 + v * H.t, it.x, in0); b.y = lerp(H.y0, it.y - S.h - FOOT + 14 + Math.sin(H.t * 43) * 3, in0);
     b.y = Math.min(b.y, T.height(b.x) - FOOT);              // subindo ou perto de rampa, nunca abaixo do chão
     if (H.t > H.pop) { H.pop += 0.2; run.emit('cart-pop', it.x, it.y - S.h); }
-    if (H.t >= S.time || T.height(it.x + 30) < T.base(it.x + 30) - 6) {
+    if (H.t >= S.time && !T.gapAt(it.x, 90) || T.height(it.x + 30) < T.base(it.x + 30) - 6) {
       run.held = null; spent(it); const k = 1 - 0.5 * run.wear; fling(run, v * (1 - 0.3 * run.wear) + S.vx * k, -S.up * k, -3.4); run.emit('cart-out', b.x, b.y);
     }
   }

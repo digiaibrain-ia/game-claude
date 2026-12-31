@@ -4,6 +4,15 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.23.0 (31/12/2026)
+- **Desde a primeira partida:** assalto e vento aparecem também para quem está estreando.
+- **Carrinho não some mais:** quem estava alto demais ou no espaço perdia o assalto; agora ele espera a volta, e depois de resolvido outro carrinho aparece adiante.
+- **Três carrinhos:** sorvete (laranja), churros (verde-água) e algodão-doce (rosa).
+- **Polícia:** a viatura vem atrás quando o assalto começa, e um helicóptero persegue no espaço. Se pegar, a corrida acaba ("PRESO!"); despistar paga 40 estrelas.
+- **Furacão:** funil do chão ao céu, que pega, gira e arremessa.
+- **Ribanceiras:** pular paga 15 estrelas; quem cai volta pela rede de circo.
+- **Sem buzina:** o risco sai cinza, com o aviso na tela.
+
 ## 0.22.0 (31/12/2026)
 - **Quase Deu Ruim** liga com as rodinhas em 50% (antes 70%).
 - **Canhão no Teto** dispara depois de 4 s acelerando no mesmo aperto.

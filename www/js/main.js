@@ -131,7 +131,7 @@
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
@@ -277,7 +277,7 @@
         if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
         m.k = damp(m.k, 1, 6, dt);
       }
-      const W = v.w / z, ahead = T.base(b.x + W * 0.34), gref = this.state === 'LAUNCH' ? lerp(T.base(b.x), ahead, 0.55) : lerp(T.base(b.x), ahead, 0.4);
+      const W = v.w / z, ahead = T.base(b.x + W * 0.34), deep = r.held && r.held.k === 'gully' ? (v.tall ? 210 : 330) : 0, gref = deep + (this.state === 'LAUNCH' ? lerp(T.base(b.x), ahead, 0.55) : lerp(T.base(b.x), ahead, 0.4));
       if (m.snap) { m.z = z; m.ox = ox; m.oy = oy; m.gy = gref; m.k = this.inRun ? 1 : 0; m.snap = false; }
       m.z = damp(m.z, z, rate, dt); m.ox = damp(m.ox, ox, rate + 0.8, dt); m.oy = damp(m.oy, oy, rate + 0.8, dt); m.gy = damp(m.gy, gref, 9, Math.max(sim, dt * 0.2));
       m.punch = damp(m.punch, 0, 5.5, dt); m.shake = Math.max(0, m.shake - dt * 1.7);
@@ -324,7 +324,7 @@
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
-      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
+      this.scene.ground(c, v, T, t); CCR.perilsArt.gullies(c, T, v, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
@@ -334,7 +334,8 @@
       }
       if (this.dev) this.dev.draw(c, v);
       CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
-      CCR.heistArt.draw(c, r, v, t);
+      CCR.perilsArt.twister(c, r, v, t, false);
+      CCR.heistArt.draw(c, r, v, t); CCR.perilsArt.police(c, r, v, t);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
@@ -344,6 +345,7 @@
       if (H && H.k === 'cannon' && !this.robot) circusArt.aim(c, H.it, H, CCR.circus.goldZone(this.run), t);
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       if (H && (H.k === 'swirl' || H.k === 'booth')) chaosArt.draw(c, H.it, t, 'front');
+      CCR.perilsArt.twister(c, r, v, t, true);                       // as voltas da frente passam por cima dele
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

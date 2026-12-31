@@ -26,7 +26,7 @@ test('estados: trocas sem sentido são recusadas', async () => {
 });
 test('reações: todo aviso das regras tem uma resposta na tela', () => {
   const src = f => fs.readFileSync(path.join(WWW, 'js', f), 'utf8'), ev = new Set(), juice = src('juice.js');
-  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js') + src('wind.js') + src('heist.js')).matchAll(/(?:this|run)\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
+  for (const m of (src('run.js') + src('run-drone.js') + src('run-itens.js') + src('wind.js') + src('heist.js') + src('gully.js') + src('twister.js') + src('police.js')).matchAll(/(?:this|run)\.emit\(([^)]*)/g)) for (const q of m[1].split(',')[0].matchAll(/'([\w-]+)'/g)) ev.add(q[1]);
   for (const e of ev) { if (e === 'start' || e === 'drone-gone') continue; assert(new RegExp(`(^|\\s)'?${e}'?\\(`, 'm').test(juice), 'sem reação: ' + e); } assert(ev.size > 20);
 });
 
@@ -121,11 +121,11 @@ test('medidor de buzinas: 5 no começo, até 10, grandes, no topo; esvazia ao us
 /* ================= câmera e tela ================= */
 for (const [w, h] of [[390, 844], [844, 390], [768, 1024]]) test(`câmera: piloto sempre à vista e chão nunca toma a tela (${w}x${h})`, async () => {
   const g = await open({ w, h, save: JSON.stringify({ runs: 3, vehicle: 'snowboard', owned: ['snowboard'], levels: { wheels: 4, horns: 4, bounce: 4, aero: 4, drone: 5 }, calls: 1 }) }), bad = await g.page.evaluate(() => {
-    const G = __ccr, r = G.run, v = G.view, out = []; G.play(); let n = 0;
+    const G = __ccr, r = G.run, v = G.view, out = []; G.play(); let n = 0, fall = 0;      // na ribanceira a câmera desce de propósito
     while (G.inRun && n++ < 9000 && out.length < 5) {
       if (r.phase === 'LAUNCH' && n % 9 === 0) r.tap(); if (r.phase === 'FLYING') { if (r.lifts === 0 && r.airT > 1) r.callDrone(); if (r.body.speed < 420 && r.body.touchT < 0.1) r.boost(1, -0.7); }
       G.tick(1 / 60); const x = v.sx(r.body.x), y = v.sy(r.body.y), m = 26, floor = v.sy(r.terrain.base(r.body.x)); if (!G.inRun) break;
-      if (!(x > m && x < v.w - m && y > m && y < v.h - m)) out.push(`${G.state} t${r.t.toFixed(1)} piloto em ${x | 0},${y | 0}`); if (r.body.y > -400 && floor < v.h * 0.42 && n > 60) out.push(`${G.state} t${r.t.toFixed(1)} chão em ${floor | 0} de ${v.h}`);
+      if (!(x > m && x < v.w - m && y > m && y < v.h - m)) out.push(`${G.state} t${r.t.toFixed(1)} piloto em ${x | 0},${y | 0}`); fall = r.held && r.held.k === 'gully' ? 20 : Math.max(0, fall - 1); if (r.body.y > -400 && !fall && floor < v.h * 0.42 && n > 60) out.push(`${G.state} t${r.t.toFixed(1)} chão em ${floor | 0} de ${v.h}`);
     } return out;
   }); assert.deepStrictEqual(bad, []);
 });

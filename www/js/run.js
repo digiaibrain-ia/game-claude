@@ -10,6 +10,9 @@
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
   const C = CCR.CFG, circus = CCR.circus;
 
+  /* Quem cuida do piloto preso, além dos brinquedos do circo e do caos. */
+  const OWN = { hole: 'space', gully: 'gully', twister: 'twister', police: 'police' };
+
   class Run {
     constructor(emit) {
       this.emit = emit || (() => {});
@@ -63,7 +66,7 @@
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
-      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0);
+      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); this.gapNow = null;
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -79,7 +82,7 @@
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
-    get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
+    get lowFly() { return !this.grounded && this.terrain.top(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
     /* Força do gás, de 0 a 1. Com fôlego ela é quase cheia, mesmo de rodinhas quentes; sem fôlego sobra um resto
        (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
     get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
@@ -231,6 +234,8 @@
       this.stepDrone(dt);
       CCR.galaxy.step(this, dt);
       CCR.heist.step(this, dt);
+      CCR.twister.step(this, dt);
+      CCR.police.step(this, dt);
       this.world.update(dt, this);
       this.track(dt);
     }
@@ -242,7 +247,7 @@
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : CCR[OWN[this.held.k]] || circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -263,7 +268,7 @@
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
         if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
-        if (b.vy > -400) b.vy += C.GAS_PRESS * h;
+        if (b.vy > -400 && !T.gapAt(b.x)) b.vy += C.GAS_PRESS * h;
       }
       if (!parked && this.diving && b.vy < C.DIVE_V) b.vy = Math.min(C.DIVE_V, b.vy + C.DIVE * h);
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
@@ -292,6 +297,7 @@
       this.crossEdges(px, y0);
       if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
+      CCR.gully.step(this, h);
       this.touchItems(h);
 
       if (this.phase === 'FLYING' && alt > C.SPACE_ENTER) this.enterSpace();

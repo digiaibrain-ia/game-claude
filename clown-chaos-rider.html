@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.22.0">
+<meta name="version" content="0.23.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -938,7 +938,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.22.0';
+  CCR.VERSION = '0.23.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1062,7 +1062,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* assalto à bilheteria: ela fica entre `from` e `to` (px); o caminhão sai quando o piloto chega a `near` dela,
        anda a `speed`, aguenta `hits` batidas e foge depois de `time` s. Estrelas: cofre, batida e vitória.
        Peças a menos de `chain` px caem em cadeia. */
-    HEIST: { from: 3600, to: 5600, near: 700, speed: 430, hits: 3, time: 22, safe: 25, hit: 20, win: 80, chain: 75 },
+    HEIST: { from: 3600, to: 5600, near: 700, low: 2200, again: [14000, 22000], speed: 430, hits: 3, time: 22, safe: 25, hit: 20, win: 80, chain: 75 },
+    /* ribanceira: a primeira depois de `first` px, outra a cada `every`; largura `w`, fundo `depth`, rede a `net` do fundo.
+       `lip`: quanto os pés podem ficar abaixo da beirada sem cair. `near`: altura máxima que ainda paga `prize`.
+       `before` e `after`: pista livre dos dois lados. `out`: velocidade de saída (frente, cima). */
+    GULLY: { first: 2300, every: [6800, 10500], w: [380, 620], depth: 340, net: 90, lip: 36, near: 700, prize: 15, time: 1.15, before: 340, after: 260, out: [560, 860] },
+    /* furacão: altura `h`, meia largura `r` embaixo e em cima, passeio `roam`; arremessa a `v` px/s num ângulo `a` (graus) */
+    TWISTER: { first: [6200, 9200], every: [9000, 15000], h: 2700, r: [55, 250], roam: 380, speed: 0.5, see: 1500, miss: 3500, time: 1.3, turns: 3.5, rise: 520, v: [1250, 1750], a: [25, 70] },
+    /* polícia: sai `delay` s depois do assalto, a `back` px atrás, e persegue por `time` s, de v[0] a v[1] px/s, nunca a mais
+       de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
+    POLICE: {
+      delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
+      heli: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 82, grab: 0.55 }
+    },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
     CRASH_V: 420,
@@ -1345,12 +1357,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   /* ---------- terreno ---------- */
   class Terrain {
-    constructor() { this.ramps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
+    constructor() { this.ramps = []; this.gaps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
 
     reset(seed) {
       const r = rng(seed ^ 0x51ED27);
       this.p1 = r() * TAU; this.p2 = r() * TAU; this.p3 = r() * TAU;
-      this.ramps.length = 0;
+      this.ramps.length = 0; this.gaps.length = 0;
     }
 
     /* Altura (y) do chão sem as rampas de madeira. */
@@ -1384,6 +1396,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Altura do chão em x para um corpo cujo centro está em cx. O lado do centro importa
        nos degraus: quem já passou da ponta da rampa não esbarra mais nela por trás. */
     height(x, cx) {
+      const g = this.gaps.length ? this.gapAt(cx === undefined ? x : cx) : null;
+      return g ? this.base(x) + g.depth : this.top(x, cx);
+    }
+    /* Ribanceira aberta em x (com folga `pad`), ou null. A que já engoliu alguém fica tampada com uma lona (`shut`). */
+    gapAt(x, pad) { const p = pad || 0; for (let i = 0; i < this.gaps.length; i++) { const g = this.gaps[i]; if (!g.shut && x > g.x0 - p && x < g.x1 + p) return g; } return null; }
+    /* Quem anda pela pista (caminhão, viatura, pedra) salta a ribanceira: altura do salto em x. */
+    leap(x) { const g = this.gapAt(x, 90); return g ? Math.sin((x - g.x0 + 90) / (g.x1 - g.x0 + 180) * Math.PI) * 150 : 0; }
+    /* Altura da pista com as rampas, como se não houvesse ribanceira. */
+    top(x, cx) {
       if (cx === undefined) cx = x;
       if (cx > 0) { if (x <= 0) x = 0.01; } else if (x > 0) x = 0;
       let y = this.base(x);
@@ -2051,6 +2072,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   };
   /* Há espaço livre na pista em volta de x? */
   function clear(w, x, pad) {
+    if (w.terrain.gapAt(x, pad)) return false;
     for (const it of w.items) { if (it.air || it.k === 'star') continue; const from = it.k === 'ramp' ? it.x : it.x - it.w; if (x > from - pad && x < it.x + it.w + pad) return false; }
     return true;
   }
@@ -2096,7 +2118,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function update(w, it, dt, run) {
     if (it.k !== 'swirl') {
       const S = K[it.k], gap = it.x - run.body.x; if (run.held && run.held.it === it) return;
-      if (gap < S.see && gap > -900) it.x += S.roll * dt; it.y = w.terrain.base(it.x); it.a = Math.atan(w.terrain.baseSlope(it.x)); return;
+      if (gap < S.see && gap > -900) it.x += S.roll * dt; it.y = w.terrain.base(it.x) - w.terrain.leap(it.x); it.a = Math.atan(w.terrain.baseSlope(it.x)); return;
     }
     it.x = it.home0 + Math.sin(it.t * K.swirl.speed + it.ph) * K.swirl.roam; it.y = w.terrain.base(it.x);
   }
@@ -2135,12 +2157,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function holdCart(run, h) {
     const H = run.held, b = run.body, it = H.it, S = K.cart, T = run.terrain; H.t += h;
     const q = clamp(H.t / S.time, 0, 1), v = lerp(H.v0, H.v1, smooth(q)), in0 = smooth(Math.min(1, H.t / 0.12));
-    it.x += v * h; it.y = T.base(it.x); it.a = Math.atan(T.baseSlope(it.x));
+    it.x += v * h; it.y = T.base(it.x) - T.leap(it.x); it.a = Math.atan(T.baseSlope(it.x));
     b.touchT = b.wheelT = 1; b.w = 0; b.vx = v; b.vy = v * T.baseSlope(it.x); b.a = it.a + Math.sin(H.t * 31) * 0.07;
     b.x = lerp(H.x0 + v * H.t, it.x, in0); b.y = lerp(H.y0, it.y - S.h - FOOT + 14 + Math.sin(H.t * 43) * 3, in0);
     b.y = Math.min(b.y, T.height(b.x) - FOOT);              // subindo ou perto de rampa, nunca abaixo do chão
     if (H.t > H.pop) { H.pop += 0.2; run.emit('cart-pop', it.x, it.y - S.h); }
-    if (H.t >= S.time || T.height(it.x + 30) < T.base(it.x + 30) - 6) {
+    if (H.t >= S.time && !T.gapAt(it.x, 90) || T.height(it.x + 30) < T.base(it.x + 30) - 6) {
       run.held = null; spent(it); const k = 1 - 0.5 * run.wear; fling(run, v * (1 - 0.3 * run.wear) + S.vx * k, -S.up * k, -3.4); run.emit('cart-out', b.x, b.y);
     }
   }
@@ -2279,6 +2301,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.skyRnd = rng(seed ^ 0xC19C5); this.skyWait = this.skyRnd.range(2, 3.4);
       this.chaosRnd = rng(seed ^ 0xCA05); this.waveX = 1100; this.sosWait = 3; this.swirlAt = -1e9; this.boothAt = -1e9;             // peças das colinas: sorteio à parte
       const tk = rng(seed ^ 0x71C3E7); this.ticketWait = tk.chance(CCR.TICKET.chance) ? tk.range(CCR.TICKET.first[0], CCR.TICKET.first[1]) : Infinity;
+      CCR.gully.reset(this, rng(seed ^ 0x6A9));
       this.buildHill();
       this.extendRoad(0);
     }
@@ -2388,6 +2411,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* ---------- pista: sequência infinita de pequenos cenários ---------- */
     extendRoad(px) {
       while (this.cursor < px + AHEAD) {
+        const hole = CCR.gully.extend(this, this.cursor); if (hole) { this.cursor += hole; continue; }
         const x = this.cursor; this.cursor += this.roadPiece(x);
         const r = this.cardRnd;
         if (x > 1500 && r.chance(0.09)) { const it = this.add('card', x + 300, this.terrain.base(x + 300) - r.range(120, 300)); it.air = true; it.tint = r.int(0, CCR.UPGRADES.length - 1); }
@@ -2589,7 +2613,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* ---------- passo do mundo (uma vez por quadro) ---------- */
     update(dt, run) {
       const px = run.body.x, py = run.body.y, items = this.items;
-      this.extendRoad(px);
+      this.extendRoad(px); const gaps = this.terrain.gaps; while (gaps.length && gaps[0].x1 < px - BEHIND) gaps.shift();
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over) {
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
@@ -2671,11 +2695,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     { name: 'MONÇÃO DE BOLHAS', color: '#35d0c0', things: ['bubble', 'icecream', 'float', 'balloon'] },
     { name: 'TEMPESTADE DE CONFETE', color: '#b98cff', things: ['confetti', 'tent', 'pin', 'ticket'] }
   ];
-  const BIG = { cannon: 1, globe: 1, booth: 1 };            // saídas que têm força para furar
+  const BIG = { cannon: 1, globe: 1, booth: 1, twister: 1 };            // saídas que têm força para furar
 
   /* Sorteio à parte: não muda o resto da pista. */
   function start(run, seed) {
-    run.wind = run.first ? null : KINDS[rng(seed ^ 0x317D).int(0, KINDS.length - 1)];   // a primeira corrida, de aprender, não tem vento
+    run.wind = KINDS[rng(seed ^ 0x317D).int(0, KINDS.length - 1)];
     run.passT = 0; run.windT = 0; run.windSaid = false; run.windIn = false; run.pierced = false;
   }
   function held(run) { if (BIG[run.held.k]) run.passT = W.pass; }
@@ -2699,38 +2723,48 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     b.vy += Math.sin(run.windT * 17) * W.shake * h; b.w += Math.sin(run.windT * 11) * 5 * h;      // turbulência
   }
 
-  /* No trecho do vento o drone automático não passa (o chamado e o de socorro passam). */
-  const holds = run => !!run.wind && run.body.x < W.end;
+  /* No trecho do vento o drone automático não passa (o chamado, o de socorro e o da primeira corrida passam). */
+  const holds = run => !!run.wind && !run.first && run.body.x < W.end;
   CCR.wind = { KINDS, start, step, held, boosted, holds };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
 /* heist.js — o assalto à bilheteria. Só regras (roda também no Node); o desenho está em heist-art.js.
 
-   Uma vez por corrida, nos primeiros 2 km: o Sr. Casquinha assalta a bilheteria do circo e foge num
-   caminhão de sorvete blindado, largando coisas de circo pela pista. Três batidas no caminhão recuperam
-   o dinheiro. Passar pela bilheteria rente ao chão estoura o cofre. A primeira corrida não tem assalto. */
+   O Sr. Casquinha assalta a bilheteria do circo e foge num carrinho blindado (sorvete, churros ou
+   algodão-doce), largando coisas de circo pela pista. Três batidas no carrinho recuperam o dinheiro.
+   Passar pela bilheteria rente ao chão estoura o cofre. O primeiro assalto é logo no começo; depois de
+   resolvido, outro carrinho aparece adiante. Quem está alto demais ou no espaço não perde a vez. */
 (function (root) {
   'use strict';
-  const CCR = root.CCR, P = CCR.CFG.HEIST, W = CCR.CFG.WIND;
+  const CCR = root.CCR, P = CCR.CFG.HEIST;
   const { rng, clamp, damp } = CCR.math;
   const SIZE = { pin: { w: 34, h: 100 }, barrel: { w: 40, h: 70 }, tent: { w: 80, h: 90 } };
 
+  const CARTS = ['sorvete', 'churros', 'algodao'];
+
   function start(run, seed) {
     const r = rng(seed ^ 0x501D);
-    run.heist = run.first ? null : { s: 'wait', x: r.range(P.from, P.to), rnd: r, t: 0, tx: 0, tv: 0, hits: 0, cd: 0, broke: false, props: [] };
+    run.heist = { s: 'wait', x: r.range(P.from, P.to), rnd: r, cart: r.int(0, 2), t: 0, tx: 0, tv: 0, hits: 0, cd: 0, broke: false, props: [] };
   }
   const ground = (run, x) => run.terrain.base(x);
   /* Altura do piloto acima da pista. */
   const height = (run, x) => ground(run, x) - run.body.y;
 
+  /* Outro assalto, adiante, com outro carrinho. */
+  function again(run, H) {
+    H.s = 'wait'; H.t = 0; H.hits = 0; H.cd = 0; H.broke = false; H.props.length = 0; H.cart = (H.cart + 1) % CARTS.length;
+    H.x = Math.max(run.body.x, H.tx) + H.rnd.range(P.again[0], P.again[1]);
+  }
   function go(run, H) {
-    H.s = 'chase'; H.t = 0; H.tx = Math.max(H.x, run.body.x) + 300; H.tv = P.speed;
+    H.s = 'chase'; H.props.length = 0; H.t = 0; H.tx = Math.max(H.x, run.body.x) + 300; H.tv = P.speed;
     for (let i = 0; i < 6; i++) {                              // o que ele larga na fuga
       const x = H.tx + 520 + i * 470 + H.rnd.range(-90, 90), k = ['pin', 'barrel', 'pin', 'tent'][i % 4];
+      if (run.terrain.gapAt(x, 170)) continue;
       for (let j = 0; j < (k === 'pin' ? 3 : 1); j++) H.props.push({ k, x: x + j * 62, on: true, t: 0, vx: 0, vy: 0 });
     }
-    run.emit('heist-start', H.x, ground(run, H.x) - 200);
+    run.emit('heist-start', H.x, ground(run, H.x) - 200, CARTS[H.cart]);
+    CCR.police.alarm(run);
   }
 
   /* Derruba uma peça e, em cadeia, as que estão encostadas. */
@@ -2749,14 +2783,21 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const b = run.body;
     for (const p of H.props) if (!p.on) p.t += h;
     if (H.s !== 'wait') H.t += h;
-    if (H.s === 'won') return;
-    if (H.s === 'lost') { H.tx += H.tv * h; return; }
+    if (H.s === 'lost') H.tx += H.tv * h;
+    if (H.s === 'won' || H.s === 'lost') { if (H.t > 5) again(run, H); return; }
     if (run.phase !== 'FLYING' || run.over) return;
     const free = !run.held && run.drone.mode !== 'lift';
     if (!H.broke && free && Math.abs(b.x - H.x) < 80 && height(run, H.x) < 330) {
       H.broke = true; run.gain(P.safe, H.x, ground(run, H.x) - 160); run.world.shower(H.x + 200, ground(run, H.x) - 260, 8); run.emit('heist-booth', H.x, ground(run, H.x) - 110);
     }
-    if (H.s === 'wait') { if (b.x >= H.x - P.near && b.x < W.end) go(run, H); return; }
+    if (H.s === 'wait') {
+      if (run.terrain.gapAt(H.x, 220)) H.x += 700;                 // bilheteria não fica em cima de ribanceira
+      if (height(run, b.x) > P.low) return;                        // alto demais: o assalto espera
+      if (b.x > H.x + 900) { H.x = b.x + 1100; H.broke = false; }  // passou por cima sem ver: ela aparece de novo adiante
+      if (b.x >= H.x - P.near) go(run, H);
+      return;
+    }
+    if (-b.y > 3500) { H.s = 'wait'; H.t = 0; H.x = b.x + 1100; H.props.length = 0; return; }      // subiu demais: a perseguição recomeça na volta
 
     // o caminhão nunca some: quem passa voando por cima faz ele acelerar; quem fica para trás o faz esperar
     const lead = H.tx - b.x, high = height(run, b.x) > 260;
@@ -2782,10 +2823,199 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       else b.vx *= 0.98;
       run.stopT = 0; break;
     }
-    if (H.s === 'chase' && (H.t > P.time || H.tx > W.end + 1500 || -b.y > 3500)) { H.s = 'lost'; H.t = 0; H.tv = Math.max(H.tv, b.vx) + 500; run.emit('heist-lost', H.tx, ground(run, H.tx) - 120); }
+    if (H.s === 'chase' && (H.t > P.time)) { H.s = 'lost'; H.t = 0; H.tv = Math.max(H.tv, b.vx) + 500; run.emit('heist-lost', H.tx, ground(run, H.tx) - 120); }
   }
 
-  CCR.heist = { start, step, SIZE };
+  CCR.heist = { start, step, SIZE, CARTS };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* gully.js — as ribanceiras: buracos largos no meio da pista. Só regras (roda também no Node);
+   o desenho está em perils-art.js e os números em CCR.CFG.GULLY.
+
+   Passar voando rente paga estrelas. Quem cai bate numa rede de circo lá no fundo, que o joga de volta
+   para o outro lado: a corrida não acaba ali, e uma lona tampa o buraco
+   (senão quem está subindo rolaria de volta para dentro). O buraco mora em terrain.gaps (ver physics.js). */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, K = CCR.CFG.GULLY;
+  const { clamp, lerp, smooth } = CCR.math, { FOOT } = CCR.physics;
+
+  /* Sorteio à parte. Chamado ao gerar a pista: devolve quanto de pista o buraco ocupou (0 = nenhum agora). */
+  function reset(w, rnd) { w.gapRnd = rnd; w.gapNext = K.first; }
+  function extend(w, x) {
+    if (x < w.gapNext) return 0;
+    const r = w.gapRnd, len = r.range(K.w[0], K.w[1]), x0 = x + K.before;
+    w.terrain.gaps.push({ x0, x1: x0 + len, depth: K.depth, paid: false, hit: 9 });
+    w.gapNext = x + r.range(K.every[0], K.every[1]);
+    return K.before + len + K.after;
+  }
+
+  /* A cada subpasso: caiu, ou passou por cima? */
+  function step(run, h) {
+    const T = run.terrain, b = run.body; if (!T.gaps.length || run.phase !== 'FLYING' || run.held) return;
+    const g = T.gapAt(b.x);
+    if (g) {
+      run.gapNow = g;
+      if (b.y > T.base(b.x) - FOOT + K.lip) {
+        run.gapNow = null; g.paid = true;
+        run.held = { k: 'gully', g, t: 0, x0: b.x, y0: b.y, vx: b.vx, a0: b.a, net: false };
+        run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('gully-in', b.x, b.y);
+      }
+    } else if (run.gapNow) {
+      const q = run.gapNow, up = T.base(b.x) - b.y; run.gapNow = null;
+      if (!q.paid && !run.over && b.x >= q.x1 && up < K.near) { q.paid = true; run.gain(K.prize * run.bonus, b.x, b.y - 60); run.emit('gully-over', b.x, b.y); }
+    }
+  }
+
+  /* Cai até a rede, ela estica e devolve o palhaço à beirada de lá, já arremessado. */
+  function hold(run, h) {
+    const H = run.held, b = run.body, T = run.terrain, g = H.g; H.t += h;
+    const q = H.t / K.time, mid = (g.x0 + g.x1) / 2, floor = T.base(mid) + K.depth - K.net, rim = T.base(g.x1) - FOOT - 60;
+    b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0; b.a = H.a0 + H.t * 7;
+    if (q < 0.4) { const u = q / 0.4; b.x = lerp(H.x0, mid, u); b.y = lerp(H.y0, floor, u * u); }
+    else if (q < 0.6) { b.x = mid; b.y = floor + Math.sin((q - 0.4) / 0.2 * Math.PI) * 54; if (!H.net) { H.net = true; run.emit('gully-net', mid, floor + FOOT); } }
+    else { const u = clamp((q - 0.6) / 0.4, 0, 1), o = 1 - (1 - u) * (1 - u); b.x = lerp(mid, g.x1 - 12, smooth(u)); b.y = lerp(floor, rim, o); }
+    g.sag = q >= 0.4 && q < 0.6 ? b.y - floor : 0;
+    if (q < 1) return;
+    run.held = null; g.shut = true; g.sag = 0; const k = 1 - 0.5 * run.wear;
+    b.vx = Math.max(K.out[0], H.vx * 0.75) * (1 - 0.3 * run.wear); b.vy = -K.out[1] * k; b.w = -4 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0;
+    run.emit('gully-out', b.x, b.y);
+  }
+
+  CCR.gully = { reset, extend, step, hold };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* twister.js — o furacão de circo: um funil do chão até o alto, que passeia pela pista. Só regras (roda
+   também no Node); o desenho está em perils-art.js e os números em CCR.CFG.TWISTER.
+
+   Pega quem encosta, em qualquer altura do funil, gira subindo e arremessa numa direção sorteada, sempre
+   para a frente. Depois some, e outro nasce adiante. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, K = CCR.CFG.TWISTER;
+  const { rng, clamp, lerp, smooth, wrap, TAU } = CCR.math;
+
+  function start(run, seed) {
+    const r = rng(seed ^ 0x7A1F);
+    run.tw = { home: r.range(K.first[0], K.first[1]), x: 0, on: true, t: r() * 9, gone: 9, said: false, rnd: r, kind: run.wind || r.pick(CCR.wind.KINDS) };
+    run.tw.x = run.tw.home;
+  }
+  function again(run, w) {
+    w.home = w.x = run.body.x + w.rnd.range(K.every[0], K.every[1]); w.on = true; w.said = false; w.gone = 9; w.kind = w.rnd.pick(CCR.wind.KINDS);
+  }
+  /* Meia largura do funil e quanto ele entorta, na altura `alt`. */
+  const radius = alt => lerp(K.r[0], K.r[1], clamp(alt / K.h, 0, 1));
+  const lean = (w, alt) => Math.sin(w.t * 1.6 - alt / 700) * 70 * clamp(alt / K.h, 0, 1);
+
+  function step(run, dt) {
+    const w = run.tw; if (!w) return;
+    const b = run.body; w.t += dt;
+    if (!w.on) { w.gone += dt; if (w.gone > 2.5 && !run.held) again(run, w); return; }
+    w.x = w.home + Math.sin(w.t * K.speed) * K.roam;
+    if (b.x > w.x + K.miss) { again(run, w); return; }
+    if (run.phase !== 'FLYING' || run.over || run.held || run.galaxy || run.drone.mode === 'lift') return;
+    const alt = run.terrain.base(w.x) - b.y, gap = w.x - b.x;
+    if (alt > K.h + 100) return;
+    if (!w.said && gap < K.see && gap > 0) { w.said = true; run.emit('twister-see', w.kind); }
+    if (Math.abs(b.x - w.x - lean(w, alt)) > radius(alt)) return;
+    run.held = { k: 'twister', w, t: 0, x0: b.x, y0: b.y, a0: b.a };
+    run.stopT = 0; run.spun = 0; run.ballT = 0; run.holdCancel(); run.emit('twister-in', w.kind);
+  }
+
+  function hold(run, h) {
+    const H = run.held, b = run.body, w = H.w; H.t += h;
+    const q = clamp(H.t / K.time, 0, 1), y = H.y0 - K.rise * smooth(q), alt = run.terrain.base(w.x) - y, turn = q * q * K.turns * TAU, in0 = smooth(Math.min(1, H.t / 0.15));
+    H.turn = turn; b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0;
+    b.x = lerp(H.x0, w.x + lean(w, alt) + Math.sin(turn) * radius(alt) * 0.9, in0); b.y = y; b.a = wrap(H.a0 + turn * 1.3);
+    if (q < 1) return;
+    const k = 1 - 0.5 * run.wear, v = w.rnd.range(K.v[0], K.v[1]) * k, a = w.rnd.range(K.a[0], K.a[1]) * Math.PI / 180;
+    run.held = null; w.on = false; w.gone = 0;
+    b.vx = Math.cos(a) * v; b.vy = -Math.sin(a) * v; b.w = -6 * run.veh.spin; b.touchT = b.wheelT = 0.2; run.spun = 0;
+    run.emit('twister-out', b.x, b.y);
+  }
+
+  CCR.twister = { start, step, hold, radius, lean };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* police.js — a polícia do picadeiro. Só regras (roda também no Node); o desenho está em perils-art.js
+   e os números em CCR.CFG.POLICE.
+
+   Quando o assalto começa, a viatura confunde o palhaço com o ladrão e vem atrás. No espaço quem persegue
+   é um helicóptero, uma vez por visita. Encostou e segurou por um instante: PRESO, e a corrida acaba.
+   Quem aguenta até o fim da perseguição despista e ganha estrelas. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, P = CCR.CFG.POLICE;
+  const { clamp, damp, lerp } = CCR.math, { FOOT } = CCR.physics;
+
+  function start(run) { run.police = { s: 'off', k: 'car', x: 0, y: 0, vx: 0, vy: 0, t: 0, grab: 0, near: 0, flew: false }; run.cause = ''; }
+  /* O assalto começou: a viatura sai daqui a pouco. */
+  function alarm(run) { const p = run.police; if (p && p.s === 'off' && run.wear < P.tired) { p.s = 'wait'; p.k = 'car'; p.t = 0; } }
+
+  /* Não dá para prender quem está dentro de um brinquedo, no drone ou esperando socorro. */
+  const free = run => !run.held && run.drone.mode !== 'lift' && !run.sos && !run.drone.rescue && !run.over;
+  function leave(run, p, prize) {
+    p.s = 'away'; p.t = 0; if (!prize) return;
+    run.gain(P.prize, run.body.x, run.body.y - 70); run.emit('police-away', run.body.x, run.body.y, P.prize);
+  }
+  /* Encostado: conta o tempo da mão no ombro. Fugiu: a conta volta. */
+  function grab(run, p, touching, need, dt) {
+    p.near -= dt;
+    if (!touching) { p.grab = Math.max(0, p.grab - dt); return; }
+    if (p.near <= 0) { p.near = 1.6; run.emit('police-near', p.k); }
+    p.grab += dt; if (p.grab < need) return;
+    p.s = 'busted'; p.t = 0; run.cause = 'preso'; run.holdCancel(); run.held = { k: 'police', t: 0, x0: run.body.x, y0: run.body.y };
+    run.emit('busted', run.body.x, run.body.y, p.k); run.finish();
+  }
+
+  function car(run, p, dt) {
+    const b = run.body, T = run.terrain;
+    if (p.s === 'wait') { if (run.phase !== 'FLYING') { p.s = 'off'; return; } if (p.t < P.delay * (run.first ? 2 : 1)) return; p.s = 'chase'; p.t = 0; p.grab = 0; p.x = b.x - P.back; p.vx = P.v[0]; run.emit('police-start', 'car'); }
+    if (run.phase !== 'FLYING' || run.galaxy) { p.s = 'off'; return; }                // subiu para o espaço: a viatura fica
+    const ok = free(run), up = T.base(b.x) - b.y - FOOT, q = clamp(p.t / P.time, 0, 1);
+    p.vx = damp(p.vx, lerp(P.v[0], P.v[1], q) * (run.first ? 0.85 : 1), 3, dt); p.x += p.vx * dt;
+    p.x = clamp(p.x, b.x - P.far, b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
+    if (run.wear > P.tired || run.over) { leave(run, p, false); return; }
+    if (p.t > P.time && p.grab <= 0) { leave(run, p, true); return; }
+    grab(run, p, ok && up < P.up && b.x - p.x < P.reach, P.grab, dt);
+  }
+
+  function heli(run, p, dt) {
+    const b = run.body, H = P.heli;
+    if (run.phase !== 'SPACE_PINBALL' || run.galaxy || run.over) { leave(run, p, false); return; }
+    const q = clamp(p.t / H.time, 0, 1), dx = b.x - p.x, dy = b.y - 60 - p.y, d = Math.hypot(dx, dy) || 1, v = lerp(H.v[0], H.v[1], q) * (run.first ? 0.85 : 1), ok = free(run);
+    const want = ok ? v : v * 0.35; p.vx = damp(p.vx, dx / d * want, 2.4, dt); p.vy = damp(p.vy, dy / d * want, 2.4, dt); p.x += p.vx * dt; p.y += p.vy * dt;
+    if (d > H.far) { p.x = b.x - dx / d * H.far; p.y = b.y - 60 - dy / d * H.far; }
+    if (p.t > H.time && p.grab <= 0) { leave(run, p, true); return; }
+    grab(run, p, ok && d < H.reach, H.grab, dt);
+  }
+
+  function step(run, dt) {
+    const p = run.police; if (!p) return;
+    p.t += dt;
+    const space = run.phase === 'SPACE_PINBALL', H = P.heli;
+    if (run.phase === 'FLYING' || run.phase === 'DRONE_ASCENT') p.flew = false;
+    if (p.s === 'busted') return;
+    if (p.s === 'away') { p.x += p.vx * 0.5 * dt * (p.k === 'heli' ? -1 : 1); if (p.k === 'heli') p.y -= 420 * dt; else p.y = run.terrain.base(p.x) - run.terrain.leap(p.x); if (p.t > 2.5) p.s = 'off'; return; }
+    if (p.k === 'car' && p.s !== 'off') { car(run, p, dt); return; }
+    if (p.s === 'chase') { heli(run, p, dt); return; }
+    if (space && !p.flew && !run.galaxy && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? H.first : H.delay)) {
+      p.flew = true; p.k = 'heli'; p.s = 'chase'; p.t = 0; p.grab = 0; p.x = run.body.x - H.from; p.y = run.body.y - H.from * 0.6; p.vx = p.vy = 0; run.emit('police-start', 'heli');
+    }
+  }
+
+  /* Preso: vai junto com a viatura ou pendurado no gancho do helicóptero. */
+  function hold(run, h) {
+    const H = run.held, b = run.body, p = run.police, q = Math.min(1, (H.t += h) / 0.25), c = p.k === 'car';
+    if (c) { p.x += 60 * h; p.y = run.terrain.base(p.x); } else p.y -= 90 * h;
+    b.vx = b.vy = b.w = 0; b.touchT = b.wheelT = 1; b.a = 0;
+    b.x = lerp(H.x0, c ? p.x - 46 : p.x, q); b.y = lerp(H.y0, c ? p.y - 118 : p.y + 128, q);
+  }
+
+  CCR.police = { start, alarm, step, hold };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -2800,6 +3030,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const { clamp, lerp, damp, wrap, ease, TAU } = CCR.math;
   const { Body, Terrain, gravityAt, airAt, FOOT } = CCR.physics;
   const C = CCR.CFG, circus = CCR.circus;
+
+  /* Quem cuida do piloto preso, além dos brinquedos do circo e do caos. */
+  const OWN = { hole: 'space', gully: 'gully', twister: 'twister', police: 'police' };
 
   class Run {
     constructor(emit) {
@@ -2854,7 +3087,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
-      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0);
+      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); this.gapNow = null;
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -2870,7 +3103,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
-    get lowFly() { return !this.grounded && this.terrain.height(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
+    get lowFly() { return !this.grounded && this.terrain.top(this.body.x) - this.body.y - FOOT < C.GAS_AIR; }
     /* Força do gás, de 0 a 1. Com fôlego ela é quase cheia, mesmo de rodinhas quentes; sem fôlego sobra um resto
        (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
     get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
@@ -3022,6 +3255,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.stepDrone(dt);
       CCR.galaxy.step(this, dt);
       CCR.heist.step(this, dt);
+      CCR.twister.step(this, dt);
+      CCR.police.step(this, dt);
       this.world.update(dt, this);
       this.track(dt);
     }
@@ -3033,7 +3268,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (!this.held && d.mode !== 'lift') { b.vx += this.tx * h; b.vy += this.ty * h; }
       }
       if (d.mode === 'lift') { this.liftSub(h); this.touchItems(h); return; }
-      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : this.held.k === 'hole' ? CCR.space : circus).hold(this, h); this.touchItems(h); return; }
+      if (this.held) { CCR.wind.held(this); this.gf = gravityAt(-b.y); (CCR.chaos.HOLDS[this.held.k] ? CCR.chaos : CCR[OWN[this.held.k]] || circus).hold(this, h); this.touchItems(h); return; }
       if (this.galaxy) { CCR.galaxy.fly(this, h); this.touchItems(h); return; }
 
       const alt = -b.y, launch = this.phase === 'LAUNCH';
@@ -3054,7 +3289,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!parked) b.vy += g * h;
       if (!parked && this.gassing && !this.grounded) {                      // gás no ar baixo: empurra para a frente e puxa para a pista
         if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
-        if (b.vy > -400) b.vy += C.GAS_PRESS * h;
+        if (b.vy > -400 && !T.gapAt(b.x)) b.vy += C.GAS_PRESS * h;
       }
       if (!parked && this.diving && b.vy < C.DIVE_V) b.vy = Math.min(C.DIVE_V, b.vy + C.DIVE * h);
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
@@ -3083,6 +3318,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.crossEdges(px, y0);
       if (!launch && b.touchT < 0.03 && !ramp) this.crest();
       if (parked) { b.vx = b.vy = b.w = 0; b.a = T.angle(b.x); b.touchT = b.wheelT = 0; }
+      CCR.gully.step(this, h);
       this.touchItems(h);
 
       if (this.phase === 'FLYING' && alt > C.SPACE_ENTER) this.enterSpace();
@@ -3811,13 +4047,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
   /* O que cada parte do INDI olha: derrubadas no chão, proezas de habilidade e prêmios que aparecem. */
   const CRASH = { cow: 1, fence: 1, crates: 1, popcorn: 1, barrel: 1, keg: 1, rock: 1, 'heist-pin': 1, 'heist-boom': 1, 'heist-tent': 1 };
-  const FEAT = { 'close-call': 1, 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
+  const FEAT = { 'gully-over': 1, 'police-away': 1, 'close-call': 1, 'cannon-gold': 1, 'wind-pass': 1, dodge: 1, flip: 1, 'rock-top': 1 };
   const PRIZE = { gift: 1, ticket: 1, gem: 1, card: 1, 'heist-win': 1 };
   const SHORT = 0.9, LONG = 1.35, SPM = 700;                   // força do risco curto e do longo; estrelas por minuto que dão nota máxima
   const mean = a => (a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0);
@@ -4521,6 +4757,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* Pedra na testa, sopro do ventilador, cometa e buraco de gravidade. */
     bonk() { if (!this.ok('bonk', 0.2)) return; const t = this.now(); this.tone('sine', 150, 62, t, 0.2, 0.5); this.wood(t, 0.4); this.bell(720, t + 0.05, 0.5, 0.12); this.tone('triangle', 900, 1500, t + 0.16, 0.4, 0.1, { vib: 11, depth: 120 }); }
+    siren() { if (!this.ok('siren', 0.9)) return; const t = this.now(); [0, 0.28, 0.56].forEach((k, i) => this.tone('triangle', i & 1 ? 660 : 880, i & 1 ? 640 : 900, t + k, 0.27, 0.17, { vib: 6, depth: 14 })); }
     gust() { if (!this.ok('gust', 0.2)) return; const t = this.now(); this.puff('bandpass', 420, 1900, t, 0.8, 0.5, { q: 0.8, a: 0.05 }); this.tone('triangle', 120, 260, t, 0.6, 0.18, { vib: 28, depth: 30 }); }
     comet() { if (!this.ok('comet', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 6200, t, 0.7, 0.24, { a: 0.03 }); [0, 4, 7, 12, 16].forEach((s, i) => this.tone('triangle', note(620, s), note(620, s + 5), t + i * 0.055, 0.32, 0.13, { echo: 0.3 })); }
     hole(out) { if (!this.ok('hole', 0.2)) return; const t = this.now(); if (out) { this.tone('sawtooth', 70, 900, t, 0.45, 0.24, { lp: 1800 }); this.puff('lowpass', 300, 2600, t, 0.4, 0.5); } else { this.tone('sine', 640, 60, t, 0.95, 0.34, { vib: 8, depth: 40 }); this.puff('bandpass', 1600, 160, t, 0.9, 0.34, { q: 2 }); } }
@@ -6158,7 +6395,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     c.restore();
   }
-  CCR.windArt = { draw };
+  CCR.windArt = { draw, PAINT };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
   <script>
@@ -6193,18 +6430,31 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(s * 10, 14, s * 17, 4); c.lineWidth = 3.6; c.strokeStyle = INK; c.stroke(); }
     const bob = Math.sin(t * 9) * 1.5; rrect(c, -16, -52 + bob, 32, 32, 4); c.fillStyle = CREAM; c.fill(); c.save(); c.clip(); c.fillStyle = TEAL; for (let i = 0; i < 4; i++) c.fillRect(-16 + i * 10, -54 + bob, 5, 36); c.restore(); rrect(c, -16, -52 + bob, 32, 32, 4); outline(c, 3); rrect(c, -25, -23 + bob, 50, 7, 3); c.fillStyle = INK; c.fill();
   }
+  /* Um carrinho para cada doce: cor da lataria, da faixa e do letreiro. */
+  const CART = { sorvete: ['#ff8a1f', CREAM, 'SORVETE', '#ff8a1f'], churros: [TEAL, YELLOW, 'CHURROS', '#c8752c'], algodao: ['#ff9ccb', PURPLE, 'ALGODÃO', PINK] };
+  /* O doce gigante no teto. */
+  function treat(c, k) {
+    if (k === 'churros') {
+      for (const [x, a] of [[-58, -0.35], [-35, 0], [-12, 0.35]]) { c.save(); c.translate(x, -140); c.rotate(a); rrect(c, -9, -74, 18, 78, 9); c.fillStyle = '#c8752c'; c.fill(); outline(c, 3.4); for (let i = 0; i < 4; i++) line(c, -7, -58 + i * 16, 7, -66 + i * 16, 2.6, '#8a4a16'); oval(c, 0, -72, 9, 8, 0, INK); oval(c, 0, -72, 6.5, 5.5, 0, '#5a2d12'); c.restore(); }
+    } else if (k === 'algodao') {
+      line(c, -35, -138, -35, -168, 9, INK); line(c, -35, -138, -35, -168, 4.4, CREAM); const puffs = [[-35, -190, 27], [-60, -178, 18], [-10, -178, 18], [-50, -206, 17], [-20, -206, 17]];
+      for (const [x, y, r] of puffs) dot(c, x, y, r + 3.4, INK); for (const [x, y, r] of puffs) dot(c, x, y, r, '#ffd1e8'); dot(c, -43, -200, 7, '#fff');
+    } else {
+      c.beginPath(); c.moveTo(-52, -172); c.lineTo(-18, -172); c.lineTo(-35, -140); c.closePath(); c.fillStyle = '#d9a86c'; c.fill(); outline(c, 3);
+      for (const [x, y, r, col] of [[-46, -180, 15, PINK], [-24, -180, 15, MINT], [-35, -198, 16, CREAM]]) { dot(c, x, y, r + 3, INK); dot(c, x, y, r, col); } dot(c, -35, -216, 7, INK); dot(c, -35, -216, 4.6, RED);
+    }
+  }
   function truck(c, H, t) {
+    const kind = CCR.heist.CARTS[H.cart], [body, band, name, ink] = CART[kind];
     const hurt = H.cd > 0.5 ? Math.sin(t * 70) * 5 : 0, spin = H.tx / 17;
     oval(c, 0, -2, 118, 11, 0, 'rgba(43,16,54,.25)'); c.translate(hurt, Math.abs(Math.sin(t * 17)) * -3);
     c.beginPath(); c.moveTo(-108, -24); c.lineTo(-108, -128); c.quadraticCurveTo(-108, -140, -96, -140); c.lineTo(40, -140); c.lineTo(40, -112); c.lineTo(78, -112); c.quadraticCurveTo(108, -86, 110, -54); c.lineTo(110, -24); c.closePath();
-    c.fillStyle = MINT; c.fill(); c.save(); c.clip(); c.fillStyle = PINK; c.fillRect(-112, -62, 228, 18); c.restore(); outline(c, 4);
+    c.fillStyle = body; c.fill(); c.save(); c.clip(); c.fillStyle = band; c.fillRect(-112, -62, 228, 18); c.restore(); outline(c, 4);
     for (let i = 0; i < 8; i++) { dot(c, -98 + i * 19, -132, 3.2, INK); dot(c, -98 + i * 19, -34, 3.2, INK); }               // rebites da blindagem
-    rrect(c, -90, -120, 96, 46, 8); c.fillStyle = CREAM; c.fill(); outline(c, 3); label(c, 'SORVETE', -42, -97, 17, PINK);
+    rrect(c, -90, -120, 96, 46, 8); c.fillStyle = CREAM; c.fill(); outline(c, 3); label(c, name, -42, -97, 17, ink);
     rrect(c, 46, -106, 42, 40, 8); c.fillStyle = '#bfe9ff'; c.fill(); outline(c, 3);
     c.save(); c.translate(66, -84); c.scale(0.78, 0.78); villain(c, t); c.restore();
-    // casquinha gigante no teto
-    c.beginPath(); c.moveTo(-52, -172); c.lineTo(-18, -172); c.lineTo(-35, -140); c.closePath(); c.fillStyle = '#d9a86c'; c.fill(); outline(c, 3);
-    for (const [x, y, r, col] of [[-46, -180, 15, PINK], [-24, -180, 15, MINT], [-35, -198, 16, CREAM]]) { dot(c, x, y, r + 3, INK); dot(c, x, y, r, col); } dot(c, -35, -216, 7, INK); dot(c, -35, -216, 4.6, RED);
+    treat(c, kind);
     for (const x of [-72, 70]) { dot(c, x, -22, 24, INK); dot(c, x, -22, 17, '#4b2a66'); dot(c, x, -22, 7, YELLOW); for (let k = 0; k < 2; k++) { const a = spin + k * Math.PI / 2; line(c, x - Math.cos(a) * 14, -22 - Math.sin(a) * 14, x + Math.cos(a) * 14, -22 + Math.sin(a) * 14, 2.6, INK); } }
     for (let i = 0; i <= H.hits; i++) { const p = (t * 1.4 + i * 0.37) % 1; if (i < H.hits || i === 0) bag(c, -118 - p * 90, -70 + p * 62, 11, p * 7); }
     for (let i = 0; i < 3; i++) dot(c, -126 - i * 22 - (t * 90 % 22), -30 - i * 4, 8 + i * 3, 'rgba(255,241,208,.8)');
@@ -6212,7 +6462,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* Vencido: o caminhão desmonta e chove dinheiro. */
   function wreck(c, H) {
     const a = H.t; if (a > 2.6) return;
-    const bits = [MINT, PINK, CREAM, '#4b2a66', YELLOW];
+    const [body, band] = CART[CCR.heist.CARTS[H.cart]], bits = [body, band, CREAM, '#4b2a66', YELLOW];
     for (let i = 0; i < 18; i++) { const d = (i - 8.5) / 8.5, f = Math.min(a, 1 + (i % 3) * 0.1), x = d * (60 + 300 * f), y = Math.min(-8, -80 - (380 + (i % 5) * 70) * f + 700 * f * f); c.save(); c.translate(x, y); c.rotate(i + f * 6 * d); if (i % 3 === 0) bag(c, 0, 0, 14, 0); else { rrect(c, -18, -9, 36, 18, 5); c.fillStyle = bits[i % 5]; c.fill(); outline(c, 3); } c.restore(); }
     for (let i = 0; i < 7; i++) { const q = clamp(a / 0.9 + i * 0.04, 0, 1); c.globalAlpha = (1 - q) * 0.9; dot(c, (i - 3) * 36 * (1 + q), -50 - q * 60, 22 + q * 30, i & 1 ? '#ffe9a8' : CREAM); } c.globalAlpha = 1;
   }
@@ -6232,7 +6482,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (seen(H.x, 140)) { c.save(); c.translate(H.x, run.terrain.base(H.x)); booth(c, H); c.restore(); }
     for (const p of H.props) if (seen(p.x + (p.on ? 0 : p.vx * p.t), 120)) prop(c, p, run, t);
     if (H.s === 'wait') return;
-    if (seen(H.tx, 420)) { c.save(); c.translate(H.tx, run.terrain.base(H.tx)); if (H.s === 'won') wreck(c, H); else { c.rotate(Math.atan(run.terrain.baseSlope(H.tx))); truck(c, H, t); } c.restore(); }
+    if (seen(H.tx, 420)) { c.save(); c.translate(H.tx, run.terrain.base(H.tx) - run.terrain.leap(H.tx)); if (H.s === 'won') wreck(c, H); else { c.rotate(Math.atan(run.terrain.baseSlope(H.tx))); truck(c, H, t); } c.restore(); }
     if (H.s === 'chase' && H.tx > v.right + 60) {                      // fora da tela: seta na beirada dizendo onde ele está
       const k = 1 / v.z, y = clamp(run.terrain.base(H.tx) - 90, v.top + 220 * k, v.bottom - 190 * k);
       c.save(); c.translate(v.right - 34 * k + Math.sin(t * 8) * 4 * k, y); c.scale(k, k);
@@ -6241,6 +6491,130 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
   }
   CCR.heistArt = { draw };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+  <script>
+/* perils-art.js — desenho dos perigos da pista: a ribanceira com a rede de circo, o furacão, a viatura e
+   o helicóptero da polícia (personagens próprios do jogo). As regras estão em gully.js, twister.js e police.js. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, K = CCR.CFG.GULLY, W = CCR.CFG.TWISTER, P = CCR.CFG.POLICE;
+  const { TAU, clamp } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect } = CCR.sprites;
+  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', BLUE = '#2f6bff';
+
+  function label(c, text, x, y, size, col) { c.font = `800 ${size}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
+
+  /* ---------- ribanceira ---------- */
+  function sign(c, x, y) {
+    line(c, x, y, x, y - 70, 8, INK); line(c, x, y, x, y - 70, 4, CREAM);
+    c.save(); c.translate(x, y - 96); c.rotate(Math.PI / 4); rrect(c, -27, -27, 54, 54, 8); c.fillStyle = YELLOW; c.fill(); outline(c, 4); c.restore();
+    label(c, '!', x, y - 94, 38, RED);
+  }
+  function gully(c, g, T, v, t) {
+    const y = x => T.base(x);
+    if (g.shut) {                                                    // já engoliu alguém: lona listrada tampando
+      const n = 12, w = (g.x1 - g.x0) / n;
+      for (let i = 0; i < n; i++) { const a = g.x0 + i * w, b = a + w; c.beginPath(); c.moveTo(a, y(a) - 3); c.lineTo(b + 0.5, y(b) - 3); c.lineTo(b + 0.5, y(b) + 24); c.lineTo(a, y(a) + 24); c.closePath(); c.fillStyle = i & 1 ? CREAM : RED; c.fill(); }
+      for (const x of [g.x0, g.x1]) { dot(c, x, y(x) + 8, 11, INK); dot(c, x, y(x) + 8, 7, YELLOW); }
+      return;
+    }
+    const mid = (g.x0 + g.x1) / 2, floor = y(mid) + K.depth, steps = 14;
+    const hole = inset => {                                          // boca acompanha a pista; paredes em degraus de terra
+      c.beginPath(); for (let i = 0; i <= steps; i++) { const x = g.x0 + inset + (g.x1 - g.x0 - inset * 2) * i / steps; c.lineTo(x, y(x) - 7); }
+      const right = y(g.x1), left = y(g.x0); for (let i = 1; i <= 6; i++) c.lineTo(g.x1 - inset - (i % 2 ? 14 : -4) - i * 4, right + (floor - right) * i / 6);
+      for (let i = 6; i >= 1; i--) c.lineTo(g.x0 + inset + (i % 2 ? 14 : -4) + i * 4, left + (floor - left) * i / 6); c.closePath();
+    };
+    hole(0); c.fillStyle = '#c98a5a'; c.fill(); outline(c, 6);
+    hole(26); const shade = c.createLinearGradient(0, y(mid), 0, floor); shade.addColorStop(0, '#ffd9a0'); shade.addColorStop(0.35, '#f08a6a'); shade.addColorStop(1, '#8a2f5e'); c.fillStyle = shade; c.fill();
+    // rede de circo no fundo: estica quando alguém cai
+    const ny = floor - K.net + 58, sag = 26 + (g.sag || 0), a = g.x0 + 44, b = g.x1 - 44;
+    for (const x of [a, b]) { line(c, x, ny - 26, x, floor - 4, 11, INK); line(c, x, ny - 26, x, floor - 4, 6, RED); dot(c, x, ny - 28, 9, INK); dot(c, x, ny - 28, 6, YELLOW); }
+    c.lineWidth = 3.4; c.strokeStyle = CREAM; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(a, ny - 18 + k * 14); c.quadraticCurveTo(mid, ny - 18 + k * 14 + sag * 2, b, ny - 18 + k * 14); c.stroke(); }
+    for (let i = 1; i < 12; i++) { const q = i / 12, dip = 4 * q * (1 - q) * sag, x = a + (b - a) * q; line(c, x - 7, ny - 18 + dip, x + 7, ny + 10 + dip, 2.6, CREAM); }
+    for (const x of [g.x0, g.x1]) { const s = x === g.x0 ? -1 : 1; for (let i = 0; i < 3; i++) dot(c, x + s * (4 - i * 9), y(x) + 6 + i * 11, 9 - i * 2, '#5b4680'); }
+    sign(c, g.x0 - 190, y(g.x0 - 190)); sign(c, g.x0 - 70, y(g.x0 - 70));
+  }
+
+  /* ---------- furacão ---------- */
+  /* Metade de trás ou da frente das voltas, para o palhaço girar no meio delas. */
+  function funnel(c, run, w, v, t, front) {
+    const fade = w.on ? 1 : clamp(1 - w.gone / 0.7, 0, 1); if (fade <= 0) return;
+    const g0 = run.terrain.base(w.x), wide = 1 + (1 - fade) * 0.8, col = w.kind.color, N = 30, { radius, lean } = CCR.twister;
+    if (w.x < v.left - 460 || w.x > v.right + 460) return;
+    c.save(); c.globalAlpha = fade * (front ? 0.6 : 0.95);
+    if (!front) {
+      c.beginPath(); for (let i = 0; i <= N; i++) { const alt = W.h * i / N; c.lineTo(w.x + lean(w, alt) - radius(alt) * wide, g0 - alt); } for (let i = N; i >= 0; i--) { const alt = W.h * i / N; c.lineTo(w.x + lean(w, alt) + radius(alt) * wide, g0 - alt); } c.closePath();
+      c.save(); c.globalAlpha = fade * 0.8; c.fillStyle = col; c.fill(); c.globalAlpha = fade * 0.75; outline(c, 7); c.restore();
+      for (let i = 0; i < 9; i++) { const q = (i / 9 + t * 0.8) % 1, s = i & 1 ? 1 : -1; dot(c, w.x + s * (30 + q * 130), g0 - 8 - q * 60, 22 * (1 - q) + 6, 'rgba(255,241,208,.75)'); }      // poeira no pé
+    }
+    c.lineCap = 'round';
+    for (let i = 0; i < N; i++) {
+      const alt = W.h * (i + 0.5) / N, y = g0 - alt; if (y < v.top - 60 || y > v.bottom + 60) continue;
+      const r = radius(alt) * wide, x = w.x + lean(w, alt), a0 = t * 6 + i * 0.9, from = front ? 0 : Math.PI;
+      if (!front && i & 1) { c.beginPath(); c.ellipse(x, y, r * 0.96, r * 0.24 + 14, 0, 0, TAU); c.fillStyle = 'rgba(255,241,208,.8)'; c.fill(); }
+      c.beginPath(); c.ellipse(x, y, r, r * 0.24 + 6, 0, from, from + Math.PI); c.lineWidth = 12; c.strokeStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#7a3df0' : '#4b2a66'; c.setLineDash([r * 0.9, r * 0.35]); c.lineDashOffset = (front ? -1 : 1) * a0 * r; c.stroke();
+    }
+    c.setLineDash([]); c.globalAlpha = fade;
+    const paint = CCR.windArt.PAINT, things = w.kind.things;
+    for (let i = 0; i < 14; i++) {                                    // coisas de circo girando em volta
+      const alt = 120 + (W.h - 200) * i / 14, a = t * (4.2 - i * 0.09) + i * 2.1, y = g0 - alt + Math.sin(a) * 18; if ((Math.sin(a) > 0) !== front || y < v.top - 60 || y > v.bottom + 60) continue;
+      c.save(); c.translate(w.x + lean(w, alt) + Math.cos(a) * radius(alt) * wide * 1.05, y); c.rotate(a * 1.3); c.scale(1.5, 1.5); paint[things[i % things.length]](c, t); c.restore();
+    }
+    c.restore();
+  }
+
+  /* ---------- polícia ---------- */
+  /* O guarda: quepe, bigodão, apito e cara de bravo. */
+  function guard(c, t) {
+    dot(c, 0, 0, 21, INK); dot(c, 0, 0, 18, '#ffcf9f'); dot(c, 0, 4, 6.5, '#ff9a7a');
+    for (const x of [-7, 7]) { dot(c, x, -4, 4, '#fff'); dot(c, x + 1.5, -4, 2, INK); } line(c, -13, -12, -3, -8, 3.2, INK); line(c, 13, -12, 3, -8, 3.2, INK);
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(s * 8, 18, s * 17, 9); c.lineWidth = 6; c.strokeStyle = '#5a3216'; c.stroke(); }
+    c.beginPath(); c.moveTo(-21, -13); c.quadraticCurveTo(-22, -32, 0, -33); c.quadraticCurveTo(22, -32, 21, -13); c.closePath(); c.fillStyle = BLUE; c.fill(); outline(c, 3); rrect(c, -23, -16, 50, 6, 3); c.fillStyle = INK; c.fill(); dot(c, 0, -23, 4.5, YELLOW);
+    if (Math.sin(t * 14) > 0) for (let i = 0; i < 3; i++) line(c, 24, 8 - i * 7, 34, 10 - i * 11, 2.6, '#fff');
+  }
+  function lights(c, x, y, t) { const on = Math.sin(t * 18) > 0; for (const [s, col, lit] of [[-1, RED, on], [1, BLUE, !on]]) { if (lit) { c.save(); c.globalAlpha *= 0.35; dot(c, x + s * 14, y, 46, col); c.restore(); } rrect(c, x + (s < 0 ? -28 : 2), y - 9, 26, 18, 8); c.fillStyle = lit ? col : '#6d5a86'; c.fill(); outline(c, 3); } }
+  function wagon(c, p, t) {
+    const spin = p.x / 17; oval(c, 0, -2, 104, 10, 0, 'rgba(43,16,54,.25)'); c.translate(0, -Math.abs(Math.sin(t * 19)) * 3);
+    c.beginPath(); c.moveTo(-98, -24); c.lineTo(-98, -66); c.quadraticCurveTo(-94, -78, -78, -78); c.lineTo(-58, -112); c.quadraticCurveTo(-54, -120, -42, -120); c.lineTo(24, -120); c.quadraticCurveTo(34, -120, 40, -110); c.lineTo(58, -78); c.lineTo(88, -72); c.quadraticCurveTo(100, -68, 100, -54); c.lineTo(100, -24); c.closePath();
+    c.fillStyle = '#ffffff'; c.fill(); c.save(); c.clip(); c.fillStyle = BLUE; c.fillRect(-100, -56, 204, 34); c.restore(); outline(c, 4);
+    for (const [x, w] of [[-50, 38], [-4, 40]]) { rrect(c, x, -110, w, 32, 6); c.fillStyle = '#bfe9ff'; c.fill(); outline(c, 3); }
+    c.save(); c.translate(18, -92); c.scale(0.82, 0.82); guard(c, t); c.restore();
+    label(c, 'POLÍCIA', -8, -42, 21, CREAM); lights(c, -8, -130, t); dot(c, 97, -58, 7, INK); dot(c, 97, -58, 4.5, YELLOW);
+    for (const x of [-60, 62]) { dot(c, x, -22, 24, INK); dot(c, x, -22, 17, '#4b2a66'); dot(c, x, -22, 7, CREAM); for (let k = 0; k < 2; k++) { const a = spin + k * Math.PI / 2; line(c, x - Math.cos(a) * 14, -22 - Math.sin(a) * 14, x + Math.cos(a) * 14, -22 + Math.sin(a) * 14, 2.6, INK); } }
+  }
+  function heli(c, p, run, t) {
+    const b = run.body, held = p.s === 'busted', tilt = clamp(p.vx / 1400, -0.28, 0.28);
+    if (!held && p.s === 'chase') {                                   // holofote procurando o palhaço
+      const a = Math.atan2(b.y - p.y, b.x - p.x), L = Math.min(620, Math.hypot(b.x - p.x, b.y - p.y) + 40); c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,243,176,.6)'); g.addColorStop(1, 'rgba(255,243,176,.08)'); c.beginPath(); c.moveTo(20, -8); c.lineTo(L, -74); c.lineTo(L, 74); c.lineTo(20, 8); c.closePath(); c.fillStyle = g; c.fill(); c.restore();
+    }
+    if (held) { line(c, 0, 40, 0, 104, 6, INK); line(c, 0, 40, 0, 104, 3, CREAM); c.beginPath(); c.arc(0, 104, 12, 0, Math.PI); c.lineWidth = 6; c.strokeStyle = YELLOW; c.stroke(); }
+    c.rotate(tilt);
+    line(c, -40, -6, -128, -22, 22, INK); line(c, -40, -6, -128, -22, 15, BLUE); c.save(); c.translate(-128, -24); c.rotate(t * 30); line(c, -24, 0, 24, 0, 7, INK); line(c, -22, 0, 22, 0, 3.4, YELLOW); c.restore();
+    oval(c, 0, 0, 70, 50, 0, INK); oval(c, 0, 0, 65.5, 45.5, 0, '#ffffff'); c.save(); c.beginPath(); c.ellipse(0, 0, 65.5, 45.5, 0, 0, TAU); c.clip(); c.fillStyle = BLUE; c.fillRect(-70, 12, 140, 40); c.restore();
+    oval(c, 26, -8, 34, 29, 0, INK); oval(c, 26, -8, 30, 25, 0, '#bfe9ff'); c.save(); c.translate(26, -2); c.scale(0.72, 0.72); guard(c, t); c.restore(); c.save(); c.globalAlpha *= 0.4; oval(c, 38, -20, 8, 5, 0.6, '#fff'); c.restore();
+    label(c, 'POLÍCIA', -14, 27, 15, CREAM);
+    for (const x of [-26, 26]) line(c, x, 42, x, 60, 6, INK); line(c, -48, 61, 50, 61, 8, INK); line(c, -46, 61, 48, 61, 3.4, YELLOW);
+    line(c, 0, -46, 0, -66, 8, INK); const R = 118 * Math.cos(t * 34); line(c, -R, -68, R, -68, 9, INK); line(c, -R, -68, R, -68, 4.4, CREAM); dot(c, 0, -68, 8, INK); dot(c, 0, -68, 5, RED); lights(c, -30, 52, t);
+  }
+  /* Fora da tela: a sirene na beirada mostra de que lado ela vem. */
+  function arrow(c, p, v, t) {
+    if (p.s !== 'chase') return; const k = 1 / v.z, py = p.y - (p.k === 'car' ? 60 : 0), out = p.x < v.left - 50 || p.x > v.right + 50 || py < v.top - 40 || py > v.bottom + 40; if (!out) return;
+    const x = clamp(p.x, v.left + 46 * k, v.right - 46 * k), y = clamp(py, v.top + 240 * k, v.bottom - 210 * k); c.save(); c.translate(x, y); c.scale(k * 0.95, k * 0.95); lights(c, 0, 0, t); c.restore();
+  }
+  function police(c, run, v, t) {
+    const p = run.police; if (!p || p.s === 'off' || p.s === 'wait') return;
+    c.save(); c.translate(p.x, p.y); if (p.k === 'car') { c.rotate(Math.atan(run.terrain.baseSlope(p.x))); wagon(c, p, t); } else heli(c, p, run, t); c.restore();
+    arrow(c, p, v, t);
+    if (p.s === 'chase' && p.grab > 0.05) {                           // quanto falta para prender
+      const b = run.body, q = clamp(p.grab / (p.k === 'car' ? P.grab : P.heli.grab), 0, 1), k = 1 / v.z; c.save(); c.translate(b.x, b.y - 118); c.scale(k, k); rrect(c, -46, -9, 92, 18, 9); c.fillStyle = INK; c.fill(); rrect(c, -42, -5, 84 * q, 10, 5); c.fillStyle = RED; c.fill(); label(c, 'FUJA!', 0, -26, 20, CREAM); c.restore();
+    }
+  }
+
+  CCR.perilsArt = {
+    gullies(c, T, v, t) { for (const g of T.gaps) if (g.x1 > v.left - 60 && g.x0 < v.right + 260 && v.bottom > T.base(g.x0) - 200) gully(c, g, T, v, t); },
+    twister(c, run, v, t, front) { if (run.tw) funnel(c, run, run.tw, v, t, front); }, police
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
   <script>
@@ -6708,7 +7082,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (let i = Math.floor(L / S); i <= Math.floor(R / S); i++) {
         const x = (i + 0.5) * S; if (x > -760 && x < 520) continue;
         const z = CCR.zoneAt(x), h = hash3(i, 31, z), set = NEAR[z];
-        if (z === 1 && h % 5 === 0) continue;
+        if (z === 1 && h % 5 === 0 || T.gapAt(x, 90)) continue;
         const name = set[(i * 3 + (h >>> 7) % 2 + 7000) % set.length], y = Math.max(T.base(x - 44), T.base(x + 44)) + 12;
         c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
       }
@@ -6727,6 +7101,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
             c.fillStyle = CCR.PARTY[(k + i + 70) % 6]; c.beginPath(); c.moveTo(X - 13, Y); c.lineTo(X + 13, Y); c.lineTo(X + f, Y + 27); c.closePath(); c.fill();
           }
         }
+        if (T.gapAt(x, 12)) continue;                       // poste não fica no ar
         line(c, x, y + 4, x, y - H - 6, 9, '#5a3a78'); line(c, x - 1.6, y, x - 1.6, y - H, 2.6, '#8a6bb0'); limb(c, x, y - H, x + 6, y - H - 26, x + 34, y - H - 22, 6, '#5a3a78', 0); dot(c, x + 38, y - H - 15, 10, '#fff0b8'); oval(c, x + 38, y - H - 23, 14, 5.5, 0, '#5a3a78');
       }
     }
@@ -6781,6 +7156,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     marks(c, v, T, best, t, rival) {
       if (v.bottom < -900) return;
       for (let k = Math.max(1, Math.floor(v.left / 1000)); k <= Math.floor((v.right + 60) / 1000); k++) {
+        if (T.gapAt(k * 1000, 40)) continue;
         const x = k * 1000, y = T.base(x), big = k % 5 === 0; c.save(); c.translate(x, y);
         line(c, 0, 0, 0, big ? -92 : -62, 9, INK); line(c, 0, 0, 0, big ? -90 : -60, 4, '#c9b8dc');
         const s = String(k * 100), w = s.length * (big ? 19 : 14) + 26, h = big ? 38 : 29; rrect(c, -w / 2, (big ? -122 : -86), w, h, 8); c.fillStyle = big ? '#ffc629' : '#fff1d0'; c.fill(); outline(c, 4);
@@ -6822,7 +7198,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
     const seen = (k, n) => { if (g.robot || g.replay.on) return; const s = g.store.data.seen; if (s[k] < (n || 2)) s[k]++; };
-    let sparkT = 0, waterT = 0, fizzT = 0, popT = 0;
+    let sparkT = 0, waterT = 0, fizzT = 0, popT = 0, sirenT = 0;
 
     return {
       /* ---------- ladeira ---------- */
@@ -6904,7 +7280,19 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'cart-in'(x, y) { sound.corn(); g.rider.impact(420, true); g.shake(0.35); g.buzz([15, 15, 15]); parts.shout('CARRINHO DOIDO!', 38, YELLOW, 1.1); parts.corn(x, y - 80, 14, 560); },
       'cart-pop'(x, y) { sound.corn(); parts.corn(x, y, 7, 640); parts.dust(x - 30, y + 80, 3, 'rgba(255,241,208,.9)'); g.shake(0.14); },
       'cart-out'(x, y) { sound.barrel(); sound.corn(); g.freeze(60); g.slowmo(0.15); g.shake(0.75); g.punch(0.12); g.buzz([30, 20, 50]); parts.boom(x, y + 40, 0.9); parts.corn(x, y + 20, 40, 1050); parts.confetti(x, y, 26, -PI / 2, 1.3, 900); parts.shout('PIPOCOU!', 50, YELLOW, 1.1); },
-      'heist-start'(x, y) { sound.moo(); g.shake(0.4); g.buzz([40, 30, 40]); parts.shout('ASSALTO NA BILHETERIA!', 26, RED, 1.5); g.later(0.9, () => parts.shout('PEGUE O CAMINHÃO!', 30, YELLOW, 1.3)); },
+      'heist-start'(x, y, k) { sound.moo(); g.shake(0.4); g.buzz([40, 30, 40]); parts.shout('ASSALTO NA BILHETERIA!', 26, RED, 1.5); g.later(0.9, () => parts.shout({ sorvete: 'PEGUE O SORVETE!', churros: 'PEGUE O CHURRO!', algodao: 'PEGUE O ALGODÃO!' }[k] || 'PEGUE O CARRINHO!', 30, YELLOW, 1.3)); },
+      /* ---------- ribanceira, furacão e polícia ---------- */
+      'gully-in'() { sound.fling(); g.rider.impact(600, false); g.shake(0.35); g.buzz([20, 20, 40]); parts.shout('RIBANCEIRAAA!', 38, RED, 1.1); },
+      'gully-net'(x, y) { sound.tramp(1600); g.freeze(40); g.shake(0.5); g.buzz(35); parts.dust(x, y, 12, 'rgba(255,241,208,.9)'); parts.confetti(x, y, 20, -PI / 2, 1, 700); },
+      'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
+      'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
+      'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
+      'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
+      'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
+      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout(k === 'heli' ? 'HELICÓPTERO! FUJA!' : 'POLÍCIA! FUJA!', k === 'heli' ? 30 : 36, '#7db0ff', 1.5); },
+      'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
+      'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
+      busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },
       'heist-booth'(x, y) { sound.crash(); sound.perfect(); g.shake(0.35); g.freeze(35); parts.confetti(x, y, 36, -PI / 2, 1.4, 760); parts.shout('COFRE ABERTO!', 30, YELLOW, 1); },
       'heist-hit'(x, y, n) { sound.crash(); sound.barrel(); g.freeze(60); g.shake(0.7); g.punch(0.1); g.buzz([30, 30, 60]); parts.sparks(x, y, 24, -PI / 2, 1.8, 820); parts.shout(`PÁ! ${n}/3`, 44, CREAM, 0.9); parts.ring(x, y, 16, 170, 0.35, 18, PINK); },
       'heist-win'(x, y) { sound.barrel(); sound.constel(); g.freeze(90); g.slowmo(0.4); g.shake(1); g.punch(0.14); g.blink('#ffd94a', 0.4); g.buzz([40, 30, 90]); parts.confetti(x, y, 60, -PI / 2, PI, 900); parts.shout('DINHEIRO RECUPERADO!', 28, YELLOW, 1.8); },
@@ -7034,6 +7422,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       /* ---------- efeitos contínuos ---------- */
       flow(dt, hot) {
         const r = g.run, b = r.body, p = feet(), sp = b.speed; if (!g.inRun) return;
+        if (r.police && r.police.s === 'chase' && (sirenT -= dt) <= 0) { sirenT = 1.7; sound.siren(); }
         sparkT -= dt; waterT -= dt; parts.follow(b.x, b.y);
         if (b.touchT < 0.04 && sp > 780 && sparkT <= 0) { sparkT = 0.05; parts.sparks(p[0] - 16, p[1] - 3, 2, PI, 0.4, 420); if (Math.random() < 0.3) parts.dust(p[0] - 20, p[1] - 4, 1, 'rgba(255,241,208,.8)'); }
         if (r.wear > 0.3 && b.touchT < 0.06 && sp > 60 && Math.random() < dt * 26 * r.wear) parts.smoke(p[0], p[1] - 4, 1, -PI / 2, 0.7, 120, ['#8a6fa8', '#b9a6cf'], 18);
@@ -7119,13 +7508,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* Mira do risco: uma seta que engrossa e esquenta conforme a força. */
     sling(c, r) {
-      const s = this.g.input.aim(); if (!s || r.over || r.charges <= 0 && !r.galaxy) return;
-      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo
+      const s = this.g.input.aim(); if (!s || r.over) return; const none = r.charges <= 0 && !r.galaxy;
+      const a = Math.atan2(s.y - s.y0, s.x - s.x0), w = 7 + 11 * s.q, col = none ? '#a79bb5' : s.gold ? '#ffd23a' : '#ff2338';          // vermelha; dourada dentro da janela de ângulo; cinza sem buzina
       c.save(); c.translate(s.x0, s.y0); c.rotate(a); const L = Math.hypot(s.x - s.x0, s.y - s.y0); c.lineCap = c.lineJoin = 'round';
       c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.strokeStyle = INK; c.lineWidth = w + 7; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
       c.beginPath(); c.moveTo(L + w * 1.9, 0); c.lineTo(L - w * 0.5, -w * 1.5); c.lineTo(L - w * 0.5, w * 1.5); c.closePath(); c.fillStyle = col; c.fill(); outline(c, 4);
       c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.restore();
+      if (none) { c.font = '800 20px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = INK; const x = clamp(s.x0, 70, this.g.view.w - 70), y = s.y0 + 34; c.strokeText('sem buzina', x, y); c.fillStyle = '#fff1d0'; c.fillText('sem buzina', x, y); }
     }
     /* Emblema da Galáxia: espiral girando, altitude cósmica e o tempo que resta. */
     countdown(c, v, left, alt) {
@@ -7478,9 +7868,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const { lerp, wrap, clamp } = CCR.math;
   const EVERY = 1 / 20, BACK = 3.2, AFTER = 1.7, KEEP = BACK + AFTER + 0.4, LEAST = 1.2;      // anotações por segundo; segundos antes e depois do momento
   /* Quanto cada acontecimento vale na escolha do melhor momento. */
-  const WORTH = { boom: 9, 'heist-win': 9, 'heist-hit': 7, 'hole-out': 9, 'cannon-gold': 8, comet: 8, 'cart-out': 8, 'booth-swap': 7, party: 7, bonk: 6, 'globe-out': 6, 'swirl-out': 6, constel: 6, 'hydrant-out': 5, ring: 5, keg: 5, barrel: 5, 'rock-top': 5, 'ferris-out': 4, fan: 4, planet: 3, cow: 3, popcorn: 3, lona: 2, tramp: 1, launch: 1 };
+  const WORTH = { boom: 9, busted: 9, 'twister-out': 9, 'gully-out': 8, 'gully-over': 5, 'heist-win': 9, 'heist-hit': 7, 'hole-out': 9, 'cannon-gold': 8, comet: 8, 'cart-out': 8, 'booth-swap': 7, party: 7, bonk: 6, 'globe-out': 6, 'swirl-out': 6, constel: 6, 'hydrant-out': 5, ring: 5, keg: 5, barrel: 5, 'rock-top': 5, 'ferris-out': 4, fan: 4, planet: 3, cow: 3, popcorn: 3, lona: 2, tramp: 1, launch: 1 };
   /* Reações repetidas no replay além das de cima (só efeito: nada aqui mexe em estrelas ou no cofre). */
-  const ALSO = { 'cannon-in': 1, 'cannon-out': 1, 'cart-in': 1, 'cart-pop': 1, 'hydrant-in': 1, 'hydrant-burst': 1, 'ferris-in': 1, 'globe-in': 1, 'swirl-in': 1, 'hole-in': 1, 'booth-in': 1, 'booth-out': 1, 'trapeze-in': 1, 'trapeze-out': 1, ouch: 1, snap: 1, fence: 1, crates: 1, nails: 1, trap: 1, rock: 1, cone: 1, barricade: 1, smash: 1, sat: 1, junk: 1, meteor: 1, break: 1, land: 1, boost: 1, flip: 1, tent: 1 };
+  const ALSO = { 'twister-in': 1, 'gully-in': 1, 'gully-net': 1, 'cannon-in': 1, 'cannon-out': 1, 'cart-in': 1, 'cart-pop': 1, 'hydrant-in': 1, 'hydrant-burst': 1, 'ferris-in': 1, 'globe-in': 1, 'swirl-in': 1, 'hole-in': 1, 'booth-in': 1, 'booth-out': 1, 'trapeze-in': 1, 'trapeze-out': 1, ouch: 1, snap: 1, fence: 1, crates: 1, nails: 1, trap: 1, rock: 1, cone: 1, barricade: 1, smash: 1, sat: 1, junk: 1, meteor: 1, break: 1, land: 1, boost: 1, flip: 1, tent: 1 };
   const BODY = ['x', 'y', 'a', 'vx', 'vy', 'w', 'touchT', 'wheelT'];
 
   class Replay {
@@ -7508,7 +7898,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g, r = g.run, v = g.view, W = r.world, items = [], pad = 420, H = r.held; let held = null;
       for (const it of W.items) { if (H && H.it === it) { held = Object.assign({}, H); held.i = items.length; } else if ((!it.on && !it.free) || it.x < v.left - pad - (it.w || 0) || it.x > v.right + pad || it.y < v.top - pad || it.y > v.bottom + pad) continue; const q = Object.assign({}, it); q.src = it; q.x0 = it.x; q.y0 = it.y; items.push(q); }
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
+      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
     }
     /* Separa o trecho do melhor momento. */
     cut() {
@@ -7523,7 +7913,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     open() {
       const g = this.g, r = g.run, W = r.world; if (this.on || !this.clip || g.inRun) return;
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
+      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, gaps: r.terrain.gaps, tw: r.tw, police: r.police, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
       this.on = true; r.over = true; this.box.hidden = false; g.ui.el.oficina.hidden = true; g.clearStage(); this.rewind(); this.tick(1e-4);
     }
     rewind() { const g = this.g, f = this.clip.frames[0]; this.pos = f.t; this.i = 0; this.e = 0; this.rest = 0; this.veh = ''; g.parts.clear(); g.queue.length = 0; g.trail.n = 0; g.flash = 0; g.t = f.clock; }
@@ -7546,7 +7936,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (const key of BODY) b[key] = lerp(f.b[key], n.b[key], k); b.a = f.b.a + wrap(n.b.a - f.b.a) * k;
       if (!n.map) { n.map = new Map(); for (const it of n.items) n.map.set(it.src, it); }
       for (const it of f.items) { const to = n.map.get(it.src), ok = to && to.k === it.k && Math.hypot(to.x0 - it.x0, to.y0 - it.y0) < 300; it.x = ok ? lerp(it.x0, to.x0, k) : it.x0; it.y = ok ? lerp(it.y0, to.y0, k) : it.y0; }
-      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
+      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.terrain.gaps = f.gaps; r.tw = f.tw; r.police = f.police; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
       r.held = f.held; if (f.held && f.held.i !== undefined) f.held.it = f.items[f.held.i];
       if (this.veh !== f.veh) { this.veh = f.veh; r.veh = CCR.vehicle(f.veh); g.rider.set(g.store.data.char, f.veh); }
       v.x = lerp(f.x, n.x, k); v.y = lerp(f.y, n.y, k); v.z = lerp(f.z, n.z, k); g.bounds();
@@ -7554,7 +7944,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     close() {
       if (!this.on) return; const g = this.g, r = g.run, K = this.keep, W = r.world; this.on = false; this.box.hidden = true;
       for (const k of BODY) r.body[k] = K.b[k];
-      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
+      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.terrain.gaps = K.gaps; r.tw = K.tw; r.police = K.police; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
       g.clearStage(); g.rider.set(g.store.data.char, g.store.data.vehicle); g.rider.reset(); g.cam.snap = true; g.sound.hush();
       if (g.state === 'SHOP') g.ui.el.oficina.hidden = false; g.ui.measure(); g.camera(1e-6, 1e-6);
     }
@@ -7911,7 +8301,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* ================= resumo animado ================= */
     openShop() {
-      const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? 'Fim da corrida' : 'Oficina do Circo';
+      const L = this.g.last, e = this.el; this.openAt = root.performance.now(); e.resumo.hidden = !L; e.oficina.classList.toggle('fim', !!L); e['o-titulo'].textContent = L ? (L.cause === 'preso' ? 'Preso!' : 'Fim da corrida') : 'Oficina do Circo';
       e['o-denovo'].hidden = !L; this.held = undefined; this.count = null; if (!L) return;
       const s = L.s, wallet = this.g.store.data.stars, rows = [['r-dist', s.distance, 0.8, L.rec.distance && s.distance > 0 && 'o-titulo'], ['r-alt', s.altitude, 0.5, L.rec.altitude && s.altitude > 0 && 's-alt'], ['r-combo', s.combo, 0.35, L.rec.combo && s.combo > 0 && 's-combo'], ['r-est', s.stars, 0.55, '']];
       for (const k of ['s-alt', 's-combo']) e[k].hidden = true; for (const r of rows) e[r[0]].textContent = '0';
@@ -7968,7 +8358,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-hit': 'batida no caminhão', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
@@ -8183,7 +8573,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     after(dt) {
       this.tele.step(dt);
       const r = this.g.run.over && this.tele.on ? this.tele.end() : null;
-      if (this.g.run.over && !this.g.robot) this.log.end('parou', Date.now(), r && r.fun);
+      if (this.g.run.over && !this.g.robot) this.log.end(this.g.run.cause || 'parou', Date.now(), r && r.fun);
       if (r && (r.bot || this.data.on)) { if (r.t > 3) { if (r.bot) this.mark(r.d, r.a, true); if (this.data.test) { this.data.runs = []; this.data.test = false; } this.data.runs.push(r); while (this.data.runs.length > T.KEEP) this.data.runs.shift(); this.zones = null; this.save(); this.refresh(); } }
     }
 
@@ -8455,7 +8845,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
@@ -8601,7 +8991,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (this.state === 'LAUNCH' && !r.started) ox = 0.20 * v.w / z;
         m.k = damp(m.k, 1, 6, dt);
       }
-      const W = v.w / z, ahead = T.base(b.x + W * 0.34), gref = this.state === 'LAUNCH' ? lerp(T.base(b.x), ahead, 0.55) : lerp(T.base(b.x), ahead, 0.4);
+      const W = v.w / z, ahead = T.base(b.x + W * 0.34), deep = r.held && r.held.k === 'gully' ? (v.tall ? 210 : 330) : 0, gref = deep + (this.state === 'LAUNCH' ? lerp(T.base(b.x), ahead, 0.55) : lerp(T.base(b.x), ahead, 0.4));
       if (m.snap) { m.z = z; m.ox = ox; m.oy = oy; m.gy = gref; m.k = this.inRun ? 1 : 0; m.snap = false; }
       m.z = damp(m.z, z, rate, dt); m.ox = damp(m.ox, ox, rate + 0.8, dt); m.oy = damp(m.oy, oy, rate + 0.8, dt); m.gy = damp(m.gy, gref, 9, Math.max(sim, dt * 0.2));
       m.punch = damp(m.punch, 0, 5.5, dt); m.shake = Math.max(0, m.shake - dt * 1.7);
@@ -8648,7 +9038,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);
-      this.scene.ground(c, v, T, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
+      this.scene.ground(c, v, T, t); CCR.perilsArt.gullies(c, T, v, t); this.scene.marks(c, v, T, this.store.data.best.distance, t, this.challenge && !this.robot ? this.challenge.dist : 0);
       for (let pass = 0; pass < 2; pass++) for (const it of items) {          // primeiro as peças do chão, depois o que flutua
         if (!it.on && !it.free) continue;
         const floats = it.k === 'card' || it.k === 'keg' || it.k === 'ticket' || it.k === 'star' || it.k === 'horn' || it.k === 'spray' || it.k === 'gift' || it.k === 'ring' || it.free; if (floats !== (pass === 1)) continue;
@@ -8658,7 +9048,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       }
       if (this.dev) this.dev.draw(c, v);
       CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
-      CCR.heistArt.draw(c, r, v, t);
+      CCR.perilsArt.twister(c, r, v, t, false);
+      CCR.heistArt.draw(c, r, v, t); CCR.perilsArt.police(c, r, v, t);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
@@ -8668,6 +9059,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (H && H.k === 'cannon' && !this.robot) circusArt.aim(c, H.it, H, CCR.circus.goldZone(this.run), t);
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       if (H && (H.k === 'swirl' || H.k === 'booth')) chaosArt.draw(c, H.it, t, 'front');
+      CCR.perilsArt.twister(c, r, v, t, true);                       // as voltas da frente passam por cima dele
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

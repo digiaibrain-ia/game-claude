@@ -35,12 +35,12 @@
 
   /* ---------- terreno ---------- */
   class Terrain {
-    constructor() { this.ramps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
+    constructor() { this.ramps = []; this.gaps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)
 
     reset(seed) {
       const r = rng(seed ^ 0x51ED27);
       this.p1 = r() * TAU; this.p2 = r() * TAU; this.p3 = r() * TAU;
-      this.ramps.length = 0;
+      this.ramps.length = 0; this.gaps.length = 0;
     }
 
     /* Altura (y) do chão sem as rampas de madeira. */
@@ -74,6 +74,15 @@
     /* Altura do chão em x para um corpo cujo centro está em cx. O lado do centro importa
        nos degraus: quem já passou da ponta da rampa não esbarra mais nela por trás. */
     height(x, cx) {
+      const g = this.gaps.length ? this.gapAt(cx === undefined ? x : cx) : null;
+      return g ? this.base(x) + g.depth : this.top(x, cx);
+    }
+    /* Ribanceira aberta em x (com folga `pad`), ou null. A que já engoliu alguém fica tampada com uma lona (`shut`). */
+    gapAt(x, pad) { const p = pad || 0; for (let i = 0; i < this.gaps.length; i++) { const g = this.gaps[i]; if (!g.shut && x > g.x0 - p && x < g.x1 + p) return g; } return null; }
+    /* Quem anda pela pista (caminhão, viatura, pedra) salta a ribanceira: altura do salto em x. */
+    leap(x) { const g = this.gapAt(x, 90); return g ? Math.sin((x - g.x0 + 90) / (g.x1 - g.x0 + 180) * Math.PI) * 150 : 0; }
+    /* Altura da pista com as rampas, como se não houvesse ribanceira. */
+    top(x, cx) {
       if (cx === undefined) cx = x;
       if (cx > 0) { if (x <= 0) x = 0.01; } else if (x > 0) x = 0;
       let y = this.base(x);
