@@ -208,3 +208,6 @@ Regras em `www/js/wind.js`, desenho em `www/js/wind-art.js`, números em `CCR.CF
 
 ## Assalto à bilheteria
 Regras em `www/js/heist.js`, desenho em `www/js/heist-art.js` e números em `CCR.CFG.HEIST`.
+
+## Log técnico
+Coletor em `www/js/log.js`, gerenciador em `www/logs_v1.0.html` e guia em `docs/LOG.md`.

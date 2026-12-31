@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logs - clown-chaos-rider</title>
+<!-- Gerenciador de logs (ferramenta de desenvolvedor). SÓ LÊ: recebe os eventos do coletor (js/log.js)
+     pelo canal e pela cópia no aparelho, ou abre um JSON exportado/copiado. Não comanda nada no jogo.
+     Funciona sem internet e sem biblioteca. Versão nova = arquivo novo (logs_v1.1.html). -->
+<style>
+:root{color-scheme:light dark;--f:#fff;--t:#16181d;--s:#f1f2f5;--l:#d5d8df;--ok:#17803d;--info:#6b7280;--aviso:#b45309;--falha:#c81e1e;--foco:#2563eb}
+@media (prefers-color-scheme:dark){:root{--f:#15171c;--t:#e8eaf0;--s:#1f222a;--l:#353a46;--ok:#4ade80;--info:#9ca3af;--aviso:#fbbf24;--falha:#f87171;--foco:#60a5fa}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header,.filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--l)}
+h1{font-size:16px;margin:0 8px 0 0}
+.chip{background:var(--s);border-radius:99px;padding:4px 10px;border:1px solid var(--l)}
+button,select,input,label.abre{font:inherit;color:inherit;background:var(--s);border:1px solid var(--l);border-radius:8px;padding:7px 12px;min-height:38px;cursor:pointer}
+:focus-visible{outline:3px solid var(--foco);outline-offset:1px}
+[aria-pressed=true]{border-color:var(--foco);font-weight:600}
+input[type=search]{cursor:text;min-width:160px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#rol{flex:1;overflow:auto;min-height:80px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--l);vertical-align:top;white-space:nowrap}td.ev{white-space:normal;width:100%}
+th{position:sticky;top:0;background:var(--s)}tr[data-i]{cursor:pointer;border-left:4px solid transparent}tr.falha{border-left-color:var(--falha)}tr.aviso{border-left-color:var(--aviso)}tr.sel{background:var(--s)}
+.r-ok{color:var(--ok)}.r-info{color:var(--info)}.r-aviso{color:var(--aviso);font-weight:600}.r-falha{color:var(--falha);font-weight:700}
+#div{height:10px;background:var(--l);cursor:row-resize;touch-action:none}
+#det{height:180px;overflow:auto;margin:0;padding:8px 10px;background:var(--s);white-space:pre-wrap;word-break:break-word}
+#div[hidden],#det[hidden],#tra[hidden],#res[hidden],#leg[hidden],#lin[hidden]{display:none}
+#lin{flex:1;display:flex;flex-direction:column;min-height:0}
+.painel{flex:1;overflow:auto;padding:8px 12px}details{border:1px solid var(--l);border-radius:8px;padding:6px 10px;margin:0 0 8px}summary{cursor:pointer}
+#menu{position:fixed;inset:auto 10px auto auto;top:52px;margin:0;border:1px solid var(--l);border-radius:10px;background:var(--f);color:var(--t);padding:6px}#menu button{display:block;width:100%;margin:4px 0}
+#colar{border:1px solid var(--l);border-radius:10px;background:var(--f);color:var(--t);width:min(640px,94vw)}#colar textarea{width:100%;height:40vh;background:var(--s);color:var(--t)}
+#impresso{display:none}
+@media print{body{height:auto;display:block;background:#fff;color:#000}body>*:not(#impresso){display:none}#impresso{display:block;white-space:pre-wrap;word-break:break-word;font:11px/1.4 ui-monospace,monospace}}
+</style>
+</head>
+<body>
+<header>
+  <h1>clown-chaos-rider</h1>
+  <span class="chip" id="c-ev"></span><span class="chip r-falha" id="c-fa"></span><span class="chip r-aviso" id="c-av"></span><span class="chip" id="c-tr"></span><span class="chip" id="c-ma"></span><span class="chip" id="c-ca" title="O canal só recebe se o jogo estiver aberto em outra aba deste navegador"></span>
+  <button id="exp" title="Salvar o registro em JSON, Markdown ou PDF" aria-haspopup="true">Exportar ▾</button>
+  <label class="abre" title="Abrir um JSON exportado">Abrir JSON<input id="arq" type="file" accept=".json,.txt,application/json" hidden></label>
+  <button id="b-colar" title="Colar o texto do botão Copiar log do jogo">Colar log</button>
+</header>
+<div class="filtros" role="toolbar" aria-label="Filtros">
+  <button data-aba="lin" aria-pressed="true">Linha do tempo</button><button data-aba="tra" aria-pressed="false" title="Cada travada ou falha com o que veio antes">Travadas e falhas</button><button data-aba="res" aria-pressed="false">Resumo</button><button data-aba="leg" aria-pressed="false">Legenda</button>
+  <select id="f-card" title="Card: de qual parte do jogo"><option value="">Card: todos</option></select>
+  <select id="f-tipo" title="Tipo de evento"><option value="">Tipo: todos</option></select>
+  <select id="f-res" title="Resultado"><option value="">Resultado: todos</option><option value="ruim">Só avisos e falhas</option><option value="falha">Só falhas</option><option value="aviso">Só avisos</option><option value="ok">Só ok</option></select>
+  <input id="f-txt" type="search" placeholder="Buscar texto" aria-label="Buscar texto">
+  <button id="agr" aria-pressed="false" title="3 ou mais avisos ou falhas iguais viram uma linha">Agrupar repetidos</button>
+  <button id="seg" aria-pressed="true" title="Rolar sozinho até o fim">Seguir o fim</button>
+  <button id="pau" aria-pressed="false" title="Para de redesenhar; os eventos continuam chegando">Pausar tela</button>
+  <button id="mar" title="Marcar este instante (tecla M)">📍 Marcar instante</button>
+  <select id="f-esc" title="O que mostrar e exportar"><option value="tudo">Mostrar: tudo</option><option value="marca">Só desde a marca</option></select>
+  <button id="ano" title="Escrever uma anotação na linha do tempo">➕ Anotação</button>
+  <button id="lim" title="Limpa só esta tela; nada é apagado no jogo">Limpar tela</button>
+</div>
+<main>
+  <section id="lin">
+    <div id="rol"><table><thead><tr><th>Hora</th><th title="Tempo desde o evento anterior">Δ</th><th>Card</th><th>Tipo</th><th>Res.</th><th>Evento</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div id="div" role="separator" aria-label="Arraste para mudar a altura do detalhe" tabindex="0" hidden></div>
+    <pre id="det" tabindex="0" hidden></pre>
+  </section>
+  <section id="tra" class="painel" hidden></section>
+  <section id="res" class="painel" hidden></section>
+  <section id="leg" class="painel" hidden>
+    <h2>Resultado</h2><p><b class="r-ok">ok</b> deu certo. <b class="r-info">info</b> só registro. <b class="r-aviso">aviso</b> estranho ou lento. <b class="r-falha">falha</b> quebrou ou travou.</p>
+    <h2>Card</h2><p>sessao: abrir, fechar e segundo plano. menu: troca de tela. corrida: começo, fim e o que aconteceu. controle: toques, riscos e Gás. sistema: erros, travadas, rede e pulso. loja: compras. testador: suas anotações.</p>
+    <h2>Tipo</h2><p>abertura, nao-fechou, aba, tela, inicio, evento, fim, parada (corrida que não anda), toque, gesto, cancelado, gas, erro, travada (o relógio atrasou), tarefa-longa, rede, salvar, compra, pulso, anotacao, marca.</p>
+  </section>
+</main>
+<div id="menu" popover="manual" role="menu"><button data-x="json" role="menuitem">JSON</button><button data-x="md" role="menuitem">Markdown</button><button data-x="pdf" role="menuitem">PDF (imprimir)</button></div>
+<dialog id="colar"><p>Cole aqui o texto do botão "Copiar log".</p><textarea aria-label="Texto do log"></textarea><p><button id="c-ok">Abrir</button> <button id="c-nao">Fechar</button></p></dialog>
+<div id="impresso"></div>
+<script>
+'use strict';
+(function () {
+  const APP = 'clown-chaos-rider', KEY = 'clown-chaos-rider:log-tec', MARCA = 'clown-chaos-rider:log-marca';
+  const $ = s => document.querySelector(s), todos = new Map(), apagados = new Set();
+  let marca = null, pausado = false, sel = null, sujo = true, aberto = 0, linhas = [];
+  try { marca = localStorage.getItem(MARCA); } catch (e) { marca = null; }
+  const chave = e => e.sessao + ':' + e.n;
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const RES = ['ok', 'info', 'aviso', 'falha'], res = e => (RES.indexOf(e.res) < 0 ? 'info' : e.res);
+  function junta(list) {
+    let novo = false;
+    for (const e of Array.isArray(list) ? list : []) { if (!e || !e.t || !e.sessao) continue; const k = chave(e); if (!todos.has(k) && !apagados.has(k)) { todos.set(k, e); novo = true; } }
+    if (novo) sujo = true;
+  }
+  const ordenados = () => Array.from(todos.values()).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : a.n - b.n));
+  const noEscopo = () => { const l = ordenados(); return $('#f-esc').value === 'marca' && marca ? l.filter(e => e.t >= marca) : l; };
+  function filtrados() {
+    const c = $('#f-card').value, t = $('#f-tipo').value, r = $('#f-res').value, q = $('#f-txt').value.toLowerCase();
+    return noEscopo().filter(e => (!c || e.card === c) && (!t || e.tipo === t) && (!r || (r === 'ruim' ? e.res === 'aviso' || e.res === 'falha' : e.res === r)) && (!q || JSON.stringify(e).toLowerCase().includes(q)));
+  }
+  /* avisos e falhas iguais (3 ou mais) viram uma linha só; números não contam na comparação */
+  const igual = e => `${e.card}|${e.tipo}|${res(e)}|${String(e.acao).replace(/\d+([.,]\d+)?/g, '#')}`;
+  const ruim = e => e.res === 'aviso' || e.res === 'falha';
+  function agrupa(list) {
+    const g = new Map(); for (const e of list) if (ruim(e)) { const k = igual(e); if (!g.has(k)) g.set(k, []); g.get(k).push(e); }
+    const feito = new Set(), out = [];
+    for (const e of list) { const k = igual(e), v = ruim(e) && g.get(k); if (!v || v.length < 3) out.push({ e }); else if (!feito.has(k)) { feito.add(k); out.push({ e, vezes: v.length, ate: v[v.length - 1].t }); } }
+    return out;
+  }
+  const hora = t => { const d = new Date(t); return isNaN(d) ? '?' : d.toLocaleTimeString('pt-BR') + '.' + String(d.getMilliseconds()).padStart(3, '0'); };
+  const delta = (a, b) => { const ms = a ? new Date(b) - new Date(a) : 0; return ms < 1000 ? '+' + ms + ' ms' : '+' + (ms / 1000).toFixed(1).replace('.', ',') + ' s'; };
+  const TRAVA = e => e.res === 'falha' || e.tipo === 'travada' || e.tipo === 'tarefa-longa' || e.tipo === 'marca' || e.tipo === 'cancelado';
+
+  function resumo(list) {
+    const conta = k => list.reduce((a, e) => { a[e[k]] = (a[e[k]] || 0) + 1; return a; }, {});
+    const reps = {}; for (const e of list) if (ruim(e)) { const k = igual(e); (reps[k] = reps[k] || { card: e.card, tipo: e.tipo, res: e.res, acao: e.acao, vezes: 0 }).vezes++; }
+    const de = list.length ? list[0].t : null, ate = list.length ? list[list.length - 1].t : null;
+    return { total: list.length, sessoes: Object.keys(conta('sessao')).length, de, ate, duracaoS: de ? Math.round((new Date(ate) - new Date(de)) / 1000) : 0, resultado: conta('res'), tipo: conta('tipo'), card: conta('card'), versoes: Object.keys(conta('v')), maisRepetidos: Object.values(reps).sort((a, b) => b.vezes - a.vezes).slice(0, 10) };
+  }
+  const antesDe = (all, e) => { const i = all.indexOf(e); return all.slice(Math.max(0, i - 12), i).reverse(); };
+  const casos = all => all.filter(TRAVA).slice(-40).reverse();
+
+  function desenha() {
+    if (pausado || !sujo) return; sujo = false;
+    const all = noEscopo();
+    for (const [id, k, nome] of [['#f-card', 'card', 'Card'], ['#f-tipo', 'tipo', 'Tipo']]) {
+      const s = $(id), v = s.value, ops = Array.from(new Set(all.map(e => e[k]))).sort();
+      s.innerHTML = `<option value="">${nome}: todos</option>` + ops.map(o => `<option>${esc(o)}</option>`).join(''); s.value = ops.indexOf(v) < 0 ? '' : v;
+    }
+    const trav = all.filter(e => e.tipo === 'travada' || e.tipo === 'tarefa-longa');
+    $('#c-ev').textContent = `${all.length} eventos`; $('#c-fa').textContent = `${all.filter(e => e.res === 'falha').length} falhas`; $('#c-av').textContent = `${all.filter(e => e.res === 'aviso').length} avisos`;
+    $('#c-tr').textContent = `${trav.length} travadas`; $('#c-ma').textContent = `maior parada ${trav.reduce((m, e) => Math.max(m, (e.det && e.det.ms) || 0), 0)} ms`;
+    const list = filtrados(), rows = $('#agr').getAttribute('aria-pressed') === 'true' ? agrupa(list) : list.map(e => ({ e }));
+    linhas = rows.slice(-1500);
+    $('#tb').innerHTML = linhas.map((r, i) => { const e = r.e; return `<tr data-i="${i}" tabindex="0" class="${res(e)}${sel === chave(e) ? ' sel' : ''}"><td>${hora(e.t)}${r.vezes ? '<br>até ' + hora(r.ate) : ''}</td><td>${delta(i ? linhas[i - 1].e.t : null, e.t)}</td><td>${esc(e.card)}</td><td>${esc(e.tipo)}</td><td class="r-${res(e)}">${res(e)}</td><td class="ev">${r.vezes ? '<b>×' + r.vezes + '</b> ' : ''}${esc(e.acao)}${e.modo === 'robo' ? ' (robô)' : ''}</td></tr>`; }).join('');
+    $('#tra').innerHTML = casos(all).map(e => `<details><summary><b class="r-${res(e)}">${res(e)}</b> ${hora(e.t)} ${esc(e.acao)}</summary><p>${esc(JSON.stringify(e.det))}</p><ol>${antesDe(all, e).map(a => `<li class="r-${res(a)}">${hora(a.t)} ${esc(a.card)}/${esc(a.tipo)}: ${esc(a.acao)}</li>`).join('')}</ol></details>`).join('') || '<p>Nenhuma travada nem falha.</p>';
+    const s = resumo(all), par = o => Object.entries(o).map(([k, v]) => `${esc(k)}: ${v}`).join(', ');
+    $('#res').innerHTML = `<p>${s.total} eventos, ${s.sessoes} sessões, de ${esc(s.de)} até ${esc(s.ate)} (${s.duracaoS} s). Versões: ${esc(s.versoes.join(', '))}</p><p>Resultado: ${par(s.resultado)}</p><p>Tipo: ${par(s.tipo)}</p><p>Card: ${par(s.card)}</p><h2>Falhas e avisos mais repetidos</h2><ol>${s.maisRepetidos.map(r => `<li class="r-${r.res}">${r.vezes}× ${esc(r.acao)}</li>`).join('')}</ol>`;
+    if ($('#seg').getAttribute('aria-pressed') === 'true') { $('#rol').scrollTop = $('#rol').scrollHeight; aberto = $('#rol').scrollTop; }
+  }
+
+  /* ---------- exportar ---------- */
+  const carimbo = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+  const comoJson = () => { const list = noEscopo(); return JSON.stringify({ formato: 'bt2-dev-obs/1', gerador: 'logs_v1.0.html', geradoEm: new Date().toISOString(), filtro: { escopo: $('#f-esc').value, marcaEm: marca }, resumo: resumo(list), eventos: list }, null, 1); };
+  function comoMd() {
+    const all = noEscopo(), s = resumo(all), lin = e => `- ${hora(e.t)} [${res(e)}] ${e.card}/${e.tipo}: ${String(e.acao).replace(/\n/g, ' ')}`;
+    return [`# Logs ${APP}`, '', `Eventos: ${s.total}; sessões: ${s.sessoes}; de ${s.de} até ${s.ate}; duração ${s.duracaoS} s; versões: ${s.versoes.join(', ')}`, `Resultado: ${JSON.stringify(s.resultado)}`, '', '## Mais repetidos', ...s.maisRepetidos.map(r => `- ${r.vezes}× [${r.res}] ${r.acao}`),
+      '', '## Travadas e falhas (com os 12 eventos de antes, mais novo primeiro)', ...casos(all).flatMap(e => ['', `### ${hora(e.t)} ${e.acao}`, ...(e.det ? [JSON.stringify(e.det)] : []), ...antesDe(all, e).map(lin)]),
+      '', '## Linha do tempo (repetidos agrupados)', ...agrupa(all).map(r => lin(r.e) + (r.vezes ? ` (×${r.vezes}, até ${hora(r.ate)})` : ''))].join('\n');
+  }
+  function baixa(nome, texto, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  const menu = $('#menu'), fecha = () => { try { menu.hidePopover(); } catch (e) { /* já fechado */ } };
+  $('#exp').onclick = ev => { ev.stopPropagation(); try { if (menu.matches(':popover-open')) menu.hidePopover(); else menu.showPopover(); } catch (e) { console.warn(e); } };
+  menu.onclick = ev => {
+    ev.stopPropagation(); const x = ev.target.dataset.x; if (!x) return; fecha();
+    try {
+      if (x === 'json') baixa(`${APP}_logs_${carimbo()}.json`, comoJson(), 'application/json');
+      else if (x === 'md') baixa(`${APP}_logs_${carimbo()}.md`, comoMd(), 'text/markdown');
+      else { $('#impresso').textContent = comoMd(); window.print(); }
+    } catch (e) { console.warn(e); }
+  };
+  document.addEventListener('click', fecha);
+
+  /* ---------- abrir, anotar, marcar ---------- */
+  function abre(texto) { try { const o = JSON.parse(String(texto).replace(/^\ufeff/, '').trim()); apagados.clear(); junta(Array.isArray(o) ? o : o.eventos); desenha(); return true; } catch (e) { $('#c-ca').textContent = 'o texto não é um log válido'; return false; } }
+  $('#arq').onchange = ev => { const f = ev.target.files[0]; if (f) f.text().then(abre); ev.target.value = ''; };
+  $('#b-colar').onclick = () => $('#colar').showModal();
+  $('#c-nao').onclick = () => $('#colar').close();
+  $('#c-ok').onclick = () => { if (abre($('#colar textarea').value)) { $('#colar textarea').value = ''; $('#colar').close(); } };
+  let meus = 0;
+  const proprio = (tipo, acao) => junta([{ sessao: 'testador-' + Date.now(), n: ++meus, t: new Date().toISOString(), app: APP, card: 'testador', tipo, acao, res: 'info', det: null, v: '-', modo: 'jogador' }]);
+  const marcar = () => { marca = new Date().toISOString(); try { localStorage.setItem(MARCA, marca); } catch (e) { /* sem disco */ } proprio('marca', 'Instante marcado'); desenha(); };
+  $('#mar').onclick = marcar;
+  $('#ano').onclick = () => { const d = document.createElement('dialog'); d.innerHTML = '<form method="dialog"><p><input aria-label="Anotação" size="40"></p><button value="ok">Anotar</button></form>'; document.body.appendChild(d); d.onclose = () => { const t = d.querySelector('input').value.trim(); if (t) { proprio('anotacao', t); desenha(); } d.remove(); }; d.showModal(); };
+  $('#lim').onclick = () => { for (const k of todos.keys()) apagados.add(k); todos.clear(); sel = null; detalhe(null); sujo = true; desenha(); };
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecha(); else if ((ev.key === 'm' || ev.key === 'M') && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) marcar(); else if (ev.key === 'Enter' && ev.target.matches('tr[data-i]')) ev.target.click(); });
+
+  /* ---------- tabela, detalhe e abas ---------- */
+  function detalhe(e) { const d = $('#det'), some = !e; d.hidden = $('#div').hidden = some; d.textContent = some ? '' : JSON.stringify(e, null, 2); }
+  $('#tb').onclick = ev => { const tr = ev.target.closest('tr[data-i]'); if (!tr) return; const e = linhas[tr.dataset.i].e; sel = sel === chave(e) ? null : chave(e); detalhe(sel ? e : null); $('#seg').setAttribute('aria-pressed', 'false'); sujo = true; desenha(); };
+  const altura = h => { $('#det').style.height = Math.max(60, Math.min(window.innerHeight * 0.7, h)) + 'px'; };
+  $('#div').onpointerdown = ev => { const y = ev.clientY, h = $('#det').offsetHeight, m = e => altura(h + y - e.clientY), u = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); }; addEventListener('pointermove', m); addEventListener('pointerup', u); };
+  $('#div').onkeydown = ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { altura($('#det').offsetHeight + (ev.key === 'ArrowUp' ? 30 : -30)); ev.preventDefault(); } };
+  $('#rol').onscroll = () => { const r = $('#rol'); if (r.scrollTop < aberto - 30) $('#seg').setAttribute('aria-pressed', 'false'); };
+  for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => { for (const o of document.querySelectorAll('[data-aba]')) { o.setAttribute('aria-pressed', String(o === b)); $('#' + o.dataset.aba).hidden = o !== b; } };
+  for (const id of ['#agr', '#seg', '#pau']) $(id).onclick = () => { const b = $(id), on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); if (id === '#pau') pausado = on; sujo = true; desenha(); };
+  for (const id of ['#f-card', '#f-tipo', '#f-res', '#f-txt', '#f-esc']) $(id).oninput = () => { sujo = true; desenha(); };
+  /* no toque não existe dica ao passar o mouse: segurar o dedo num controle mostra a dica */
+  let segura = 0;
+  document.addEventListener('pointerdown', ev => { const el = ev.pointerType === 'touch' && ev.target.closest('[title]'); if (el) segura = setTimeout(() => { $('#c-ca').textContent = el.title; }, 500); });
+  document.addEventListener('pointerup', () => clearTimeout(segura));
+
+  /* ---------- fontes dos eventos ---------- */
+  const doDisco = () => { try { junta(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* sem cópia */ } };
+  $('#c-ca').textContent = 'canal: esperando o jogo';
+  if (window.BroadcastChannel) {
+    const c = new BroadcastChannel('ccr-dev-obs');
+    c.onmessage = m => { const d = m.data || {}; if (d.k === 'ev') junta([d.e]); else if (d.k === 'backlog') junta(d.eventos); else return; $('#c-ca').textContent = 'canal: ligado'; };
+    c.postMessage({ k: 'pede' });
+  }
+  doDisco(); addEventListener('storage', doDisco); setInterval(doDisco, 4000); setInterval(desenha, 400); desenha();
+  window.__logs = { todos, abre, comoJson, comoMd, desenha };
+})();
+</script>
+</body>
+</html>

@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.18.0 (31/12/2026)
+- **Log técnico:** o jogo anota toques, telas, corridas, Gás, erros e travadas, para achar o que aconteceu antes de um problema. Fica só no aparelho.
+- **Copiar log** no painel DEV (em "Mais") e **gerenciador de logs** em `www/logs_v1.0.html`. Guia em docs/LOG.md.
+- O log do botão Jogador continua como estava.
+
 ## 0.17.0 (31/12/2026)
 - **Novo INDI:** ritmo 25, caos no solo 25, variedade 20, habilidade 15 e recompensa 15. Regras em docs/INDI.md.
 - O log do jogador mostra a nota de cada partida e a média.

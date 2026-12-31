@@ -45,7 +45,7 @@
       this.seed = this.newSeed();
       this.challenge = null; this.passed = false; this.tally = {};      // desafio aceito, se já passou da marca e o que aconteceu na corrida
       this.juice = CCR.juice(this); this.pose = null; this.replay = null;
-      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (CCR.LOG) CCR.LOG.evento(e); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -60,6 +60,7 @@
       props.prepare(clamp(this.dpr * 0.85, 1, 1.7)); circusArt.prepare(); chaosArt.prepare(); this.scene.prepare();
       this.card = new CCR.Card(this); this.replay = new CCR.Replay(this); this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) { this.dev = new CCR.Dev(this); this.player = new CCR.Player(this); }
+      if (CCR.LOG) CCR.LOG.jogo(this);
       this.idle(); this.go('MENU'); this.card.fromLink();
       root.addEventListener('pagehide', () => this.bank());
       doc.addEventListener('visibilitychange', () => {
@@ -80,6 +81,7 @@
       this.state = next; this.stateT = 0; this.paused = false;
       if (!RUNNING[next]) { this.sound.hush(); this.frozen = this.slow = 0; }
       this.ui.show(next, old); if (this.dev) this.dev.show(next);
+      if (CCR.LOG && !this.robot) CCR.LOG.contexto({ rota: next });
       return true;
     }
 
@@ -108,6 +110,7 @@
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
       if (this.dev) this.dev.started(this.robot);
+      if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', again ? 'Corrida recomeçada' : 'Corrida começou', 'info', { veiculo: d.vehicle, pista: this.seed, primeira: this.run.first });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
     }
@@ -131,6 +134,7 @@
       this.counting = false; this.last = { s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
+      if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
       if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
       if (this.last.duel) this.ui.toast(this.last.duel.won ? 'Desafio vencido! Mande o seu de volta' : `Faltaram ${CCR.Card.fmt(this.last.duel.goal - s.distance + 1)} m para vencer o desafio`);
     }
@@ -140,7 +144,7 @@
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { if (CCR.LOG && this.inRun && !this.robot) CCR.LOG.reg('corrida', 'fim', 'Saiu no meio da corrida', 'info', { m: this.run.distance, t: Math.round(this.run.t) }); if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
@@ -174,6 +178,7 @@
       if (doc.hidden) return;
       if (this.dev && this.dev.work(26)) return;            // comparando posicionamentos: a cena espera
       if (this.dev && this.inRun && !this.paused && !this.robot) this.dev.log.frame(real);
+      if (CCR.LOG) CCR.LOG.quadro(this, real);
       const fast = this.robot ? this.dev.speed : 1;
       for (let i = 0; i < fast; i++) this.tick(Math.min(real, 1 / 20));
       this.draw();

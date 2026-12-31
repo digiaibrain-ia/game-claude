@@ -95,6 +95,6 @@
     R.slice(-6).forEach((r, i, a) => L.push(`${R.length - a.length + i + 1}) ${name(r.veiculo)}: ${r.s} s, ${r.d} m, alt ${r.a} m, ${r.estrelas} estrelas, fim ${r.fase || '?'} (${r.fim})` + (r.volta ? `, voltou em ${r.volta} s` : '') + ' | ' + (Object.keys(r.c).map(k => `${k} ${r.c[k]}`).join(', ') || 'nada')));
     return L.join('\n');
   };
-  PlayLog.KEY = KEY; PlayLog.KEEP = KEEP;
+  PlayLog.KEY = KEY; PlayLog.KEEP = KEEP; PlayLog.COUNT = COUNT;
   CCR.PlayLog = PlayLog;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

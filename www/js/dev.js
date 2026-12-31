@@ -22,6 +22,7 @@
     <div class="d-linha"><button data-d="exporta">Relatório</button><button data-d="mais" aria-expanded="false">Mais</button></div>
     <textarea class="d-texto" readonly hidden aria-label="Relatório"></textarea>
     <div class="d-mais" hidden>
+    <button data-d="tec">Copiar log</button>
     <button data-d="auto" aria-pressed="false">Assistir ao robô</button><span class="d-vel" role="group" aria-label="Velocidade da simulação">${SPEEDS.map(s => `<button data-v="${s}" aria-pressed="${s === 1}">${s}x</button>`).join('')}</span>
     <button data-d="linhas" aria-pressed="false">Mostrar trajetórias</button>
     <dl class="d-num"><div><dt>Partidas</dt><dd data-n="n">0</dd></div><div><dt>Distância Média</dt><dd data-n="d">0 m</dd></div><div><dt>Altitude Média</dt><dd data-n="a">0 m</dd></div><div><dt>Taxa de Coleta</dt><dd data-n="p">0%</dd></div><div class="d-fun"><dt>Índice de Diversão</dt><dd data-n="f">0</dd></div></dl>
@@ -52,7 +53,7 @@
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
       on('mais', () => this.expand(this.more.hidden));
-      on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
+      on('aplica', () => this.learn()); on('exporta', () => this.report()); on('tec', () => this.share(CCR.LOG.texto(), 'Log técnico')); on('padrao', () => this.reset());
       const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
       this.speedBtn = m.querySelector('[data-m=vel]');
       m.querySelector('#b-parar').onclick = () => { this.g.sound.tap(); this.stop(); };
