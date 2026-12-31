@@ -101,6 +101,9 @@
     GAS: 1700, GAS_V: 1250, GAS_WEAR: 0.15, GAS_LOW: 0.3, GAS_T: 0.06, FUEL_REGEN: 1.0, GAS_MIN: 0.35, GAS_AIR: 240, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 8, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
+    /* Gás segurado no alto: depois de DIVE_T s mergulha (DIVE px/s², até DIVE_V px/s) para achar a pista.
+       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s. */
+    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 4,
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
        Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta

@@ -79,7 +79,7 @@
   const limpar = () => { eventos.length = 0; sujo = false; por(KEY, []); };
 
   /* ---------- o que se observa na página ---------- */
-  let ultimoBatimento = agora(), pular = 0, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
+  let ultimoBatimento = agora(), pular = 12, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
   const nomeDe = el => el.id ? '#' + el.id : el.getAttribute && el.getAttribute('data-d') ? 'dev:' + el.getAttribute('data-d') : el.getAttribute && el.getAttribute('data-m') ? 'mini:' + el.getAttribute('data-m') : (el.tagName || '?').toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
 
   function observar() {
@@ -97,7 +97,7 @@
       const px = Math.round(Math.hypot(ev.clientX - d.x, ev.clientY - d.y)), dur = Math.round(agora() - d.t0);
       reg('controle', 'gesto', (px > 24 ? 'Risco de ' + px + ' px' : dur > 300 ? 'Dedo segurado por ' + dur + ' ms' : 'Toque na tela'), d.ms > 500 ? 'falha' : d.ms > 150 ? 'aviso' : 'info', { px, dur, reacao: d.ms, dx: Math.round(ev.clientX - d.x), dy: Math.round(ev.clientY - d.y), rota });
     }), { capture: true, passive: true });
-    doc.addEventListener('pointercancel', tenta(() => { dedo = null; reg('controle', 'cancelado', 'O aparelho cancelou o toque', 'aviso', { rota }); }), { capture: true, passive: true });
+    doc.addEventListener('pointercancel', tenta(() => { const d = dedo; dedo = null; if (d && d.el.tagName === 'CANVAS' && jogo && jogo.inRun) reg('controle', 'cancelado', 'O aparelho cancelou o toque no meio da corrida', 'aviso', { rota }); }), { capture: true, passive: true });      // fora da corrida é só a pessoa rolando a tela
 
     root.addEventListener('error', tenta(ev => reg('sistema', 'erro', 'Erro no jogo: ' + corta(ev.message, 120), 'falha', { arquivo: corta(String(ev.filename || '').split('/').pop().split('?')[0], 40), linha: ev.lineno || 0, rota })));
     root.addEventListener('unhandledrejection', tenta(ev => reg('sistema', 'erro', 'Promessa sem tratamento: ' + corta(ev.reason && ev.reason.message || ev.reason, 120), 'falha', { rota })));
@@ -106,7 +106,7 @@
     doc.addEventListener('visibilitychange', tenta(() => { pular = 3; const h = doc.hidden; reg('sessao', 'aba', h ? 'Jogo foi para segundo plano' : 'Jogo voltou para a tela', 'info'); sinal(h); gravar(); }));
     root.addEventListener('pagehide', tenta(() => { sinal(true); gravar(); }));
 
-    tenta(() => { new root.PerformanceObserver(l => { for (const i of l.getEntries()) if (i.duration >= 200) { conta.travadas++; reg('sistema', 'tarefa-longa', 'Tarefa longa de ' + Math.round(i.duration) + ' ms', i.duration > 1000 ? 'falha' : 'aviso', { ms: Math.round(i.duration), rota }); } }).observe({ entryTypes: ['longtask'] }); })();
+    tenta(() => { new root.PerformanceObserver(l => { for (const i of l.getEntries()) if (i.duration >= 200 && i.startTime > 3000) { conta.travadas++; reg('sistema', 'tarefa-longa', 'Tarefa longa de ' + Math.round(i.duration) + ' ms', i.duration > 1000 ? 'falha' : 'aviso', { ms: Math.round(i.duration), rota }); } }).observe({ entryTypes: ['longtask'] }); })();
 
     /* chamadas de rede: o pedido segue igual; só se anota o que aconteceu */
     const real = root.fetch;
@@ -157,8 +157,8 @@
   const quadro = tenta((g, dt) => {
     quadros++; tempo += dt;
     const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas);
-    if (apertado) { gas = gas || { dedo: 0, uso: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; }
-    else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s`, gas.uso ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
+    if (apertado) { gas = gas || { dedo: 0, uso: 0, desce: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; if (r.diving) gas.desce += dt; }
+    else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s, desceu ${gas.desce.toFixed(1)} s`, gas.uso || gas.desce ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
   });
 
   CCR.LOG = {

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.19.0">
+<meta name="version" content="0.20.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -840,7 +840,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const limpar = () => { eventos.length = 0; sujo = false; por(KEY, []); };
 
   /* ---------- o que se observa na página ---------- */
-  let ultimoBatimento = agora(), pular = 0, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
+  let ultimoBatimento = agora(), pular = 12, antes = null, paradas = 0, batidas = 0, quadros = 0, tempo = 0, gas = null;
   const nomeDe = el => el.id ? '#' + el.id : el.getAttribute && el.getAttribute('data-d') ? 'dev:' + el.getAttribute('data-d') : el.getAttribute && el.getAttribute('data-m') ? 'mini:' + el.getAttribute('data-m') : (el.tagName || '?').toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '');
 
   function observar() {
@@ -858,7 +858,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const px = Math.round(Math.hypot(ev.clientX - d.x, ev.clientY - d.y)), dur = Math.round(agora() - d.t0);
       reg('controle', 'gesto', (px > 24 ? 'Risco de ' + px + ' px' : dur > 300 ? 'Dedo segurado por ' + dur + ' ms' : 'Toque na tela'), d.ms > 500 ? 'falha' : d.ms > 150 ? 'aviso' : 'info', { px, dur, reacao: d.ms, dx: Math.round(ev.clientX - d.x), dy: Math.round(ev.clientY - d.y), rota });
     }), { capture: true, passive: true });
-    doc.addEventListener('pointercancel', tenta(() => { dedo = null; reg('controle', 'cancelado', 'O aparelho cancelou o toque', 'aviso', { rota }); }), { capture: true, passive: true });
+    doc.addEventListener('pointercancel', tenta(() => { const d = dedo; dedo = null; if (d && d.el.tagName === 'CANVAS' && jogo && jogo.inRun) reg('controle', 'cancelado', 'O aparelho cancelou o toque no meio da corrida', 'aviso', { rota }); }), { capture: true, passive: true });      // fora da corrida é só a pessoa rolando a tela
 
     root.addEventListener('error', tenta(ev => reg('sistema', 'erro', 'Erro no jogo: ' + corta(ev.message, 120), 'falha', { arquivo: corta(String(ev.filename || '').split('/').pop().split('?')[0], 40), linha: ev.lineno || 0, rota })));
     root.addEventListener('unhandledrejection', tenta(ev => reg('sistema', 'erro', 'Promessa sem tratamento: ' + corta(ev.reason && ev.reason.message || ev.reason, 120), 'falha', { rota })));
@@ -867,7 +867,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     doc.addEventListener('visibilitychange', tenta(() => { pular = 3; const h = doc.hidden; reg('sessao', 'aba', h ? 'Jogo foi para segundo plano' : 'Jogo voltou para a tela', 'info'); sinal(h); gravar(); }));
     root.addEventListener('pagehide', tenta(() => { sinal(true); gravar(); }));
 
-    tenta(() => { new root.PerformanceObserver(l => { for (const i of l.getEntries()) if (i.duration >= 200) { conta.travadas++; reg('sistema', 'tarefa-longa', 'Tarefa longa de ' + Math.round(i.duration) + ' ms', i.duration > 1000 ? 'falha' : 'aviso', { ms: Math.round(i.duration), rota }); } }).observe({ entryTypes: ['longtask'] }); })();
+    tenta(() => { new root.PerformanceObserver(l => { for (const i of l.getEntries()) if (i.duration >= 200 && i.startTime > 3000) { conta.travadas++; reg('sistema', 'tarefa-longa', 'Tarefa longa de ' + Math.round(i.duration) + ' ms', i.duration > 1000 ? 'falha' : 'aviso', { ms: Math.round(i.duration), rota }); } }).observe({ entryTypes: ['longtask'] }); })();
 
     /* chamadas de rede: o pedido segue igual; só se anota o que aconteceu */
     const real = root.fetch;
@@ -918,8 +918,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const quadro = tenta((g, dt) => {
     quadros++; tempo += dt;
     const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas);
-    if (apertado) { gas = gas || { dedo: 0, uso: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; }
-    else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s`, gas.uso ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
+    if (apertado) { gas = gas || { dedo: 0, uso: 0, desce: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; if (r.diving) gas.desce += dt; }
+    else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s, desceu ${gas.desce.toFixed(1)} s`, gas.uso || gas.desce ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
   });
 
   CCR.LOG = {
@@ -936,7 +936,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.19.0';
+  CCR.VERSION = '0.20.0';
   CCR.VERSION_DATE = '31/12/2026';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1044,6 +1044,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     GAS: 1700, GAS_V: 1250, GAS_WEAR: 0.15, GAS_LOW: 0.3, GAS_T: 0.06, FUEL_REGEN: 1.0, GAS_MIN: 0.35, GAS_AIR: 240, GAS_AIR_K: 0.85, GAS_PRESS: 1500, FUEL: 8, FUEL_BACK: 1.5,
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
+    /* Gás segurado no alto: depois de DIVE_T s mergulha (DIVE px/s², até DIVE_V px/s) para achar a pista.
+       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s. */
+    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 4,
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
        Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
@@ -2822,7 +2825,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -2854,6 +2857,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Força do gás, de 0 a 1. Com fôlego ela é quase cheia, mesmo de rodinhas quentes; sem fôlego sobra um resto
        (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
     get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
+    /* Dedo no Gás longe do chão: está descendo para a pista. */
+    get diving() { return this.gas && this.holdGas >= C.DIVE_T && !this.over && !this.held && !this.sos && this.phase === 'FLYING' && !this.galaxy && !this.grounded && !this.lowFly; }
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -2971,6 +2976,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
       this.launchCd -= dt;
+      this.holdGas = this.gas ? this.holdGas + dt : 0;
+      // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
+      if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {
+        this.hornT += dt; if (this.hornT >= C.SPACE_HORN) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); }
+      } else this.hornT = 0;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
@@ -3015,6 +3025,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (b.vx < C.GAS_V) b.vx += C.GAS * C.GAS_AIR_K * this.gasK * h;
         if (b.vy > -400) b.vy += C.GAS_PRESS * h;
       }
+      if (!parked && this.diving && b.vy < C.DIVE_V) b.vy = Math.min(C.DIVE_V, b.vy + C.DIVE * h);
       const fall = lerp(C.FALL_MAX, C.FALL_MAX_SPACE, spaceF);
       if (b.vy > fall) b.vy = damp(b.vy, fall, 5, h);
       const now = b.speed;
@@ -7848,8 +7859,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
-      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!r.gassing); const why = !(r.grounded || r.lowFly) ? 'No ar' : r.gasK < 0.08 ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = (this.gasWait || 0) + 1;
-        const txt = why === 'Gás' || this.gasWait < 14 ? 'Gás' : why; if (L.g !== txt) { L.g = txt; gb.firstElementChild.textContent = txt; gb.classList.toggle('parado', txt !== 'Gás'); } }
+      if (gasOk) { const f = Math.round(clamp(r.fuel / C.FUEL, 0, 1) * 100); if (L.f !== f) { L.f = f; gb.style.setProperty('--f', f); gb.classList.toggle('baixo', f < 34); } gb.classList.toggle('on', !!(r.gassing || r.diving)); const why = r.diving ? 'Desce' : r.gasK < 0.08 && (r.grounded || r.lowFly) ? 'Vazio' : 'Gás'; if (why === 'Gás') this.gasWait = 0; else this.gasWait = why === 'Desce' ? 14 : (this.gasWait || 0) + 1;
+        const txt = why === 'Gás' || this.gasWait < 14 ? 'Gás' : why; if (L.g !== txt) { L.g = txt; gb.firstElementChild.textContent = txt; gb.classList.toggle('parado', txt === 'Vazio'); } }
       const can = r.callsLeft > 0 && r.phase === 'FLYING' && !r.over && r.drone.mode !== 'call'; if (L.b !== can) { L.b = can; e['b-drone'].classList.toggle('off', !can); }
     }
   }

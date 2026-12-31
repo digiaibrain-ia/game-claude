@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.20.0 (31/12/2026)
+- **Gás no alto:** segurar faz o palhaço mergulhar até a pista, e lá ele acelera. O botão mostra "Desce".
+- **Buzina no espaço:** sem nenhuma, volta 1 a cada 4 s (menos com as rodinhas fervendo).
+- **Log:** rolar a tela e a demora na abertura deixaram de virar aviso; o Gás anota também quanto desceu.
+
 ## 0.19.0 (31/12/2026)
 - **Um log só, no menu Jogador:** "Copiar log completo" leva as partidas, o INDI, os problemas e o que aconteceu antes de cada um.
 - **Ver o que aconteceu**, no mesmo menu: lista de problemas ou de tudo, e um campo para anotar.

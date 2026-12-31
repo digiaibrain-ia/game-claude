@@ -237,6 +237,16 @@ test('INDI: o log do jogador mostra a nota de cada partida e a média', () => {
   const text = log.report('406x784', 'Lia'); assert(/INDI \(diversão, 0 a 100\): média 72 em 1 partidas/.test(text) && /INDI 72, 30 s/.test(text), text);
 });
 
+test('Gás no alto: segurar mergulha até a pista e lá acelera; toque curto não muda o voo', () => {
+  const fall = hold => { const { run, b } = fly({ alt: 900, vx: 500 }); b.vy = -200; for (let i = 0; i < hold; i++) { run.gas = true; run.step(DT); } return { run, b }; };
+  const free = fly({ alt: 900, vx: 500 }); free.b.vy = -200; for (let i = 0; i < 9; i++) free.run.step(DT); assert(Math.abs(fall(9).b.vy - free.b.vy) < 1, 'toque de 0,15 s já mexeu no voo');
+  const { run, b } = fall(40); assert(run.diving && b.vy > 500, 'não mergulhou: ' + b.vy); let used = 0; for (let i = 0; i < 240; i++) { run.gas = true; run.step(DT); if (run.gassing) used++; } assert(used > 30, 'chegou ao chão e não acelerou: ' + used);
+});
+test('buzina no espaço: sem nenhuma, volta uma a cada 4 s; com as rodinhas fervendo, não', () => {
+  const { run, b, w } = fly({ alt: 20000 }); const C2 = C.SPACE_HORN, wait = s => { for (let i = 0; i < s / DT; i++) { run.phase = 'SPACE_PINBALL'; b.y = w.terrain.base(b.x) - 20000; b.vy = 0; run.step(DT); } };      // lá em cima, para não voltar ao voo e encher as buzinas
+  wait(0.1); run.charges = 0; wait(C2 - 0.5); assert.strictEqual(run.charges, 0); wait(1); assert.strictEqual(run.charges, 1); run.charges = 0; run.healed = run.t - 1000; wait(C2 + 1); assert.strictEqual(run.charges, 0);
+});
+
 test('memória: objetos vivos não crescem com a distância', () => {
   let peak = 0, pool = 0, ramps = 0, far = 0; const r = play({ seed: 4, levels: LV(5), vehicle: 'snowboard', calls: 3 }, 1, DT, run => { peak = Math.max(peak, run.world.items.length); pool = Math.max(pool, run.world.pool.length); ramps = Math.max(ramps, run.terrain.ramps.length); far = Math.max(far, run.world.planets.length); });
   assert(r.sum.distance > 3000, 'corrida curta demais: ' + r.sum.distance); assert(peak < 420 && pool <= 400 && ramps < 12 && far < 60, JSON.stringify({ peak, pool, ramps, far }));
