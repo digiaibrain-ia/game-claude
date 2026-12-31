@@ -84,9 +84,10 @@
         const b = body(); sound.constel(); g.freeze(90); g.slowmo(0.35); g.blink('#ffd94a', 0.5); g.punch(0.12); g.buzz([30, 30, 30, 30, 60]); parts.ring(x, y, 20, 260, 0.5, 26, YELLOW); parts.confetti(x, y, 44, -PI / 2, PI, 900); parts.firework(x, y - 60, 210, '#ffd94a');
         parts.shout('INGRESSO DOURADO!', 40, YELLOW, 1.9); g.later(0.35, () => parts.shout('TODAS AS ESTRELAS 2x!', 28, CREAM, 1.7)); if (n > 0) parts.tally(n, b.x, b.y, YELLOW); g.ui.nudge('mult');
       },
-      'booth-in'() { sound.swirl(); g.shake(0.35); g.buzz([20, 30, 20]); parts.shout('CABINE!', 40, YELLOW, 1); },
+      'booth-in'() { sound.swirl(); g.shake(0.35); g.buzz([20, 30, 20]); parts.shout('CABINE DA MONGA!', 30, YELLOW, 1); },
+      monga(x, y) { sound.roar(); g.shake(0.7); g.buzz([60, 30, 90]); parts.shout('GRRRAAU!', 52, RED, 1); parts.ring(x, y, 20, 230, 0.45, 18, CREAM); },
       'booth-swap'(x, y, id) { sound.perfect(); g.slowmo(0.2); g.rider.set(g.store.data.char, id); g.rider.reset(); g.blink(CREAM, 0.25); g.punch(0.08); parts.shout('TROCOU!', 46, PINK, 1); parts.confetti(x, y, 40, -PI / 2, 1.4, 6); parts.ring(x, y, 12, 140, 0.4, 14, YELLOW); },
-      'booth-out'(x, y) { sound.fling(); g.shake(0.5); g.punch(0.08); g.buzz([25, 20, 35]); parts.sparks(x, y + 20, 14, -PI / 2, 0.9, 600); },
+      'booth-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(60); g.slowmo(0.45); g.shake(1); g.punch(0.14); g.buzz([40, 20, 70]); parts.sparks(x, y + 20, 26, -PI / 2, 1.6, 860); parts.confetti(x, y, 26, -PI / 2, 1.6, 700); parts.dust(x, y + 30, 16, 'rgba(255,241,208,.95)'); },
       bonk(x, y) { sound.bonk(); g.rider.impact(820, false); g.rider.scatter(0.7); g.freeze(75); g.shake(0.6); g.buzz([50, 20, 20]); parts.shout('PÓIM!', 48, '#c9b8dc', 1); parts.ring(x, y, 14, 140, 0.35, 16, CREAM); parts.twinkle(x, y - 40, 12, 320, YELLOW); parts.dust(x, y + 20, 8, 'rgba(201,184,220,.9)'); },
       'rock-top'(x, y) { sound.bonk(); sound.boing(); g.rider.impact(600, true); g.freeze(35); g.shake(0.4); g.punch(0.08); g.buzz(24); parts.shout('PULOU NA PEDRA!', 36, TEAL, 1); parts.ring(x, y, 16, 160, 0.34, 16, TEAL); parts.dust(x, y, 10, 'rgba(201,184,220,.9)'); },
       rock(x, y, n) { sound.barrel(); g.freeze(45); g.shake(0.6); g.buzz(30); parts.dust(x, y, 18, 'rgba(201,184,220,.95)'); parts.sparks(x, y, 16, -PI / 2, 1.6, 760); parts.shout(n > 1 ? `ESMAGOU! x${n}` : 'ESMAGOU A PEDRA!', 36, '#ffb36b', 0.9); },

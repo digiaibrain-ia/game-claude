@@ -20,7 +20,7 @@
     lona(w, x) { return w.onRoad('lona', x, K.lona.w, 40); },
     nails(w, x) { return w.onRoad('nails', x, K.nails.w, K.nails.h); },
     trap(w, x) { return w.onRoad('trap', x, K.trap.w, K.trap.h); },
-    booth(w, x) { const it = w.onRoad('booth', x, K.booth.w, K.booth.h); it.t = 0; return it; },
+    booth(w, x) { const it = w.onRoad('booth', x, K.booth.w, K.booth.h); it.t = 0; it.hp = 0; it.broke = 0; return it; },
     rock(w, x) { return w.onRoad('rock', x, K.rock.r, K.rock.r * 2); },
     cart(w, x) { return w.onRoad('cart', x, K.cart.w, K.cart.h); },
     fan(w, x) { return w.onRoad('fan', x, K.fan.w, 40); },
@@ -100,9 +100,11 @@
     b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0; b.a = 0;
     b.x = lerp(H.x0, it.x, q); b.y = lerp(H.y0, base - FOOT - 4, q); it.hp = H.t;
     if (!H.swapped && H.t >= S.swap) { H.swapped = true; run.swapVehicle(H.to); run.emit('booth-swap', it.x, base - 90, H.to); }
-    if (H.t >= S.time) {
-      run.held = null; it.hp = 0; const k = 1 - 0.3 * run.wear;
-      fling(run, Math.max(S.min, H.vx * 0.9 + S.vx) * k, -S.up * k, -3); run.emit('booth-out', b.x, b.y);
+    if (!H.roared && H.t >= S.roar) { H.roared = true; run.emit('monga', it.x, base - 160); }
+    if (H.t >= S.time) {                                       // a gorila cai em cima da cabine: destrói e arremessa
+      run.held = null; it.broke = 1; it.t = 0; const r = run.world.chaosRnd, k = 1 - 0.3 * run.wear;
+      const v = (Math.max(S.v[0], H.v * 0.9) + r.range(0, S.v[1] - S.v[0])) * k, a = r.range(S.a[0], S.a[1]) * Math.PI / 180;      // direção sorteada, sempre para a frente
+      fling(run, Math.cos(a) * v, -Math.sin(a) * v, -3); run.emit('booth-out', b.x, b.y);
     }
   }
 

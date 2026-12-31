@@ -1,9 +1,14 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.13.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.14.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Checklist da versão 0.14.0
+- [x] Monga com a gorila que destrói a cabine e lança o Clown
+- [x] Sugestões anexadas avaliadas em docs/AVALIACAO_SUGESTOES.md
+- [ ] Decidir o que entra em seguida
 
 ## Checklist da versão 0.13.0
 - [x] Seta dourada no lugar da verde

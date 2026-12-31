@@ -284,9 +284,16 @@ test('cabine de troca: entra, some, troca para outro veículo que a pessoa tem e
   const f = fly({ alt: 0, x: 6000, vx: 600, vehicle: 'skate', owned: ['skate', 'bmx', 'pogo'] }), { run, b, w } = f; b.place(6000, run.terrain.base(6000) - 31); b.vx = 600; 
   const it = CCR.chaos.add.booth(w, 6300); let swapped = null, inside = 0; for (let i = 0; i < 900 && !(f.has('booth-out')); i++) { run.step(DT); if (run.held && run.held.k === 'booth') inside++; if (f.has('booth-swap') && !swapped) swapped = run.veh.id; }
   assert(f.has('booth-in') && f.has('booth-swap') && f.has('booth-out'), 'faltou evento'); assert(['bmx', 'pogo'].includes(swapped), 'trocou para ' + swapped); assert.strictEqual(run.veh.id, swapped); assert.strictEqual(run.swaps, 1);
-  assert(Math.abs(inside * DT - CCR.CHAOS.booth.time) < 0.1, 'ficou dentro ' + inside * DT); assert(b.vx > 500 && b.vy < -250, `saída ${b.vx} ${b.vy}`); assert(!run.held && it.v === 0, 'a cabine só vale uma vez');
+  assert(Math.abs(inside * DT - CCR.CHAOS.booth.time) < 0.1, 'ficou dentro ' + inside * DT); assert(b.vx > 250 && b.vy < -350, `saída ${b.vx} ${b.vy}`); assert(!run.held && it.v === 0, 'a cabine só vale uma vez'); assert(f.has('monga') && it.broke, 'a Monga não destruiu a cabine');
   const only = new CCR.World(); only.reset(9, false); only.swapOk = false; assert.strictEqual(only.items.filter(i => i.k === 'booth').length, 0);
 });
+test('Monga: cada cabine arremessa numa direção sorteada, sempre para a frente e para cima', () => {
+  const angles = [];
+  for (let s = 1; s <= 12; s++) { const f = fly({ seed: s * 97, alt: 0, x: 6000, vx: 600, owned: ['skate', 'bmx'] }), { run, b, w } = f; b.place(6000, run.terrain.base(6000) - 31); b.vx = 600; CCR.chaos.add.booth(w, 6300);
+    for (let i = 0; i < 900 && !f.has('booth-out'); i++) run.step(DT); assert(b.vx > 0 && b.vy < 0, 'para trás: ' + b.vx + ' ' + b.vy); angles.push(Math.round(Math.atan2(-b.vy, b.vx) * 180 / Math.PI)); }
+  assert(Math.max(...angles) - Math.min(...angles) > 20 && angles.every(a => a > 30 && a < 75), 'ângulos ' + angles);
+});
+
 test('cabine de troca: com vários veículos, aparece em quase toda corrida longa e nunca perto de outros brinquedos', () => {
   let withBooth = 0, n = 0; for (let s = 1; s <= 12; s++) { const run = new CCR.Run(); run.start({ seed: s * 211, vehicle: 'skate', owned: ['skate', 'bmx'] }); const w = run.world; n++;
     for (let x = 0; x < 30000; x += 400) w.extendRoad(x); if (w.items.some(i => i.k === 'booth')) withBooth++; }

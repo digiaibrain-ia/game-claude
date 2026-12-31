@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const CCR = root.CCR;
-  const { TAU, clamp } = CCR.math;
+  const { TAU, clamp, smooth } = CCR.math;
   const { INK, dot, oval, outline, line, rrect, starPath } = CCR.sprites;
   const { bake, stamp } = CCR.props, K = CCR.CHAOS;
   const RED = '#ff2338', YELLOW = '#ffc629', CREAM = '#fff1d0', TEAL = '#17c3b2', PINK = '#ff4f9a', PURPLE = '#7a3df0';
@@ -102,8 +102,41 @@
   }
 
   /* Cabine de metamorfose: madeira pintada, toldo listrado, janela com um gorila de fantoche e cortina na porta. */
+  const FUR = '#4a3224', SKIN = '#c9a27d';
+  /* A gorila Monga, de pé em (0, 0). arm: 0 braços baixos, 1 erguidos; beat balança os punhos no peito. */
+  function monga(c, t, arm, beat) {
+    const hand = s => { const u = beat ? Math.max(0, Math.sin(t * 18 + (s > 0 ? Math.PI : 0))) : 0; return beat ? [s * (16 + 18 * u), -92 - 8 * u] : [s * (78 - 14 * arm), -36 - 150 * arm]; };
+    for (const s of [-1, 1]) { line(c, s * 22, -52, s * 34, -8, 30, INK); line(c, s * 22, -52, s * 34, -8, 23, FUR); oval(c, s * 38, -7, 22, 10, 0, INK); oval(c, s * 38, -8, 18, 7, 0, SKIN); }
+    oval(c, 0, -90, 56, 54, 0, INK); oval(c, 0, -90, 52, 50, 0, FUR); oval(c, 0, -82, 30, 32, 0, SKIN);
+    dot(c, 0, -152, 35, INK); dot(c, 0, -152, 31.5, FUR); for (const s of [-1, 1]) { dot(c, s * 33, -160, 10, INK); dot(c, s * 33, -160, 6.5, SKIN); }
+    oval(c, 0, -143, 23, 19, 0, SKIN); for (const s of [-1, 1]) { dot(c, s * 10, -160, 7, '#fff'); dot(c, s * 9.4, -159, 3.2, INK); line(c, s * 19, -173, s * 4, -166, 5, INK); dot(c, s * 4, -147, 2.2, INK); }
+    oval(c, 0, -134, 13, 9, 0, INK); oval(c, 0, -131, 8, 4.5, 0, '#e8414f'); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10, -140); c.lineTo(s * 7, -131); c.lineTo(s * 4, -141); c.closePath(); c.fillStyle = '#fff'; c.fill(); }
+    for (let i = -1; i <= 1; i++) line(c, i * 9, -183, i * 14, -194, 6, INK);
+    for (const s of [-1, 1]) { const [hx, hy] = hand(s); line(c, s * 44, -112, hx, hy, 29, INK); line(c, s * 44, -112, hx, hy, 22, FUR); dot(c, hx, hy, 17, INK); dot(c, hx, hy, 13.5, SKIN); }
+  }
+  /* Onde a gorila está enquanto a cabine ainda está de pé: sobe por trás, urra e salta para cima dela. */
+  function mongaPose(hp) {
+    const S = K.booth; if (hp < S.roar - 0.15) return null;
+    if (hp < S.jump) { const q = smooth(clamp((hp - S.roar + 0.15) / 0.3, 0, 1)); return { y: -92 * q, s: 0.5 + 0.5 * q, arm: q, beat: hp > S.roar + 0.2 }; }
+    const q = clamp((hp - S.jump) / (S.time - S.jump), 0, 1);
+    return { y: q < 0.55 ? -92 - 190 * Math.sin(q / 0.55 * Math.PI / 2) : -282 + 222 * Math.pow((q - 0.55) / 0.45, 2), s: 1, arm: 1, beat: false, over: q > 0.3 };
+  }
+  /* A barraca destruída: tábuas voando e a gorila batendo no peito em cima dos destroços, até sumir. */
+  function rubble(c, it, t) {
+    const a = it.t;
+    for (let i = 0; i < 14; i++) {
+      const dir = (i - 6.5) / 6.5, fall = Math.min(a, 0.9 + (i % 3) * 0.12), x = dir * (40 + 190 * fall), y = Math.min(-6, -90 - (i % 4) * 14 - (260 + (i % 5) * 50) * fall + 620 * fall * fall);
+      c.save(); c.translate(x, y); c.rotate(dir * fall * 7 + i); rrect(c, -16, -5, 32, 10, 3); c.fillStyle = i % 3 === 0 ? RED : i % 3 === 1 ? CREAM : '#b86a2b'; c.fill(); outline(c, 2.4); c.restore();
+    }
+    if (a < 1.9) { c.globalAlpha = clamp((1.9 - a) / 0.4, 0, 1); c.save(); c.translate(0, -10 - Math.abs(Math.sin(a * 9)) * 16 * clamp(1 - a, 0, 1)); monga(c, t, 0.3, true); c.restore(); c.globalAlpha = 1; }
+    for (let i = 0; i < 5; i++) { const p = clamp(a / 0.8 + i * 0.05, 0, 1); c.globalAlpha = (1 - p) * 0.9; dot(c, (i - 2) * 34 * (1 + p), -14 - p * 26, 14 + p * 20, 'rgba(255,241,208,.95)'); } c.globalAlpha = 1;
+    for (const [x, w, r] of [[-36, 62, -0.12], [28, 54, 0.2], [0, 80, 0.02]]) { c.save(); c.translate(x, -7); c.rotate(r); rrect(c, -w / 2, -6, w, 12, 3); c.fillStyle = '#b86a2b'; c.fill(); outline(c, 3); c.restore(); }
+  }
   function booth(c, it, t, layer) {
     c.scale(1.25, 1.25);                                         // o palhaço precisa caber na porta
+    if (it.broke) { rubble(c, it, t); return; }
+    const hp0 = it.hp || 0, p0 = mongaPose(hp0), pose = p0 && (p0.over ? layer === 'front' : layer === 'back') ? p0 : null, draw = () => { c.save(); c.translate(0, pose.y); c.scale(pose.s, pose.s); monga(c, t, pose.arm, pose.beat); c.restore(); };
+    if (pose && !pose.over) draw();
     const hp = it.hp || 0, S = K.booth, open = it.on === 0 ? 0 : clamp((hp - S.swap + 0.1) / 0.25, 0, 1), W = 44;
     if (layer !== 'front') {
       oval(c, 0, -3, 62, 9, 0, 'rgba(43,16,54,.25)');
@@ -111,7 +144,7 @@
       for (let x = -W + 11; x < W; x += 11) { c.beginPath(); c.moveTo(x, -140); c.lineTo(x, 0); c.stroke(); } c.restore(); rrect(c, -W, -138, W * 2, 138, 6); outline(c, 3.6);
       for (let i = 0; i < 4; i++) { const x0 = -W - 6 + i * 25; c.beginPath(); c.moveTo(x0, -150); c.lineTo(x0 + 25, -150); c.lineTo(x0 + 25, -128); c.quadraticCurveTo(x0 + 12.5, -118, x0, -128); c.closePath(); c.fillStyle = i & 1 ? CREAM : RED; c.fill(); outline(c, 3); }
       rrect(c, -34, -112, 68, 20, 5); c.fillStyle = PURPLE; c.fill(); outline(c, 3);
-      c.font = '800 14px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('TROCA!', 0, -101); c.fillStyle = YELLOW; c.fillText('TROCA!', 0, -101);
+      c.font = '800 14px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = INK; c.strokeText('MONGA', 0, -101); c.fillStyle = YELLOW; c.fillText('MONGA', 0, -101);
       c.beginPath(); c.moveTo(-26, -84); c.lineTo(-26, -66); c.quadraticCurveTo(0, -100, 26, -66); c.lineTo(26, -84); c.closePath(); c.save(); c.beginPath(); c.arc(0, -66, 26, Math.PI, 0); c.lineTo(26, -44); c.lineTo(-26, -44); c.closePath(); c.fillStyle = '#2b1036'; c.fill(); c.clip();
       const pop = 1 + (hp > 0 ? 0.35 * Math.sin(Math.min(1, hp / 0.5) * Math.PI) : 0), bob = Math.sin(t * 3.4 + it.ph) * 3 - (hp > 0 ? 6 : 0), ar = hp > 0 ? Math.sin(t * 22) * 10 : Math.sin(t * 3) * 3;      // o gorila espia; na troca, sacode os braços
       c.translate(0, -56 + bob); c.scale(pop, pop);
@@ -127,9 +160,10 @@
       c.restore();
       if (hp > S.swap - 0.2 && hp < S.swap + 0.5) for (let i = 0; i < 12; i++) { const p = (hp - S.swap + 0.2) / 0.7 + i * 0.07, a = i * 2.4 + t * 3; c.globalAlpha = clamp(1 - p, 0, 1); dot(c, Math.cos(a) * 14 * (1 + p * 3), -50 + Math.sin(a) * 10 - p * 50, 8 + p * 12, i % 3 === 0 ? PINK : i % 3 === 1 ? YELLOW : 'rgba(255,244,230,.95)'); } c.globalAlpha = 1;
     }
+    if (pose && pose.over) draw();                               // no fim do salto ela passa na frente
   }
 
-  const MARGIN = { rock: 80, cart: 120, fan: 500, booth: 160, swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
+  const MARGIN = { rock: 80, cart: 120, fan: 500, booth: 420, swirl: 280, keg: 230, lona: 130, nails: 120, trap: 330, ticket: 90 };
   function draw(c, it, t, layer) {
     c.save(); c.translate(it.x, it.y);
     switch (it.k) {

@@ -276,7 +276,7 @@
     /* redemoinho: passeia `roam` px para cada lado, segura por `time` s girando até `h` px e cospe */
     /* cabine de metamorfose (brinquedo de parque, só a mecânica): o palhaço entra, o gorila de fantoche aparece na janela e ele sai
        com outro veículo que a pessoa tem. time: duração; hide/swap: quando some e quando troca (s); vx/up: saída */
-    booth: { w: 80, h: 190, time: 1.3, hide: 0.2, swap: 0.85, vx: 560, up: 420, min: 520, chance: 0.9, gap: 7000, from: 2200 },
+    booth: { w: 80, h: 190, time: 2.1, hide: 0.2, swap: 0.85, roar: 1.0, jump: 1.55, v: [900, 1300], a: [35, 70], chance: 0.9, gap: 7000, from: 2200 },
     swirl: { w: 46, h: 210, roam: 170, speed: 0.9, time: 1.05, turns: 3, up: 900, vx: 380, min: 760, chance: 0.9, gap: 5000 },
     /* depois da pancada: quanto tempo rola como bola (s) e quanto do atrito sobra */
     ball: { time: 0.9, roll: 0.25 },

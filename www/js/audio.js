@@ -205,6 +205,9 @@
     comet() { if (!this.ok('comet', 0.2)) return; const t = this.now(); this.puff('highpass', 1800, 6200, t, 0.7, 0.24, { a: 0.03 }); [0, 4, 7, 12, 16].forEach((s, i) => this.tone('triangle', note(620, s), note(620, s + 5), t + i * 0.055, 0.32, 0.13, { echo: 0.3 })); }
     hole(out) { if (!this.ok('hole', 0.2)) return; const t = this.now(); if (out) { this.tone('sawtooth', 70, 900, t, 0.45, 0.24, { lp: 1800 }); this.puff('lowpass', 300, 2600, t, 0.4, 0.5); } else { this.tone('sine', 640, 60, t, 0.95, 0.34, { vib: 8, depth: 40 }); this.puff('bandpass', 1600, 160, t, 0.9, 0.34, { q: 2 }); } }
 
+    /* Urro da Monga: dois roncos graves e um chiado de garganta. */
+    roar() { if (!this.ok('roar', 0.4)) return; const t = this.now(); this.tone('sawtooth', 92, 210, t, 0.32, 0.3, { a: 0.04, lp: 900, slide: 0.12, vib: 34, depth: 26 }); this.tone('sawtooth', 190, 70, t + 0.28, 0.55, 0.3, { a: 0.03, lp: 800, slide: 0.4, vib: 27, depth: 20 }); this.tone('square', 56, 44, t, 0.75, 0.14, { a: 0.05, lp: 320 }); this.puff('bandpass', 700, 260, t, 0.7, 0.3, { q: 0.9, a: 0.05 }); }
+
     /* Vaca: um "muuu" grave que abre e fecha a boca. */
     moo() { if (!this.ok('moo', 0.25)) return; const t = this.now(); this.tone('sawtooth', 128, 176, t, 0.62, 0.3, { a: 0.08, lp: 620, slide: 0.18, vib: 5, depth: 6 }); this.tone('square', 64, 88, t, 0.62, 0.12, { a: 0.08, lp: 380, slide: 0.18 }); this.tone('sawtooth', 176, 112, t + 0.26, 0.4, 0.16, { a: 0.06, lp: 900 }); }
 

@@ -4,6 +4,9 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.14.0 (31/12/2026)
+- **Cabine da Monga:** a casa de troca ganhou o nome na fachada. Depois da troca, a gorila sai de trás, urra, salta, destrói a cabine e arremessa o palhaço numa direção sorteada, sempre para a frente.
+
 ## 0.13.0 (31/12/2026)
 - O comprimento do risco dá a força: a diferença entre o curto e o longo ficou maior.
 - **Risco vermelho:** mais força, menos distância. **Risco dourado** (era verde): menos força, o piloto plana e vai cerca do dobro da distância.

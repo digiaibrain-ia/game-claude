@@ -1,6 +1,6 @@
 # Ideias em discussão
 
-Anotadas do dono do projeto. **Nenhuma foi feita ainda.** Tamanho: P (pequeno), M (médio), G (grande).
+Anotadas do dono do projeto. Só a Monga foi feita. Tamanho: P (pequeno), M (médio), G (grande).
 
 ## 1. Solo com ladeiras e trechos no formato atual (M)
 Alternar ladeiras longas com a pista de hoje.
@@ -11,7 +11,7 @@ Para o jogador ter outra experiência. Sugestão: um trecho de cerca de 30 s, se
 ## 3. Vilão: palhaço do caminhão de sorvete que assalta a bilheteria (G)
 A ideia cita o Sweet Tooth (Twisted Metal), que é personagem de outra empresa: nome, visual e caminhão **não podem** ser usados. Faremos um personagem original (outro nome, outra máscara, outro veículo). Combina com o item 2: perseguir o ladrão pelo chão e recuperar o dinheiro do circo.
 
-## 4. Casa da troca vira "Monga" (M)
+## 4. Casa da troca vira "Monga" (feita na 0.14.0)
 Nome na fachada, gorila atrás da casa que pula, destrói a casa depois da troca e lança o Clown em direção sorteada.
 
 ## 5. Mais "suco"
