@@ -101,7 +101,7 @@
     bind() {
       const g = this.g, e = this.el, s = g.sound, on = (id, f) => { e[id].onclick = f; };
       const play = () => { s.go(); g.play(); };
-      on('b-jogar', play); on('b-denovo', play); on('b-recomecar', play);
+      on('b-jogar', play); on('b-meio', () => { s.go(); g.resume(); }); on('b-denovo', play); on('b-recomecar', play);
       on('b-garagem', () => { s.tap(); g.go('GARAGE'); }); on('b-garagem2', () => { s.tap(); g.go('GARAGE'); g.idle(); });
       on('b-oficina', () => { s.tap(); g.go('SHOP'); }); on('b-oficina2', () => { s.tap(); g.go('SHOP'); });
       on('b-continuar', () => { s.tap(); g.pause(false); }); on('b-sair', () => { s.back(); g.quit(); });
@@ -247,6 +247,7 @@
     /* ================= conteúdo ================= */
     refresh() {
       const d = this.g.store.data, e = this.el; if (this.g.rider) this.g.rider.tiers = CCR.tiers(d.levels); e['m-meta'].textContent = this.goal(d);
+      const half = this.g.meio && this.g.meio.data && !this.g.inRun; e['b-meio'].hidden = !half; e['m-meta'].hidden = !!half; e.menu.classList.toggle('meio', !!half); if (half) e['b-meio'].textContent = `Continuar corrida: ${fmt(this.g.meio.meters)} m`;
       const purse = fmt(this.held !== undefined ? this.held : d.stars); for (const n of doc.querySelectorAll('.saldo')) { n.textContent = purse; n.classList.toggle('longo', purse.length > 5); }
       for (const b of doc.querySelectorAll('.eu')) b.setAttribute('aria-pressed', String(b.dataset.eu === d.char));
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
@@ -293,7 +294,7 @@
         const n = t.bar && this.g.store.upgradeNeed(t.id), lit = t.bar ? (level >= max ? CCR.EVO.cycle : level % CCR.EVO.cycle) : level;
         t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
         const themes = Object.keys(CCR.THEMES).map(k => CCR.THEMES[k]).filter(x => x.up === t.id);
-        if (themes.length) { const lock = themes.find(x => level < x.level), show = lock || themes[themes.length - 1]; t.info.appendChild(make('em', lock ? 'tema' : 'tema tem', lock ? `Nv ${show.level}: ${show.name}` : `${show.name} ligado`)); }
+        if (themes.length) { const lock = themes.find(x => level < x.level), show = lock || themes[themes.length - 1]; t.info.appendChild(make('em', lock ? 'tema' : 'tema tem', lock ? `Nv ${show.level}: ${show.name}` : show.on || `${show.name} ligado`)); }
         t.dots.forEach((q, i) => q.classList.toggle('on', i < lit));
         if (n && n.big) this.price(t.stub, n.gems, '', 'gem'); else this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
         let need = cost === null ? '' : `Custa ${cost} estrelas`;

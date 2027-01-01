@@ -9,7 +9,7 @@
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'hail-pop': 'quicou no granizo', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'weather-in': 'clima pegou', 'police-near': 'polícia encostou', 'police-swap': 'polícia trocou de veículo', 'hail-pop': 'quicou no granizo', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
@@ -50,15 +50,24 @@
       this.run = run; this.frames = 0; this.time = 0; this.vmax = 0; this.dedo = 0; this.uso = 0;
       this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0, evo: Object.keys(CCR.THEMES).filter(k => run.themes && run.themes[k]).map(k => CCR.THEMES[k].name).join(' + ') || 'nenhuma' };
     }
+    /* A partida de agora como está, para não se perder se a página recarregar (veja resume.js). */
+    snapshot() { return this.cur ? Object.assign({}, this.cur, this.numbers(), { c: Object.assign({}, this.cur.c), fim: 'interrompida', bruto: { frames: this.frames, time: this.time, vmax: this.vmax, dedo: this.dedo, uso: this.uso } }) : null; }
+    broken(r) { const q = r && clean(r); if (!q || !this.on) return; this.runs.push(q); while (this.runs.length > KEEP) this.runs.shift(); this.save(); }
+    /* Continuou: a partida interrompida sai da lista e volta a contar de onde estava. */
+    resume(r) {
+      if (!this.cur || !r) return; const last = this.runs[this.runs.length - 1]; if (last && last.fim === 'interrompida' && last.id === r.id && last.d === num(r.d)) this.runs.pop();
+      Object.assign(this.cur, { c: Object.assign({}, r.c), pausas: num(r.pausas), lentos: num(r.lentos), meio: true }); Object.assign(this, r.bruto); this.save();
+    }
+    numbers() { const run = this.run; return { s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 }; }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
       if (this.run && this.run.gas) this.dedo += dt; if (this.run && this.run.gassing) this.uso += dt; }     // gás: tempo com o dedo e tempo que acelerou de fato
     pause() { if (this.cur) this.cur.pausas++; }
     end(how, now, indi) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
-      if (indi > 0) r.indi = Math.round(indi);
+      if (indi > 0 && !r.meio) r.indi = Math.round(indi);
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
-      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 });
+      Object.assign(r, this.numbers(), { fim: how });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
       this.last = r; this.endedAt = now; this.save();
     }

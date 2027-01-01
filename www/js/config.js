@@ -127,21 +127,25 @@
     /* polícia: sai `delay` s depois do assalto, a `back` px atrás, e persegue por `time` s, de v[0] a v[1] px/s, nunca a mais
        de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
     POLICE: {
-      delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
+      delay: 2.2, back: 330, far: 240, first: 1.3, calm: 190, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
       /* a cada vez que despista na mesma corrida, a próxima vem `step` mais rápida, até `max` vezes */
       smart: { step: 0.14, max: 1.56 },
+      /* `far`: a distância máxima que ela deixa o palhaço abrir (sempre à vista na tela); na estreia, `first` vezes isso. `escape`: a partir de quantos
+         segundos de perseguição vale como fuga quando ele some na Galáxia. `ease`: quanto mais ela demora para prender quem estreia */
+      escape: 5, ease: 1.8,
       /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
-      heli: { up: 420, far: 1000, v: [320, 500], reach: 86, grab: 0.5 },
-      ship: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 380, pull: 520 }
+      heli: { up: 420, far: 290, v: [320, 500], reach: 86, grab: 0.5 },
+      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520 }
     },
     /* clima rente ao chão: o primeiro entre `first` px, outro a cada `every`; só começa abaixo de `low` px de altura e dura até `time` s.
+       Espera quem está num brinquedo, no drone, no alto ou no espaço; quem passou sem encostar encontra o mesmo `retry` px adiante.
        Cada um: comprimento `len`, velocidade `v` (negativa: vem de frente), distância inicial `gap`, altura `up`. `push` e `to`: força e velocidade limite. */
     WEATHER: {
-      first: [2600, 4200], every: [7500, 11500], low: 900, time: 14,
-      soda: { len: 1500, v: 980, gap: 240, up: 130, push: 1500, to: 1150 },
-      dust: { len: 2600, v: -260, gap: 900, up: 520, push: 420, to: 260 },
-      hail: { len: 2400, v: -120, gap: 900, up: 430, every: 0.55, hop: 430, stars: 2 },
-      fog: { len: 2600, v: -60, gap: 900, up: 240, stars: 16 }
+      first: [1000, 1900], every: [5500, 8500], retry: 900, low: 900, time: 14,
+      soda: { len: 1500, v: 980, gap: 200, up: 170, push: 1500, to: 1150 },
+      dust: { len: 2600, v: -260, gap: 480, up: 520, push: 420, to: 260 },
+      hail: { len: 2400, v: -120, gap: 480, up: 430, every: 0.55, hop: 430, stars: 2 },
+      fog: { len: 2600, v: -60, gap: 480, up: 240, stars: 16 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
@@ -258,13 +262,13 @@
     popcorn: { up: 'wheels', level: 3, name: 'Motor a Pipoca' },
     mentos: { up: 'wheels', level: 10, name: 'Refrigerante com Mentos' },
     springs: { up: 'bounce', level: 3, name: 'Molas Gigantes' },
-    cannon: { up: 'aero', level: 3, name: 'Canhão de Palhaço no Teto' }
+    cannon: { up: 'aero', level: 3, name: 'Canhão de Palhaço no Teto', on: 'Canhão ligado: segure o Gás' }
   };
   /* `powers` são as forças (0 a 5) que a corrida recebe. */
   CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
   /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão depois de `after` s acelerando no mesmo aperto. */
   CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
-  CCR.ROOF = { fwd: 520, up: 680, after: 4 };
+  CCR.ROOF = { fwd: 520, up: 680, after: 2.2 };
   /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
   CCR.CLOSE = { wear: 0.5, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */

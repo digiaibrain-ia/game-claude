@@ -45,7 +45,7 @@
       this.seed = this.newSeed();
       this.challenge = null; this.passed = false; this.tally = {};      // desafio aceito, se já passou da marca e o que aconteceu na corrida
       this.juice = CCR.juice(this); this.pose = null; this.replay = null;
-      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (CCR.LOG) CCR.LOG.evento(e); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (CCR.LOG) CCR.LOG.evento(e, a); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -61,10 +61,11 @@
       this.card = new CCR.Card(this); this.replay = new CCR.Replay(this); this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) { this.dev = new CCR.Dev(this); this.player = new CCR.Player(this); }
       if (CCR.LOG) CCR.LOG.jogo(this);
+      this.meio = new CCR.Resume(this, kept && kept.meio); this.meio.settle();
       this.idle(); this.go('MENU'); this.card.fromLink();
-      root.addEventListener('pagehide', () => this.bank());
+      root.addEventListener('pagehide', () => { this.bank(); this.meio.take(); });
       doc.addEventListener('visibilitychange', () => {
-        if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
+        if (doc.hidden) { this.bank(); this.meio.take(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
         else { this.lastTs = 0; this.sound.wake(); this.iap.sync().then(n => { if (n) { this.ui.refresh(); this.ui.toast('Pagamento aprovado: compra entregue!'); } }); }
       });
       // outra aba do jogo gravou o progresso: esta acompanha
@@ -109,10 +110,23 @@
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
+      if (!this.robot) this.meio.clear();
       if (this.dev) this.dev.started(this.robot);
       if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', again ? 'Corrida recomeçada' : 'Corrida começou', 'info', { veiculo: d.vehicle, pista: this.seed, primeira: this.run.first });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
+    }
+    /* Continua a corrida que a página perdeu ao recarregar: mesma pista, no ar, no ponto em que parou. */
+    resume() {
+      const m = this.meio.data, d = this.store.data; if (!m || this.inRun || !this.go('LAUNCH')) return false;
+      this.robot = false; this.seed = m.seed; if (this.challenge && this.challenge.seed !== m.seed) this.challenge = null;
+      this.passed = !!this.challenge && m.run.maxX / CCR.CFG.PX_M > this.challenge.dist; this.replay.reset(); this.last = null; this.wins = null; this.done = m.done || {}; this.clearStage();
+      this.rider.set(d.char, m.veh); this.rider.reset();
+      this.run.start({ seed: m.seed, vehicle: m.veh, levels: m.levels, calls: m.run.calls, dronePro: m.pro, gifts: m.gifts, first: m.first, owned: m.owned });
+      if (this.dev) { this.dev.started(false); this.dev.log.resume(m.log); }
+      this.run.restore(m.run); this.tally = m.tally || {}; this.banked = this.run.stars; this.counting = true;
+      if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', `Corrida continuada aos ${this.meio.meters} m`, 'info', { veiculo: m.veh, pista: this.seed });
+      this.cam.snap = true; this.iris = this.calm ? 0 : 1; return true;
     }
     /* Guarda no cofre as estrelas já coletadas, sem contar duas vezes. */
     bank() {
@@ -131,7 +145,7 @@
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      this.meio.clear(); this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
@@ -144,7 +158,7 @@
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { if (CCR.LOG && this.inRun && !this.robot) CCR.LOG.reg('corrida', 'fim', 'Saiu no meio da corrida', 'info', { m: this.run.distance, t: Math.round(this.run.t) }); if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { if (CCR.LOG && this.inRun && !this.robot) CCR.LOG.reg('corrida', 'fim', 'Saiu no meio da corrida', 'info', { m: this.run.distance, t: Math.round(this.run.t) }); if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.meio.clear(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
@@ -204,7 +218,7 @@
       if (this.inRun && sim > 0) {
         if (this.dev) this.dev.before(sim);
         r.step(sim); if (this.dev) this.dev.after(sim);
-        this.trace(); this.missions();
+        this.trace(); this.missions(); this.meio.tick(dt);
         if (this.challenge && this.counting && !this.passed && r.distance > this.challenge.dist) { this.passed = true; this.juice.rival(); }
         if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
@@ -271,6 +285,8 @@
         }
         z = z0 * f * (this.slow > 0 ? 1.12 : 1);
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
+        const cop = r.police && r.police.s === 'chase' && this.state !== 'LAUNCH' ? b.x - r.police.x : 0;
+        if (cop > 0) { z *= 0.94; ax = Math.max(ax, Math.min(0.54, (cop + 95) * z / v.w)); }      // abre espaço atrás dele: quem persegue aparece na tela
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
         if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.32) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
@@ -400,7 +416,7 @@
     const fonts = doc.fonts && doc.fonts.load ? Promise.all([doc.fonts.load('30px Chango', 'Clown'), doc.fonts.load('800 20px Grandstander', 'Ação')]) : Promise.resolve();
     const wait = new Promise(ok => root.setTimeout(ok, 1500));
     const hot = root.claude && root.claude.hot;
-    if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); return { save: game.store.data }; });
+    if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); if (game.meio) game.meio.take(); return { save: game.store.data, meio: game.meio && game.meio.data }; });
     const open = data => Promise.race([fonts, wait]).then(() => start(data), () => start(data));
     // se quem hospeda a página não responder, o jogo começa assim mesmo
     if (hot && hot.ready) { hot.ready(open); root.setTimeout(() => open((hot.data) || {}), 4000); } else open((hot && hot.data) || {});

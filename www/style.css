@@ -485,3 +485,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .duo .vip { flex: 1 1 0; min-width: 0; justify-content: center; }
 #testador:not([hidden]) ~ #b-dev, #cartao:not([hidden]) ~ #b-dev, #desafio:not([hidden]) ~ #b-dev { display: none; }
 @media (max-width: 379px), (orientation: landscape) and (max-height: 400px) { .duo canvas { display: none; } }
+/* corrida interrompida: o botão entra no lugar da meta; em tela baixa, a escolha do palhaço cede a vez (continua na Garagem) */
+#b-meio { color: var(--ink); background: #3fe0cf; white-space: nowrap; }
+@media (max-height: 640px) { #menu.meio .quem { display: none; } }
+@media (orientation: landscape) and (max-width: 600px) { #menu .par .bt { font-size: 15px; padding: 0 3px; } }
+@media (orientation: landscape) and (max-height: 340px) { #menu.meio .recorde { display: none; } }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.24.0">
+<meta name="version" content="0.25.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -500,6 +500,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 .duo .vip { flex: 1 1 0; min-width: 0; justify-content: center; }
 #testador:not([hidden]) ~ #b-dev, #cartao:not([hidden]) ~ #b-dev, #desafio:not([hidden]) ~ #b-dev { display: none; }
 @media (max-width: 379px), (orientation: landscape) and (max-height: 400px) { .duo canvas { display: none; } }
+/* corrida interrompida: o botão entra no lugar da meta; em tela baixa, a escolha do palhaço cede a vez (continua na Garagem) */
+#b-meio { color: var(--ink); background: #3fe0cf; white-space: nowrap; }
+@media (max-height: 640px) { #menu.meio .quem { display: none; } }
+@media (orientation: landscape) and (max-width: 600px) { #menu .par .bt { font-size: 15px; padding: 0 3px; } }
+@media (orientation: landscape) and (max-height: 340px) { #menu.meio .recorde { display: none; } }
 </style>
 <noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
@@ -570,6 +575,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         <button class="bt" id="b-oficina">Oficina</button>
         <button class="bt" id="b-testador" hidden>Jogador</button>
       </div>
+      <button class="bt" id="b-meio" hidden>Continuar corrida</button>
       <p class="meta" id="m-meta"></p>
       <div class="pe"><button id="b-desafio">Desafio</button><span><b class="recorde" id="m-rec"></b><span class="versao"></span></span></div>
     </div>
@@ -822,7 +828,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
   /* Os últimos acontecimentos, do mais novo ao mais antigo; repetidos em seguida viram uma linha. */
   function linha() {
-    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso') continue; if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
+    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso' || (e.acao === 'Riscos' && e.res === 'info')) continue;      // o gesto já conta o risco
+      if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
     return out;
   }
   const frase = p => `${hora(p.e.t)} ${p.e.acao}${p.vezes > 1 ? ' (x' + p.vezes + ')' : ''}`;
@@ -910,11 +917,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     g.store.save = () => { const ok = save(); if (!ok && !semDisco) reg('sistema', 'salvar', 'Não foi possível salvar o progresso', 'falha'); semDisco = !ok; return ok; };
     if (g.iap) { const buy = g.iap.buy.bind(g.iap); g.iap.buy = id => { reg('loja', 'compra', 'Compra pedida: ' + corta(id, 40), 'info'); return buy(id).then(r => { reg('loja', 'compra', 'Compra ' + corta(id, 40) + ': ' + r.status, r.status === 'ok' ? 'ok' : r.status === 'error' ? 'falha' : 'aviso'); return r; }); }; }
   });
-  const evento = tenta(nome => {
+  /* Quem perseguiu e qual clima foi: entra no texto do acontecimento. */
+  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'enxurrada', dust: 'serragem', hail: 'granizo', fog: 'neblina' };
+  const evento = tenta((nome, a) => {
     if (jogo && jogo.robot) return;
     if (BARULHO[nome]) { conta.barulho++; return; }
     const nomes = CCR.PlayLog && CCR.PlayLog.COUNT, label = nomes && nomes[nome]; if (!label) return;
-    reg('corrida', 'evento', label.charAt(0).toUpperCase() + label.slice(1), nome === 'empty' ? 'aviso' : 'info', { e: nome, t: jogo ? Math.round(jogo.run.t * 10) / 10 : 0 });
+    reg('corrida', 'evento', label.charAt(0).toUpperCase() + label.slice(1) + (QUAL[a] ? ': ' + QUAL[a] : ''), nome === 'empty' ? 'aviso' : 'info', { e: nome, t: jogo ? Math.round(jogo.run.t * 10) / 10 : 0 });
   });
   /* Um quadro do jogo: conta os quadros e confere se o Gás apertado acelerou mesmo. */
   const quadro = tenta((g, dt) => {
@@ -938,7 +947,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.24.0';
+  CCR.VERSION = '0.25.0';
   CCR.VERSION_DATE = '01/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1072,21 +1081,25 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* polícia: sai `delay` s depois do assalto, a `back` px atrás, e persegue por `time` s, de v[0] a v[1] px/s, nunca a mais
        de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
     POLICE: {
-      delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
+      delay: 2.2, back: 330, far: 240, first: 1.3, calm: 190, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
       /* a cada vez que despista na mesma corrida, a próxima vem `step` mais rápida, até `max` vezes */
       smart: { step: 0.14, max: 1.56 },
+      /* `far`: a distância máxima que ela deixa o palhaço abrir (sempre à vista na tela); na estreia, `first` vezes isso. `escape`: a partir de quantos
+         segundos de perseguição vale como fuga quando ele some na Galáxia. `ease`: quanto mais ela demora para prender quem estreia */
+      escape: 5, ease: 1.8,
       /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
-      heli: { up: 420, far: 1000, v: [320, 500], reach: 86, grab: 0.5 },
-      ship: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 380, pull: 520 }
+      heli: { up: 420, far: 290, v: [320, 500], reach: 86, grab: 0.5 },
+      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520 }
     },
     /* clima rente ao chão: o primeiro entre `first` px, outro a cada `every`; só começa abaixo de `low` px de altura e dura até `time` s.
+       Espera quem está num brinquedo, no drone, no alto ou no espaço; quem passou sem encostar encontra o mesmo `retry` px adiante.
        Cada um: comprimento `len`, velocidade `v` (negativa: vem de frente), distância inicial `gap`, altura `up`. `push` e `to`: força e velocidade limite. */
     WEATHER: {
-      first: [2600, 4200], every: [7500, 11500], low: 900, time: 14,
-      soda: { len: 1500, v: 980, gap: 240, up: 130, push: 1500, to: 1150 },
-      dust: { len: 2600, v: -260, gap: 900, up: 520, push: 420, to: 260 },
-      hail: { len: 2400, v: -120, gap: 900, up: 430, every: 0.55, hop: 430, stars: 2 },
-      fog: { len: 2600, v: -60, gap: 900, up: 240, stars: 16 }
+      first: [1000, 1900], every: [5500, 8500], retry: 900, low: 900, time: 14,
+      soda: { len: 1500, v: 980, gap: 200, up: 170, push: 1500, to: 1150 },
+      dust: { len: 2600, v: -260, gap: 480, up: 520, push: 420, to: 260 },
+      hail: { len: 2400, v: -120, gap: 480, up: 430, every: 0.55, hop: 430, stars: 2 },
+      fog: { len: 2600, v: -60, gap: 480, up: 240, stars: 16 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
@@ -1203,13 +1216,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     popcorn: { up: 'wheels', level: 3, name: 'Motor a Pipoca' },
     mentos: { up: 'wheels', level: 10, name: 'Refrigerante com Mentos' },
     springs: { up: 'bounce', level: 3, name: 'Molas Gigantes' },
-    cannon: { up: 'aero', level: 3, name: 'Canhão de Palhaço no Teto' }
+    cannon: { up: 'aero', level: 3, name: 'Canhão de Palhaço no Teto', on: 'Canhão ligado: segure o Gás' }
   };
   /* `powers` são as forças (0 a 5) que a corrida recebe. */
   CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
   /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão depois de `after` s acelerando no mesmo aperto. */
   CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
-  CCR.ROOF = { fwd: 520, up: 680, after: 4 };
+  CCR.ROOF = { fwd: 520, up: 680, after: 2.2 };
   /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
   CCR.CLOSE = { wear: 0.5, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
@@ -2959,8 +2972,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
    Quando o assalto começa, a polícia confunde o palhaço com o ladrão e vem atrás:
    car   viatura, com o palhaço na pista
-   heli  helicóptero, que assume quando ele fica no alto e devolve para a viatura quando ele desce
-   ship  nave, no espaço, uma vez por visita; o raio dela puxa o palhaço
+   heli  helicóptero, que assume quando ele fica no alto ou pega o drone e devolve para a viatura quando ele desce
+   ship  nave, no espaço: uma vez por visita, ou continuando a perseguição que vinha de baixo; o raio puxa o palhaço
    Encostou e segurou por um instante: PRESO, e a corrida acaba. Quem aguenta até o fim despista e ganha
    estrelas; a cada vez que despista, a próxima perseguição vem mais rápida. */
 (function (root) {
@@ -2977,13 +2990,18 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* Quem estreia ganha folga; quem já despistou nesta corrida enfrenta uma polícia mais rápida. */
   const pace = (run, p) => (run.first ? 0.85 : 1) * Math.min(P.smart.max, 1 + P.smart.step * p.wins);
   const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.swap = 0; p.said = false; };
+  /* Troca de piloto no meio da perseguição; sobram alguns segundos para ele aparecer na tela. */
+  function swap(run, p, k, t) {
+    if (p.k === 'car') { p.y -= 200; p.vy = -300; } p.k = k; p.t = Math.min(p.t, t); p.grab = p.swap = 0; if (k === 'ship') p.flew = true;
+    run.emit('police-swap', k);
+  }
   function leave(run, p, prize) {
     p.s = 'away'; p.t = 0; if (!prize) return;
     p.wins++; run.gain(P.prize, run.body.x, run.body.y - 70); run.emit('police-away', run.body.x, run.body.y, P.prize);
   }
   /* Encostado: conta o tempo da mão no ombro. Fugiu: a conta volta. */
   function grab(run, p, touching, need, dt) {
-    p.near -= dt; p.need = need;
+    if (run.first) need *= P.ease; p.near -= dt; p.need = need;
     if (!touching) { p.grab = Math.max(0, p.grab - dt); return; }
     if (p.near <= 0) { p.near = 1.6; run.emit('police-near', p.k); }
     p.grab += dt; if (p.grab < need) return;
@@ -2995,9 +3013,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const b = run.body, T = run.terrain;
     const ok = free(run), up = T.base(b.x) - b.y - FOOT, q = clamp(p.t / P.time, 0, 1);
     p.vx = damp(p.vx, lerp(P.v[0], P.v[1], q) * pace(run, p), 3, dt); p.x += p.vx * dt;
-    p.x = clamp(p.x, b.x - P.far, b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
+    p.x = clamp(p.x, b.x - P.far * (run.first ? P.first : 1), b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
     p.swap = ok && up > P.heli.up ? p.swap + dt : 0;
-    if (p.swap > 0.8) { p.k = 'heli'; p.swap = 0; p.grab = 0; p.y -= 200; p.vy = -300; if (!p.said) { p.said = true; run.emit('police-start', 'heli'); } return; }      // ficou no alto: o helicóptero assume
+    if (p.swap > 0.8) { p.k = 'heli'; p.swap = 0; p.grab = 0; p.y -= 200; p.vy = -300; if (!p.said) { p.said = true; run.emit('police-swap', 'heli'); } return; }      // ficou no alto: o helicóptero assume
     grab(run, p, ok && up < P.up && b.x - p.x < P.reach, P.grab, dt);
   }
 
@@ -3018,24 +3036,27 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (run.phase === 'FLYING' || run.phase === 'DRONE_ASCENT') p.flew = false;
     if (p.s === 'busted') return;
     if (p.s === 'away') { if (p.k === 'car') { p.x += p.vx * 0.5 * dt; p.y = T.base(p.x) - T.leap(p.x); } else { p.x -= p.vx * 0.5 * dt; p.y -= 420 * dt; } if (p.t > 2.5) p.s = 'off'; return; }
-    if (p.s === 'wait') {
-      if (!ground) { p.s = 'off'; return; }
+    if (p.s === 'wait' && !space) {
+      if (!ground) { p.t = 0; return; }                             // no drone: a viatura espera ele voltar
       if (p.t < P.delay * (run.first ? 2 : 1)) return;
       begin(p); p.x = b.x - P.back; p.vx = P.v[0]; if (run.heist) run.heist.cop = true; run.emit('police-start', 'car');
     }
     if (p.s === 'chase') {
+      if (run.galaxy || run.phase === 'LAUNCH') { leave(run, p, p.t > P.escape); return; }
+      // ele mudou de lugar: a perseguição vai junto, com outro piloto
+      if (space && p.k !== 'ship') swap(run, p, 'ship', S.time - 7);
+      else if (!space && (p.k === 'ship' || (!ground && p.k === 'car'))) swap(run, p, 'heli', P.time - 5);
       const ship = p.k === 'ship', time = ship ? S.time : P.time;
-      if (ship ? !space : !ground) { if (ship) leave(run, p, false); else p.s = 'off'; return; }      // mudou de lugar: quem perseguia fica para trás
       if (run.over || run.wear > P.tired) { leave(run, p, false); return; }
       if (p.t > time && p.grab <= 0) { leave(run, p, true); return; }
       if (p.k === 'car') { car(run, p, dt); return; }
       fly(run, p, ship ? S : P.heli, time, dt);
-      if (ship || p.s !== 'chase') return;
+      if (ship || !ground || p.s !== 'chase') return;
       p.y = Math.min(p.y, T.base(p.x) - 150); p.swap = T.base(b.x) - b.y - FOOT < P.up ? p.swap + dt : 0;
       if (p.swap > 1) { p.k = 'car'; p.swap = 0; p.grab = 0; p.x = b.x - P.far * 0.6; p.vx = P.v[0]; p.y = T.base(p.x); }      // voltou para a pista: a viatura assume
       return;
     }
-    if (space && !p.flew && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? S.first : S.delay)) {
+    if (space && p.s !== 'chase' && !p.flew && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? S.first : S.delay)) {
       p.flew = true; p.k = 'ship'; begin(p); p.x = b.x - S.from; p.y = b.y - S.from * 0.6; p.vx = p.vy = 0; run.emit('police-start', 'ship');
     }
   }
@@ -3068,23 +3089,33 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   function start(run, seed) {
     const r = rng(seed ^ 0xC11A);
-    run.sky = { s: 'wait', k: r.int(0, 3), x: 0, v: 0, len: 0, t: 0, in: false, pop: 0, next: r.range(K.first[0], K.first[1]), rnd: r };
+    run.sky = { s: 'wait', k: r.int(0, 3), x: 0, v: 0, len: 0, t: 0, in: false, live: true, pop: 0, next: r.range(K.first[0], K.first[1]), rnd: r };
   }
   function begin(run, w) {
-    const b = run.body, D = K[KINDS[w.k]]; w.s = 'on'; w.t = 0; w.in = false; w.pop = 0; w.len = D.len; w.v = D.v;
-    w.x = D.v > 0 ? b.x - D.len - D.gap : b.x + D.gap;              // a onda vem de trás; o resto, de frente
+    const b = run.body, D = K[KINDS[w.k]]; w.s = 'on'; w.t = 0; w.in = w.live = false; w.pop = 0; w.len = D.len; w.v = D.v; park(run, w);
+  }
+  /* Parado logo fora da tela, esperando o palhaço voltar para perto da pista. */
+  function park(run, w) { const b = run.body, D = K[KINDS[w.k]]; w.x = D.v > 0 ? b.x - D.len - D.gap : b.x + D.gap; }      // a onda vem de trás; o resto, de frente
+  function show(run, w) {
+    const D = K[KINDS[w.k]]; w.live = true;
     if (KINDS[w.k] === 'fog') for (let i = 0; i < D.stars; i++) { const x = w.x + D.len * (i + 1) / (D.stars + 1); run.world.star(x, run.terrain.base(x) - 60 - (i % 3) * 46, i % 4 === 0); }
     run.emit('weather', KINDS[w.k]);
   }
-  function finish(run, w) { w.s = 'wait'; w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]); }
+  function finish(run, w) {
+    w.s = 'wait'; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não encostou nele: tenta de novo logo adiante
+    w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]);
+  }
 
   function step(run, dt) {
     const w = run.sky; if (!w) return;
-    const b = run.body, T = run.terrain, up = T.base(b.x) - b.y - FOOT, fly = run.phase === 'FLYING' && !run.galaxy && !run.over;
-    if (w.s === 'wait') { if (fly && b.x > w.next && up < K.low && !run.held) begin(run, w); return; }
-    const k = KINDS[w.k], D = K[k]; w.t += dt; w.x += w.v * dt;
-    if (w.t > K.time || b.x > w.x + w.len + 1800 || b.x < w.x - 2600 || run.phase === 'SPACE_PINBALL') { finish(run, w); return; }
-    const inside = fly && !run.held && run.drone.mode !== 'lift' && b.x > w.x && b.x < w.x + w.len && up < D.up;
+    const b = run.body, T = run.terrain, up = T.base(b.x) - b.y - FOOT, fly = run.phase === 'FLYING' && !run.galaxy && !run.over && !run.held && run.drone.mode !== 'lift';
+    if (w.s === 'wait') { if (fly && b.x > w.next && up < K.low) begin(run, w); return; }
+    const k = KINDS[w.k], D = K[k];
+    if (!w.in && (!fly || up > D.up + 260)) { if (!run.over) park(run, w); return; }
+    if (!w.live) show(run, w);
+    w.t += dt; w.x += w.v * dt;
+    if (w.t > K.time || b.x > w.x + w.len + 1800 || b.x < w.x - 2600) { finish(run, w); return; }
+    const inside = fly && b.x > w.x && b.x < w.x + w.len && up < D.up;
     if (!inside) return;
     if (!w.in) { w.in = true; run.emit('weather-in', k, b.x, b.y); }
     const fresh = 1 - run.wear;
@@ -3935,6 +3966,62 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
+/* resume.js — a corrida interrompida. O celular pode recarregar a página quando o jogo sai da tela; por isso a
+   corrida em andamento fica guardada (a cada `EVERY` s e ao sair da tela). Ao abrir de novo:
+   - as estrelas, diamantes e cartas que faltavam vão para o cofre;
+   - a partida entra no log como "interrompida", com todos os números;
+   - o menu oferece "Continuar corrida", que recomeça no ar, no mesmo ponto da mesma pista. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, { FOOT } = CCR.physics;
+  const KEY = 'clown-chaos-rider:meio', EVERY = 5, HOURS = 48, ALT = 520;
+  const NUM = ['t', 'healed', 'maxX', 'maxAlt', 'launchV', 'fuel', 'spring', 'ticket'];
+  const INT = ['stars', 'charges', 'flips', 'boosts', 'hits', 'comboBest', 'lifts', 'golds', 'calls', 'free', 'drawn', 'wrecks', 'swaps'];
+
+  CCR.Run.part(class {
+    snapshot() { const o = { x: this.body.x, y: this.body.y, vx: this.body.vx, sos: this.sosUsed, galaxy: !!this.galaxy, started: this.started }; for (const k of NUM.concat(INT)) o[k] = this[k]; return o; }
+    /* Depois de start(): põe o piloto no ar, no ponto em que parou. */
+    restore(o) {
+      const b = this.body; for (const k of NUM.concat(INT)) if (isFinite(o[k])) this[k] = o[k];
+      this.sosUsed = !!o.sos; this.started = true; this.world.extendRoad(o.x);
+      b.place(o.x, Math.min(o.y, this.terrain.base(o.x) - FOOT - ALT)); b.vx = Math.max(520, Math.min(1000, o.vx || 0)); b.vy = -260; b.touchT = b.wheelT = 1;
+      this.drone.wait = Math.max(this.drone.wait, 5); this.setPhase('FLYING');
+    }
+  });
+
+  const ok = d => !!d && d.v === 1 && Date.now() - d.when < HOURS * 36e5 && !!d.run && isFinite(d.seed) && !!CCR.VEHICLES.find(v => v.id === d.veh) && !!d.levels
+    && NUM.concat(INT, ['x', 'y']).every(k => typeof d.run[k] === 'number' && isFinite(d.run[k])) && d.run.x > 0;
+
+  class Resume {
+    constructor(game, kept) {
+      this.g = game; this.wait = EVERY; this.data = null; let d = null;
+      try { d = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { d = null; }
+      if (!ok(d)) d = kept; if (ok(d)) this.data = d; else this.clear();
+    }
+    get meters() { return this.data ? Math.max(0, Math.floor(this.data.run.maxX / CCR.CFG.PX_M)) : 0; }
+    write() { try { root.localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* sem disco: só não dá para continuar */ } }
+    clear() { this.data = null; this.wait = EVERY; try { root.localStorage.removeItem(KEY); } catch (e) { /* sem disco */ } }
+    /* Guarda a corrida de agora. Na ladeira ainda não há o que perder; a do robô não conta. */
+    take() {
+      const g = this.g, r = g.run; this.wait = EVERY; if (!g.counting || !g.inRun || r.over || r.phase === 'LAUNCH') return;
+      this.data = { v: 1, when: Date.now(), seed: g.seed, veh: r.veh.id, levels: r.levels, first: r.first, pro: r.pro, gifts: r.world.gifts, owned: r.owned, banked: g.banked, loot: r.loot, tally: g.tally, done: g.done, run: r.snapshot(), log: g.dev ? g.dev.log.snapshot() : null };
+      this.write();
+    }
+    tick(dt) { if ((this.wait -= dt) <= 0) this.take(); }
+    /* Ao abrir o jogo: acerta o cofre e põe a partida no log. */
+    settle() {
+      const d = this.data, g = this.g; if (!d) return;
+      const extra = Math.floor(d.run.stars - (d.banked || 0)); if (extra > 0) g.store.earn(extra); g.store.loot(d.loot); g.store.data.calls = Math.min(g.store.data.calls, d.run.calls); g.store.save();
+      d.banked = d.run.stars; d.loot = { gems: 0, cards: {} };
+      if (!d.told) { d.told = true; if (g.dev) g.dev.log.broken(d.log); if (CCR.LOG) CCR.LOG.reg('corrida', 'interrompida', `Corrida interrompida: a página recarregou aos ${this.meters} m`, 'aviso', { m: this.meters, t: Math.round(d.run.t) }); }
+      this.write();
+    }
+  }
+  Resume.KEY = KEY;
+  CCR.Resume = Resume;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
 /* challenge.js — desafio "mesma pista" e selo engraçado da corrida. Sem tela e sem DOM.
    O desafio é um código de 12 letras: a semente da pista, a distância a bater e se era uma
    primeira corrida (que tem ladeira própria), com um dígito de conferência. Não leva nome nem
@@ -4128,7 +4215,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'weather-in': 'clima', 'hail-pop': 'clima', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-swap': 'policia', 'weather-in': 'clima', 'hail-pop': 'clima', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
@@ -7488,6 +7575,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
       'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
       'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
+      'police-swap'(k) { g.shake(0.2); g.buzz([20, 20, 20]); parts.shout(k === 'ship' ? 'NAVE DA POLÍCIA!' : 'HELICÓPTERO! FUJA!', 30, '#7db0ff', 1.3); },
       'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
       'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
       busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },
@@ -7689,6 +7777,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (g.inRun) {
         if (g.aiming) { c.fillStyle = 'rgba(64,28,110,.2)'; c.fillRect(0, 0, v.w, v.h); }
         this.wind(c, v, r, t);
+        this.siren(c, v, r);
         this.altimeter(c, v, r);
         if (r.holding && r.holdT > 0.1) this.meter(c, v, r);
         this.arrow(c, v, r, t);
@@ -7698,6 +7787,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (r.galaxy && r.galaxy.t < CCR.galaxy.G.time - 1.5) this.countdown(c, v, r.galaxy.t, -r.body.y / C.PX_M);   // depois do grito de entrada
       g.parts.drawTexts(c, v);
       if (g.iris > 0) this.irisOpen(c, v, r);
+    }
+
+    /* Perseguição: vermelho e azul se alternam devagar nas bordas da tela. */
+    siren(c, v, r) {
+      const p = r.police; if (!p || p.s !== 'chase') return;
+      const q = Math.sin(this.g.clock * 5), w = Math.min(84, v.w * 0.18), k = this.g.calm ? 0.22 : 0.5;
+      for (const [x0, x1, x, a, col] of [[0, w, 0, 0.35 + 0.65 * Math.max(0, q), '255,35,56'], [v.w, v.w - w, v.w - w, 0.35 + 0.65 * Math.max(0, -q), '47,107,255']]) { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${col},${k * a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x, 0, w, v.h); }
     }
 
     /* Recomeço: um círculo se abre a partir do piloto, como em desenho animado antigo. */
@@ -8255,7 +8351,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     bind() {
       const g = this.g, e = this.el, s = g.sound, on = (id, f) => { e[id].onclick = f; };
       const play = () => { s.go(); g.play(); };
-      on('b-jogar', play); on('b-denovo', play); on('b-recomecar', play);
+      on('b-jogar', play); on('b-meio', () => { s.go(); g.resume(); }); on('b-denovo', play); on('b-recomecar', play);
       on('b-garagem', () => { s.tap(); g.go('GARAGE'); }); on('b-garagem2', () => { s.tap(); g.go('GARAGE'); g.idle(); });
       on('b-oficina', () => { s.tap(); g.go('SHOP'); }); on('b-oficina2', () => { s.tap(); g.go('SHOP'); });
       on('b-continuar', () => { s.tap(); g.pause(false); }); on('b-sair', () => { s.back(); g.quit(); });
@@ -8401,6 +8497,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* ================= conteúdo ================= */
     refresh() {
       const d = this.g.store.data, e = this.el; if (this.g.rider) this.g.rider.tiers = CCR.tiers(d.levels); e['m-meta'].textContent = this.goal(d);
+      const half = this.g.meio && this.g.meio.data && !this.g.inRun; e['b-meio'].hidden = !half; e['m-meta'].hidden = !!half; e.menu.classList.toggle('meio', !!half); if (half) e['b-meio'].textContent = `Continuar corrida: ${fmt(this.g.meio.meters)} m`;
       const purse = fmt(this.held !== undefined ? this.held : d.stars); for (const n of doc.querySelectorAll('.saldo')) { n.textContent = purse; n.classList.toggle('longo', purse.length > 5); }
       for (const b of doc.querySelectorAll('.eu')) b.setAttribute('aria-pressed', String(b.dataset.eu === d.char));
       for (const b of doc.querySelectorAll('.mudo')) { b.querySelector('use').setAttribute('href', d.mute ? '#i-mudo' : '#i-som'); b.setAttribute('aria-label', d.mute ? 'Ligar o som' : 'Desligar o som'); }
@@ -8447,7 +8544,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const n = t.bar && this.g.store.upgradeNeed(t.id), lit = t.bar ? (level >= max ? CCR.EVO.cycle : level % CCR.EVO.cycle) : level;
         t.info.textContent = info; if (next) t.info.insertAdjacentHTML('beforeend', ` <svg class="seta" viewBox="0 0 16 12"><path d="M1.500 6h12M9 1.500 13.500 6 9 10.500"/></svg> ${next}`);
         const themes = Object.keys(CCR.THEMES).map(k => CCR.THEMES[k]).filter(x => x.up === t.id);
-        if (themes.length) { const lock = themes.find(x => level < x.level), show = lock || themes[themes.length - 1]; t.info.appendChild(make('em', lock ? 'tema' : 'tema tem', lock ? `Nv ${show.level}: ${show.name}` : `${show.name} ligado`)); }
+        if (themes.length) { const lock = themes.find(x => level < x.level), show = lock || themes[themes.length - 1]; t.info.appendChild(make('em', lock ? 'tema' : 'tema tem', lock ? `Nv ${show.level}: ${show.name}` : show.on || `${show.name} ligado`)); }
         t.dots.forEach((q, i) => q.classList.toggle('on', i < lit));
         if (n && n.big) this.price(t.stub, n.gems, '', 'gem'); else this.price(t.stub, cost, t.id === 'call' ? 'Cheio' : 'Máximo');
         let need = cost === null ? '' : `Custa ${cost} estrelas`;
@@ -8557,7 +8654,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'hail-pop': 'quicou no granizo', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'weather-in': 'clima pegou', 'police-near': 'polícia encostou', 'police-swap': 'polícia trocou de veículo', 'hail-pop': 'quicou no granizo', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
@@ -8598,15 +8695,24 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.run = run; this.frames = 0; this.time = 0; this.vmax = 0; this.dedo = 0; this.uso = 0;
       this.cur = { id, veiculo: run.veh.id, nivel: Math.round(Object.values(run.levels).reduce((a, b) => a + b, 0)), c: {}, pausas: 0, lentos: 0, volta: 0, evo: Object.keys(CCR.THEMES).filter(k => run.themes && run.themes[k]).map(k => CCR.THEMES[k].name).join(' + ') || 'nenhuma' };
     }
+    /* A partida de agora como está, para não se perder se a página recarregar (veja resume.js). */
+    snapshot() { return this.cur ? Object.assign({}, this.cur, this.numbers(), { c: Object.assign({}, this.cur.c), fim: 'interrompida', bruto: { frames: this.frames, time: this.time, vmax: this.vmax, dedo: this.dedo, uso: this.uso } }) : null; }
+    broken(r) { const q = r && clean(r); if (!q || !this.on) return; this.runs.push(q); while (this.runs.length > KEEP) this.runs.shift(); this.save(); }
+    /* Continuou: a partida interrompida sai da lista e volta a contar de onde estava. */
+    resume(r) {
+      if (!this.cur || !r) return; const last = this.runs[this.runs.length - 1]; if (last && last.fim === 'interrompida' && last.id === r.id && last.d === num(r.d)) this.runs.pop();
+      Object.assign(this.cur, { c: Object.assign({}, r.c), pausas: num(r.pausas), lentos: num(r.lentos), meio: true }); Object.assign(this, r.bruto); this.save();
+    }
+    numbers() { const run = this.run; return { s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 }; }
     event(e) { const k = COUNT[e]; if (this.cur && k) this.cur.c[k] = (this.cur.c[k] || 0) + 1; }
     frame(dt) { if (!this.cur || !(dt > 0)) return; if (this.run && this.run.body && this.run.body.speed > this.vmax) this.vmax = this.run.body.speed; this.frames++; this.time += dt; if (dt > 1 / 30) this.cur.lentos++;
       if (this.run && this.run.gas) this.dedo += dt; if (this.run && this.run.gassing) this.uso += dt; }     // gás: tempo com o dedo e tempo que acelerou de fato
     pause() { if (this.cur) this.cur.pausas++; }
     end(how, now, indi) {
       const r = this.cur, run = this.run; if (!r) return; this.cur = null;
-      if (indi > 0) r.indi = Math.round(indi);
+      if (indi > 0 && !r.meio) r.indi = Math.round(indi);
       if (run.t < 2) return;                                                   // entrou e saiu: não é uma partida
-      Object.assign(r, { fim: how, s: num(run.t), d: run.distance, a: num(run.maxAlt), estrelas: run.stars, cargas: run.charges, calor: Math.round(run.wear * 100), vmax: Math.round(this.vmax / 10), fase: run.galaxy ? 'galáxia' : run.phase === 'SPACE_PINBALL' ? 'espaço' : run.phase === 'LAUNCH' ? 'ladeira' : 'voo', gasDedo: num(this.dedo), gasUso: num(this.uso), fps: this.time ? num(this.frames / this.time) : 0 });
+      Object.assign(r, this.numbers(), { fim: how });
       this.runs.push(r); while (this.runs.length > KEEP) this.runs.shift();
       this.last = r; this.endedAt = now; this.save();
     }
@@ -8958,7 +9064,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.seed = this.newSeed();
       this.challenge = null; this.passed = false; this.tally = {};      // desafio aceito, se já passou da marca e o que aconteceu na corrida
       this.juice = CCR.juice(this); this.pose = null; this.replay = null;
-      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (CCR.LOG) CCR.LOG.evento(e); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
+      this.run = new CCR.Run((e, a, b, c, d) => { this.tally[e] = (this.tally[e] || 0) + 1; if (this.dev) this.dev.event(e); if (CCR.LOG) CCR.LOG.evento(e, a); if (this.replay) this.replay.event(e, a, b, c, d); if (this.juice && this.juice[e]) this.juice[e](a, b, c, d); });
       this.frame = this.frame.bind(this);
     }
 
@@ -8974,10 +9080,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.card = new CCR.Card(this); this.replay = new CCR.Replay(this); this.ui = new CCR.UI(this); this.overlay = new CCR.Overlay(this); this.input = new CCR.Input(this);
       if (CCR.DEV) { this.dev = new CCR.Dev(this); this.player = new CCR.Player(this); }
       if (CCR.LOG) CCR.LOG.jogo(this);
+      this.meio = new CCR.Resume(this, kept && kept.meio); this.meio.settle();
       this.idle(); this.go('MENU'); this.card.fromLink();
-      root.addEventListener('pagehide', () => this.bank());
+      root.addEventListener('pagehide', () => { this.bank(); this.meio.take(); });
       doc.addEventListener('visibilitychange', () => {
-        if (doc.hidden) { this.bank(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
+        if (doc.hidden) { this.bank(); this.meio.take(); if (this.inRun && !this.run.over) this.pause(true); this.sound.sleep(); }
         else { this.lastTs = 0; this.sound.wake(); this.iap.sync().then(n => { if (n) { this.ui.refresh(); this.ui.toast('Pagamento aprovado: compra entregue!'); } }); }
       });
       // outra aba do jogo gravou o progresso: esta acompanha
@@ -9022,10 +9129,23 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
+      if (!this.robot) this.meio.clear();
       if (this.dev) this.dev.started(this.robot);
       if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', again ? 'Corrida recomeçada' : 'Corrida começou', 'info', { veiculo: d.vehicle, pista: this.seed, primeira: this.run.first });
       if (again) { this.cam.snap = true; this.iris = this.calm ? 0 : 1; }      // a cena reabre num círculo, já valendo
       return true;
+    }
+    /* Continua a corrida que a página perdeu ao recarregar: mesma pista, no ar, no ponto em que parou. */
+    resume() {
+      const m = this.meio.data, d = this.store.data; if (!m || this.inRun || !this.go('LAUNCH')) return false;
+      this.robot = false; this.seed = m.seed; if (this.challenge && this.challenge.seed !== m.seed) this.challenge = null;
+      this.passed = !!this.challenge && m.run.maxX / CCR.CFG.PX_M > this.challenge.dist; this.replay.reset(); this.last = null; this.wins = null; this.done = m.done || {}; this.clearStage();
+      this.rider.set(d.char, m.veh); this.rider.reset();
+      this.run.start({ seed: m.seed, vehicle: m.veh, levels: m.levels, calls: m.run.calls, dronePro: m.pro, gifts: m.gifts, first: m.first, owned: m.owned });
+      if (this.dev) { this.dev.started(false); this.dev.log.resume(m.log); }
+      this.run.restore(m.run); this.tally = m.tally || {}; this.banked = this.run.stars; this.counting = true;
+      if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', `Corrida continuada aos ${this.meio.meters} m`, 'info', { veiculo: m.veh, pista: this.seed });
+      this.cam.snap = true; this.iris = this.calm ? 0 : 1; return true;
     }
     /* Guarda no cofre as estrelas já coletadas, sem contar duas vezes. */
     bank() {
@@ -9044,7 +9164,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      this.meio.clear(); this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
@@ -9057,7 +9177,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (root.__noGifts || !this.counting) return;
       for (const m of CCR.gifts.check(this.store, this.run.summary(), this.done)) this.juice.mission(m);
     }
-    quit() { if (CCR.LOG && this.inRun && !this.robot) CCR.LOG.reg('corrida', 'fim', 'Saiu no meio da corrida', 'info', { m: this.run.distance, t: Math.round(this.run.t) }); if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
+    quit() { if (CCR.LOG && this.inRun && !this.robot) CCR.LOG.reg('corrida', 'fim', 'Saiu no meio da corrida', 'info', { m: this.run.distance, t: Math.round(this.run.t) }); if (this.dev && !this.robot) this.dev.log.end('saiu', Date.now()); this.bank(); this.meio.clear(); this.counting = false; this.robot = false; this.last = null; this.seed = this.newSeed(); if (this.go('MENU')) this.idle(); }
 
     pause(on) {
       if (!this.inRun || this.paused === on) return;
@@ -9117,7 +9237,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.inRun && sim > 0) {
         if (this.dev) this.dev.before(sim);
         r.step(sim); if (this.dev) this.dev.after(sim);
-        this.trace(); this.missions();
+        this.trace(); this.missions(); this.meio.tick(dt);
         if (this.challenge && this.counting && !this.passed && r.distance > this.challenge.dist) { this.passed = true; this.juice.rival(); }
         if (r.over) { this.endT += sim; if (this.robot) { if (this.endT > 0.7) this.play(true); } else if (this.endT > 1.15) this.finish(); }
       }
@@ -9184,6 +9304,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         }
         z = z0 * f * (this.slow > 0 ? 1.12 : 1);
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
+        const cop = r.police && r.police.s === 'chase' && this.state !== 'LAUNCH' ? b.x - r.police.x : 0;
+        if (cop > 0) { z *= 0.94; ax = Math.max(ax, Math.min(0.54, (cop + 95) * z / v.w)); }      // abre espaço atrás dele: quem persegue aparece na tela
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
         if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.32) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
@@ -9313,7 +9435,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const fonts = doc.fonts && doc.fonts.load ? Promise.all([doc.fonts.load('30px Chango', 'Clown'), doc.fonts.load('800 20px Grandstander', 'Ação')]) : Promise.resolve();
     const wait = new Promise(ok => root.setTimeout(ok, 1500));
     const hot = root.claude && root.claude.hot;
-    if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); return { save: game.store.data }; });
+    if (hot && hot.snapshot) hot.snapshot(() => { game.bank(); if (game.meio) game.meio.take(); return { save: game.store.data, meio: game.meio && game.meio.data }; });
     const open = data => Promise.race([fonts, wait]).then(() => start(data), () => start(data));
     // se quem hospeda a página não responder, o jogo começa assim mesmo
     if (hot && hot.ready) { hot.ready(open); root.setTimeout(() => open((hot.data) || {}), 4000); } else open((hot && hot.data) || {});

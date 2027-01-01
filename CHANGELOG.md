@@ -4,6 +4,13 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.25.0 (01/01/2027)
+- **Clima que chega:** começa mais cedo e mais perto, espera quem está num brinquedo, no drone, no alto ou no espaço, e volta logo para quem passou sem encostar.
+- **Polícia à vista:** anda perto do palhaço, a câmera abre espaço atrás dele e a sirene pisca nas bordas. A perseguição continua no drone (helicóptero) e no espaço (nave).
+- **Canhão no teto:** dispara depois de 2,2 s de Gás (eram 4), e a oficina explica como usar.
+- **Corrida interrompida:** se a página recarregar no meio da corrida, nada se perde: as estrelas vão para o cofre, a partida entra no log e o menu oferece "Continuar corrida".
+- **Log:** mostra qual clima e qual polícia apareceram, se encostaram no palhaço, e junta os riscos seguidos.
+
 ## 0.24.0 (01/01/2027)
 - **Canhão no teto redesenhado:** parecia um balde; agora tem cano listrado, boca larga, roda e pavio aceso.
 - **Clima rente ao chão:** enxurrada de refrigerante, tempestade de serragem, granizo de pipoca e neblina de algodão-doce cruzam a pista, um por vez.

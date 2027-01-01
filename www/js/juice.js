@@ -119,6 +119,7 @@
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
       'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
       'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
+      'police-swap'(k) { g.shake(0.2); g.buzz([20, 20, 20]); parts.shout(k === 'ship' ? 'NAVE DA POLÍCIA!' : 'HELICÓPTERO! FUJA!', 30, '#7db0ff', 1.3); },
       'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
       'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
       busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },

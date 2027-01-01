@@ -3,8 +3,8 @@
 
    Quando o assalto começa, a polícia confunde o palhaço com o ladrão e vem atrás:
    car   viatura, com o palhaço na pista
-   heli  helicóptero, que assume quando ele fica no alto e devolve para a viatura quando ele desce
-   ship  nave, no espaço, uma vez por visita; o raio dela puxa o palhaço
+   heli  helicóptero, que assume quando ele fica no alto ou pega o drone e devolve para a viatura quando ele desce
+   ship  nave, no espaço: uma vez por visita, ou continuando a perseguição que vinha de baixo; o raio puxa o palhaço
    Encostou e segurou por um instante: PRESO, e a corrida acaba. Quem aguenta até o fim despista e ganha
    estrelas; a cada vez que despista, a próxima perseguição vem mais rápida. */
 (function (root) {
@@ -21,13 +21,18 @@
   /* Quem estreia ganha folga; quem já despistou nesta corrida enfrenta uma polícia mais rápida. */
   const pace = (run, p) => (run.first ? 0.85 : 1) * Math.min(P.smart.max, 1 + P.smart.step * p.wins);
   const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.swap = 0; p.said = false; };
+  /* Troca de piloto no meio da perseguição; sobram alguns segundos para ele aparecer na tela. */
+  function swap(run, p, k, t) {
+    if (p.k === 'car') { p.y -= 200; p.vy = -300; } p.k = k; p.t = Math.min(p.t, t); p.grab = p.swap = 0; if (k === 'ship') p.flew = true;
+    run.emit('police-swap', k);
+  }
   function leave(run, p, prize) {
     p.s = 'away'; p.t = 0; if (!prize) return;
     p.wins++; run.gain(P.prize, run.body.x, run.body.y - 70); run.emit('police-away', run.body.x, run.body.y, P.prize);
   }
   /* Encostado: conta o tempo da mão no ombro. Fugiu: a conta volta. */
   function grab(run, p, touching, need, dt) {
-    p.near -= dt; p.need = need;
+    if (run.first) need *= P.ease; p.near -= dt; p.need = need;
     if (!touching) { p.grab = Math.max(0, p.grab - dt); return; }
     if (p.near <= 0) { p.near = 1.6; run.emit('police-near', p.k); }
     p.grab += dt; if (p.grab < need) return;
@@ -39,9 +44,9 @@
     const b = run.body, T = run.terrain;
     const ok = free(run), up = T.base(b.x) - b.y - FOOT, q = clamp(p.t / P.time, 0, 1);
     p.vx = damp(p.vx, lerp(P.v[0], P.v[1], q) * pace(run, p), 3, dt); p.x += p.vx * dt;
-    p.x = clamp(p.x, b.x - P.far, b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
+    p.x = clamp(p.x, b.x - P.far * (run.first ? P.first : 1), b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
     p.swap = ok && up > P.heli.up ? p.swap + dt : 0;
-    if (p.swap > 0.8) { p.k = 'heli'; p.swap = 0; p.grab = 0; p.y -= 200; p.vy = -300; if (!p.said) { p.said = true; run.emit('police-start', 'heli'); } return; }      // ficou no alto: o helicóptero assume
+    if (p.swap > 0.8) { p.k = 'heli'; p.swap = 0; p.grab = 0; p.y -= 200; p.vy = -300; if (!p.said) { p.said = true; run.emit('police-swap', 'heli'); } return; }      // ficou no alto: o helicóptero assume
     grab(run, p, ok && up < P.up && b.x - p.x < P.reach, P.grab, dt);
   }
 
@@ -62,24 +67,27 @@
     if (run.phase === 'FLYING' || run.phase === 'DRONE_ASCENT') p.flew = false;
     if (p.s === 'busted') return;
     if (p.s === 'away') { if (p.k === 'car') { p.x += p.vx * 0.5 * dt; p.y = T.base(p.x) - T.leap(p.x); } else { p.x -= p.vx * 0.5 * dt; p.y -= 420 * dt; } if (p.t > 2.5) p.s = 'off'; return; }
-    if (p.s === 'wait') {
-      if (!ground) { p.s = 'off'; return; }
+    if (p.s === 'wait' && !space) {
+      if (!ground) { p.t = 0; return; }                             // no drone: a viatura espera ele voltar
       if (p.t < P.delay * (run.first ? 2 : 1)) return;
       begin(p); p.x = b.x - P.back; p.vx = P.v[0]; if (run.heist) run.heist.cop = true; run.emit('police-start', 'car');
     }
     if (p.s === 'chase') {
+      if (run.galaxy || run.phase === 'LAUNCH') { leave(run, p, p.t > P.escape); return; }
+      // ele mudou de lugar: a perseguição vai junto, com outro piloto
+      if (space && p.k !== 'ship') swap(run, p, 'ship', S.time - 7);
+      else if (!space && (p.k === 'ship' || (!ground && p.k === 'car'))) swap(run, p, 'heli', P.time - 5);
       const ship = p.k === 'ship', time = ship ? S.time : P.time;
-      if (ship ? !space : !ground) { if (ship) leave(run, p, false); else p.s = 'off'; return; }      // mudou de lugar: quem perseguia fica para trás
       if (run.over || run.wear > P.tired) { leave(run, p, false); return; }
       if (p.t > time && p.grab <= 0) { leave(run, p, true); return; }
       if (p.k === 'car') { car(run, p, dt); return; }
       fly(run, p, ship ? S : P.heli, time, dt);
-      if (ship || p.s !== 'chase') return;
+      if (ship || !ground || p.s !== 'chase') return;
       p.y = Math.min(p.y, T.base(p.x) - 150); p.swap = T.base(b.x) - b.y - FOOT < P.up ? p.swap + dt : 0;
       if (p.swap > 1) { p.k = 'car'; p.swap = 0; p.grab = 0; p.x = b.x - P.far * 0.6; p.vx = P.v[0]; p.y = T.base(p.x); }      // voltou para a pista: a viatura assume
       return;
     }
-    if (space && !p.flew && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? S.first : S.delay)) {
+    if (space && p.s !== 'chase' && !p.flew && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? S.first : S.delay)) {
       p.flew = true; p.k = 'ship'; begin(p); p.x = b.x - S.from; p.y = b.y - S.from * 0.6; p.vx = p.vy = 0; run.emit('police-start', 'ship');
     }
   }

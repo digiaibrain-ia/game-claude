@@ -59,7 +59,8 @@
   }
   /* Os últimos acontecimentos, do mais novo ao mais antigo; repetidos em seguida viram uma linha. */
   function linha() {
-    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso') continue; if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
+    const out = []; for (let i = eventos.length - 1; i >= 0 && out.length < LINHAS; i--) { const e = eventos[i], u = out[out.length - 1]; if (e.tipo === 'pulso' || (e.acao === 'Riscos' && e.res === 'info')) continue;      // o gesto já conta o risco
+      if (u && igual(u.e) === igual(e)) u.vezes++; else out.push({ e, vezes: 1, antes: [] }); }
     return out;
   }
   const frase = p => `${hora(p.e.t)} ${p.e.acao}${p.vezes > 1 ? ' (x' + p.vezes + ')' : ''}`;
@@ -147,11 +148,13 @@
     g.store.save = () => { const ok = save(); if (!ok && !semDisco) reg('sistema', 'salvar', 'Não foi possível salvar o progresso', 'falha'); semDisco = !ok; return ok; };
     if (g.iap) { const buy = g.iap.buy.bind(g.iap); g.iap.buy = id => { reg('loja', 'compra', 'Compra pedida: ' + corta(id, 40), 'info'); return buy(id).then(r => { reg('loja', 'compra', 'Compra ' + corta(id, 40) + ': ' + r.status, r.status === 'ok' ? 'ok' : r.status === 'error' ? 'falha' : 'aviso'); return r; }); }; }
   });
-  const evento = tenta(nome => {
+  /* Quem perseguiu e qual clima foi: entra no texto do acontecimento. */
+  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'enxurrada', dust: 'serragem', hail: 'granizo', fog: 'neblina' };
+  const evento = tenta((nome, a) => {
     if (jogo && jogo.robot) return;
     if (BARULHO[nome]) { conta.barulho++; return; }
     const nomes = CCR.PlayLog && CCR.PlayLog.COUNT, label = nomes && nomes[nome]; if (!label) return;
-    reg('corrida', 'evento', label.charAt(0).toUpperCase() + label.slice(1), nome === 'empty' ? 'aviso' : 'info', { e: nome, t: jogo ? Math.round(jogo.run.t * 10) / 10 : 0 });
+    reg('corrida', 'evento', label.charAt(0).toUpperCase() + label.slice(1) + (QUAL[a] ? ': ' + QUAL[a] : ''), nome === 'empty' ? 'aviso' : 'info', { e: nome, t: jogo ? Math.round(jogo.run.t * 10) / 10 : 0 });
   });
   /* Um quadro do jogo: conta os quadros e confere se o Gás apertado acelerou mesmo. */
   const quadro = tenta((g, dt) => {

@@ -95,3 +95,29 @@ test('versão da loja: com o DEV desligado o jogo abre, corre e termina sem o pa
   const r = await g.page.evaluate(() => { __ccr.play(); __ccr.draw(); const ok = __until(x => x.state === 'SHOP', 60000); __ccr.draw(); __ccr.go('MENU'); return [CCR.DEV, !!__ccr.dev, !!document.getElementById('b-dev'), document.getElementById('b-testador').hidden, ok]; });
   assert.deepStrictEqual(r, [false, false, false, true, true]); assert.deepStrictEqual(g.errors, []); fs.rmSync(tmp, { recursive: true });
 });
+
+test('página recarregada no meio da corrida: nada se perde, entra no log e dá para continuar', async () => {
+  const g = await open({ save: JSON.stringify({ stars: 100, runs: 5, asked: true, tester: 'Lobo' }) }), p = g.page;
+  const before = await p.evaluate(() => { __ccr.play(); __until((G, r) => r.phase === 'FLYING' && r.distance > 60); __ticks(330); const r = __ccr.run; r.gain(50, 0, 0); window.dispatchEvent(new Event('pagehide')); return { d: r.distance, s: r.stars, over: r.over, purse: __ccr.store.data.stars }; });
+  assert(!before.over && before.purse === 100 + before.s); await p.reload(); await p.waitForFunction(() => window.__ccr && window.__ccr.state === 'MENU');
+  const menu = await p.evaluate(() => ({ text: document.getElementById('b-meio').textContent, shown: !document.getElementById('b-meio').hidden, runs: __ccr.dev.log.runs.map(r => [r.fim, r.d]), purse: __ccr.store.data.stars, log: CCR.LOG.texto() }));
+  assert(menu.shown && /Continuar corrida/.test(menu.text)); assert.deepStrictEqual(menu.runs, [['interrompida', before.d]]); assert.strictEqual(menu.purse, before.purse); assert(/Corrida interrompida/.test(menu.log));
+  await p.click('#b-meio'); const back = await p.evaluate(() => { __ticks(30); const r = __ccr.run; return { st: __ccr.state, d: r.distance, s: r.stars, runs: __ccr.dev.log.runs.length }; }); assert(back.st === 'FLYING' && back.d >= before.d && back.s >= before.s && back.runs === 0, JSON.stringify(back));
+  const end = await p.evaluate(() => { __until((G, r) => G.state === 'SHOP'); return { purse: __ccr.store.data.stars, s: __ccr.last.s.stars, runs: __ccr.dev.log.runs.map(r => r.fim), left: localStorage.getItem('clown-chaos-rider:meio') }; });
+  assert(end.runs.length === 1 && end.runs[0] !== 'interrompida' && end.left === null, JSON.stringify(end)); assert(end.purse >= 100 + end.s, 'estrelas perdidas ou contadas duas vezes: ' + JSON.stringify(end)); assert.deepStrictEqual(g.errors, []);
+});
+test('guarda da corrida estragada ou velha é ignorada; começar outra apaga a guardada', async () => {
+  const g = await open({ save: JSON.stringify({ runs: 5 }) }), p = g.page; await p.evaluate(() => localStorage.setItem('clown-chaos-rider:meio', '{"v":1,"when":1,"run":{}}')); await p.reload(); await p.waitForFunction(() => window.__ccr && window.__ccr.state === 'MENU');
+  const r = await p.evaluate(() => { const hid = document.getElementById('b-meio').hidden; __ccr.play(); __until((G, x) => x.phase === 'FLYING'); __ticks(330); const kept = !!localStorage.getItem('clown-chaos-rider:meio'); __ccr.quit(); return { hid, kept, after: localStorage.getItem('clown-chaos-rider:meio'), again: document.getElementById('b-meio').hidden }; });
+  assert.deepStrictEqual(r, { hid: true, kept: true, after: null, again: true }); assert.deepStrictEqual(g.errors, []);
+});
+
+test('menu com corrida guardada cabe nas telas pequenas, em pé e deitadas', async () => {
+  const g = await open({ save: JSON.stringify({ runs: 5, asked: true, tester: 'Lobo' }) }), p = g.page; await p.evaluate(() => { __ccr.play(); __until((G, r) => r.phase === 'FLYING'); __ccr.meio.take(); }); await p.reload(); await p.waitForFunction(() => window.__ccr && window.__ccr.state === 'MENU');
+  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [568, 320], [667, 375], [844, 390]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(700);
+    const bad = await p.evaluate(() => { const R = [...document.querySelectorAll('#menu button')].filter(e => e.offsetParent && e.id !== 'b-nariz').map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, l: r.left, t: r.top, r: r.right, b: r.bottom, over: e.scrollWidth > e.clientWidth + 1 }; }), out = [];
+      R.forEach((a, i) => { if (a.l < -1 || a.t < -1 || a.r > innerWidth + 1 || a.b > innerHeight + 1 || a.over) out.push(a); for (const c of R.slice(i + 1)) if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) out.push([a.id, c.id]); }); return out; });
+    assert.deepStrictEqual(bad, [], w + 'x' + h);
+  }
+});

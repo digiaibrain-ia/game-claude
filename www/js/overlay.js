@@ -30,6 +30,7 @@
       if (g.inRun) {
         if (g.aiming) { c.fillStyle = 'rgba(64,28,110,.2)'; c.fillRect(0, 0, v.w, v.h); }
         this.wind(c, v, r, t);
+        this.siren(c, v, r);
         this.altimeter(c, v, r);
         if (r.holding && r.holdT > 0.1) this.meter(c, v, r);
         this.arrow(c, v, r, t);
@@ -39,6 +40,13 @@
       if (r.galaxy && r.galaxy.t < CCR.galaxy.G.time - 1.5) this.countdown(c, v, r.galaxy.t, -r.body.y / C.PX_M);   // depois do grito de entrada
       g.parts.drawTexts(c, v);
       if (g.iris > 0) this.irisOpen(c, v, r);
+    }
+
+    /* Perseguição: vermelho e azul se alternam devagar nas bordas da tela. */
+    siren(c, v, r) {
+      const p = r.police; if (!p || p.s !== 'chase') return;
+      const q = Math.sin(this.g.clock * 5), w = Math.min(84, v.w * 0.18), k = this.g.calm ? 0.22 : 0.5;
+      for (const [x0, x1, x, a, col] of [[0, w, 0, 0.35 + 0.65 * Math.max(0, q), '255,35,56'], [v.w, v.w - w, v.w - w, 0.35 + 0.65 * Math.max(0, -q), '47,107,255']]) { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${col},${k * a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x, 0, w, v.h); }
     }
 
     /* Recomeço: um círculo se abre a partir do piloto, como em desenho animado antigo. */
