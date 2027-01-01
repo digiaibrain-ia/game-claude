@@ -39,7 +39,8 @@
     const H = run.held, b = run.body, w = H.w; H.t += h;
     const q = clamp(H.t / K.time, 0, 1), y = H.y0 - K.rise * smooth(q), alt = run.terrain.base(w.x) - y, turn = q * q * K.turns * TAU, in0 = smooth(Math.min(1, H.t / 0.15));
     H.turn = turn; b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0;
-    b.x = lerp(H.x0, w.x + lean(w, alt) + Math.sin(turn) * radius(alt) * 0.9, in0); b.y = y; b.a = wrap(H.a0 + turn * 1.3);
+    b.x = lerp(H.x0, w.x + lean(w, alt) + Math.sin(turn) * radius(alt) * 0.9, in0); b.y = Math.min(y, run.terrain.height(b.x) - CCR.physics.FOOT);      // a volta passa por cima das rampas
+    b.a = wrap(H.a0 + turn * 1.3);
     if (q < 1) return;
     const k = 1 - 0.5 * run.wear, v = w.rnd.range(K.v[0], K.v[1]) * k, a = w.rnd.range(K.a[0], K.a[1]) * Math.PI / 180;
     run.held = null; w.on = false; w.gone = 0;

@@ -1,11 +1,10 @@
-/* perils-art.js — desenho dos perigos da pista: a ribanceira com a rede de circo, o furacão, a viatura e
-   o helicóptero da polícia (personagens próprios do jogo). As regras estão em gully.js, twister.js e police.js. */
+/* perils-art.js — desenho da ribanceira com a rede de circo e do furacão (regras em gully.js e twister.js). */
 (function (root) {
   'use strict';
-  const CCR = root.CCR, K = CCR.CFG.GULLY, W = CCR.CFG.TWISTER, P = CCR.CFG.POLICE;
+  const CCR = root.CCR, K = CCR.CFG.GULLY, W = CCR.CFG.TWISTER;
   const { TAU, clamp } = CCR.math;
   const { INK, dot, oval, outline, line, rrect } = CCR.sprites;
-  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', BLUE = '#2f6bff';
+  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629';
 
   function label(c, text, x, y, size, col) { c.font = `800 ${size}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
 
@@ -68,55 +67,8 @@
     c.restore();
   }
 
-  /* ---------- polícia ---------- */
-  /* O guarda: quepe, bigodão, apito e cara de bravo. */
-  function guard(c, t) {
-    dot(c, 0, 0, 21, INK); dot(c, 0, 0, 18, '#ffcf9f'); dot(c, 0, 4, 6.5, '#ff9a7a');
-    for (const x of [-7, 7]) { dot(c, x, -4, 4, '#fff'); dot(c, x + 1.5, -4, 2, INK); } line(c, -13, -12, -3, -8, 3.2, INK); line(c, 13, -12, 3, -8, 3.2, INK);
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(s * 8, 18, s * 17, 9); c.lineWidth = 6; c.strokeStyle = '#5a3216'; c.stroke(); }
-    c.beginPath(); c.moveTo(-21, -13); c.quadraticCurveTo(-22, -32, 0, -33); c.quadraticCurveTo(22, -32, 21, -13); c.closePath(); c.fillStyle = BLUE; c.fill(); outline(c, 3); rrect(c, -23, -16, 50, 6, 3); c.fillStyle = INK; c.fill(); dot(c, 0, -23, 4.5, YELLOW);
-    if (Math.sin(t * 14) > 0) for (let i = 0; i < 3; i++) line(c, 24, 8 - i * 7, 34, 10 - i * 11, 2.6, '#fff');
-  }
-  function lights(c, x, y, t) { const on = Math.sin(t * 18) > 0; for (const [s, col, lit] of [[-1, RED, on], [1, BLUE, !on]]) { if (lit) { c.save(); c.globalAlpha *= 0.35; dot(c, x + s * 14, y, 46, col); c.restore(); } rrect(c, x + (s < 0 ? -28 : 2), y - 9, 26, 18, 8); c.fillStyle = lit ? col : '#6d5a86'; c.fill(); outline(c, 3); } }
-  function wagon(c, p, t) {
-    const spin = p.x / 17; oval(c, 0, -2, 104, 10, 0, 'rgba(43,16,54,.25)'); c.translate(0, -Math.abs(Math.sin(t * 19)) * 3);
-    c.beginPath(); c.moveTo(-98, -24); c.lineTo(-98, -66); c.quadraticCurveTo(-94, -78, -78, -78); c.lineTo(-58, -112); c.quadraticCurveTo(-54, -120, -42, -120); c.lineTo(24, -120); c.quadraticCurveTo(34, -120, 40, -110); c.lineTo(58, -78); c.lineTo(88, -72); c.quadraticCurveTo(100, -68, 100, -54); c.lineTo(100, -24); c.closePath();
-    c.fillStyle = '#ffffff'; c.fill(); c.save(); c.clip(); c.fillStyle = BLUE; c.fillRect(-100, -56, 204, 34); c.restore(); outline(c, 4);
-    for (const [x, w] of [[-50, 38], [-4, 40]]) { rrect(c, x, -110, w, 32, 6); c.fillStyle = '#bfe9ff'; c.fill(); outline(c, 3); }
-    c.save(); c.translate(18, -92); c.scale(0.82, 0.82); guard(c, t); c.restore();
-    label(c, 'POLÍCIA', -8, -42, 21, CREAM); lights(c, -8, -130, t); dot(c, 97, -58, 7, INK); dot(c, 97, -58, 4.5, YELLOW);
-    for (const x of [-60, 62]) { dot(c, x, -22, 24, INK); dot(c, x, -22, 17, '#4b2a66'); dot(c, x, -22, 7, CREAM); for (let k = 0; k < 2; k++) { const a = spin + k * Math.PI / 2; line(c, x - Math.cos(a) * 14, -22 - Math.sin(a) * 14, x + Math.cos(a) * 14, -22 + Math.sin(a) * 14, 2.6, INK); } }
-  }
-  function heli(c, p, run, t) {
-    const b = run.body, held = p.s === 'busted', tilt = clamp(p.vx / 1400, -0.28, 0.28);
-    if (!held && p.s === 'chase') {                                   // holofote procurando o palhaço
-      const a = Math.atan2(b.y - p.y, b.x - p.x), L = Math.min(620, Math.hypot(b.x - p.x, b.y - p.y) + 40); c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,243,176,.6)'); g.addColorStop(1, 'rgba(255,243,176,.08)'); c.beginPath(); c.moveTo(20, -8); c.lineTo(L, -74); c.lineTo(L, 74); c.lineTo(20, 8); c.closePath(); c.fillStyle = g; c.fill(); c.restore();
-    }
-    if (held) { line(c, 0, 40, 0, 104, 6, INK); line(c, 0, 40, 0, 104, 3, CREAM); c.beginPath(); c.arc(0, 104, 12, 0, Math.PI); c.lineWidth = 6; c.strokeStyle = YELLOW; c.stroke(); }
-    c.rotate(tilt);
-    line(c, -40, -6, -128, -22, 22, INK); line(c, -40, -6, -128, -22, 15, BLUE); c.save(); c.translate(-128, -24); c.rotate(t * 30); line(c, -24, 0, 24, 0, 7, INK); line(c, -22, 0, 22, 0, 3.4, YELLOW); c.restore();
-    oval(c, 0, 0, 70, 50, 0, INK); oval(c, 0, 0, 65.5, 45.5, 0, '#ffffff'); c.save(); c.beginPath(); c.ellipse(0, 0, 65.5, 45.5, 0, 0, TAU); c.clip(); c.fillStyle = BLUE; c.fillRect(-70, 12, 140, 40); c.restore();
-    oval(c, 26, -8, 34, 29, 0, INK); oval(c, 26, -8, 30, 25, 0, '#bfe9ff'); c.save(); c.translate(26, -2); c.scale(0.72, 0.72); guard(c, t); c.restore(); c.save(); c.globalAlpha *= 0.4; oval(c, 38, -20, 8, 5, 0.6, '#fff'); c.restore();
-    label(c, 'POLÍCIA', -14, 27, 15, CREAM);
-    for (const x of [-26, 26]) line(c, x, 42, x, 60, 6, INK); line(c, -48, 61, 50, 61, 8, INK); line(c, -46, 61, 48, 61, 3.4, YELLOW);
-    line(c, 0, -46, 0, -66, 8, INK); const R = 118 * Math.cos(t * 34); line(c, -R, -68, R, -68, 9, INK); line(c, -R, -68, R, -68, 4.4, CREAM); dot(c, 0, -68, 8, INK); dot(c, 0, -68, 5, RED); lights(c, -30, 52, t);
-  }
-  /* Fora da tela: a sirene na beirada mostra de que lado ela vem. */
-  function arrow(c, p, v, t) {
-    if (p.s !== 'chase') return; const k = 1 / v.z, py = p.y - (p.k === 'car' ? 60 : 0), out = p.x < v.left - 50 || p.x > v.right + 50 || py < v.top - 40 || py > v.bottom + 40; if (!out) return;
-    const x = clamp(p.x, v.left + 46 * k, v.right - 46 * k), y = clamp(py, v.top + 240 * k, v.bottom - 210 * k); c.save(); c.translate(x, y); c.scale(k * 0.95, k * 0.95); lights(c, 0, 0, t); c.restore();
-  }
-  function police(c, run, v, t) {
-    const p = run.police; if (!p || p.s === 'off' || p.s === 'wait') return;
-    c.save(); c.translate(p.x, p.y); if (p.k === 'car') { c.rotate(Math.atan(run.terrain.baseSlope(p.x))); wagon(c, p, t); } else heli(c, p, run, t); c.restore();
-    arrow(c, p, v, t);
-    if (p.s === 'chase' && p.grab > 0.05) {                           // quanto falta para prender
-      const b = run.body, q = clamp(p.grab / (p.k === 'car' ? P.grab : P.heli.grab), 0, 1), k = 1 / v.z; c.save(); c.translate(b.x, b.y - 118); c.scale(k, k); rrect(c, -46, -9, 92, 18, 9); c.fillStyle = INK; c.fill(); rrect(c, -42, -5, 84 * q, 10, 5); c.fillStyle = RED; c.fill(); label(c, 'FUJA!', 0, -26, 20, CREAM); c.restore();
-    }
-  }
-
   CCR.perilsArt = {
     gullies(c, T, v, t) { for (const g of T.gaps) if (g.x1 > v.left - 60 && g.x0 < v.right + 260 && v.bottom > T.base(g.x0) - 200) gully(c, g, T, v, t); },
-    twister(c, run, v, t, front) { if (run.tw) funnel(c, run, run.tw, v, t, front); }, police
+    twister(c, run, v, t, front) { if (run.tw) funnel(c, run, run.tw, v, t, front); }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -13,6 +13,20 @@
       c.lineTo(x, top + h); c.lineWidth = w; c.strokeStyle = col; c.stroke();
     }
   }
+  /* Canhão de circo na diagonal, maior que a cabeça dele: cano listrado, boca larga, roda e pavio aceso. */
+  function mortar(c, back, armed, t) {
+    const edge = w => { c.lineWidth = w; c.strokeStyle = INK; c.stroke(); };
+    c.save(); c.rotate(-0.72); c.translate(-back, 0);
+    c.beginPath(); c.arc(-26, 0, 18, 0, TAU); c.fillStyle = '#4b2a66'; c.fill(); edge(4);                                      // culatra redonda
+    const tube = () => { c.beginPath(); c.moveTo(-26, -18); c.lineTo(62, -14); c.lineTo(62, 14); c.lineTo(-26, 18); c.closePath(); };
+    tube(); c.fillStyle = '#ff2338'; c.fill(); c.save(); tube(); c.clip(); c.fillStyle = '#fff1d0'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-18 + i * 22, -22); c.lineTo(-8 + i * 22, -22); c.lineTo(-16 + i * 22, 22); c.lineTo(-26 + i * 22, 22); c.fill(); } c.restore(); tube(); edge(4);
+    c.beginPath(); c.moveTo(58, -15); c.lineTo(78, -22); c.lineTo(78, 22); c.lineTo(58, 15); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); edge(4);
+    c.beginPath(); c.ellipse(78, 0, 7, 21, 0, 0, TAU); c.fillStyle = INK; c.fill();
+    c.beginPath(); c.moveTo(-30, -17); c.quadraticCurveTo(-34, -32, -46, -32); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff1d0'; c.stroke();
+    if (armed) { const r = 7 + Math.sin(t * 34) * 2.5; c.beginPath(); c.arc(-47, -32, r + 2, 0, TAU); c.fillStyle = '#ff8a1f'; c.fill(); c.beginPath(); c.arc(-47, -32, r * 0.55, 0, TAU); c.fillStyle = '#fff3b0'; c.fill(); }
+    c.restore();
+    c.beginPath(); c.arc(-4, 14, 16, 0, TAU); c.fillStyle = '#ffc629'; c.fill(); edge(4); c.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.moveTo(-4 - Math.cos(a) * 14, 14 - Math.sin(a) * 14); c.lineTo(-4 + Math.cos(a) * 14, 14 + Math.sin(a) * 14); } edge(3);
+  }
   /* (b) corpo do piloto; chamado dentro do mundo, antes do piloto, para ficar atrás dele. */
   function draw(c, run, b) {
     if (!run.themes || run.held) return;
@@ -23,10 +37,8 @@
     }
     if (run.themes.cannon) {                                       // apagado enquanto recarrega
       c.globalAlpha = run.roofArmed ? 1 : 0.45;
-      c.translate(-52, -66); c.rotate(-0.6 - (run.roofT > 0 ? 0.25 : 0)); c.scale(1.45, 1.45);
-      c.beginPath(); c.moveTo(-18, -9); c.lineTo(20, -13); c.lineTo(20, 13); c.lineTo(-18, 9); c.closePath(); c.fillStyle = '#ff2338'; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
-      c.beginPath(); c.moveTo(20, -15); c.lineTo(20, 15); c.lineWidth = 8; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#ffc629'; c.stroke();
-      c.beginPath(); c.arc(-8, 10, 8, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+      const back = run.roofT > 0 ? run.roofT / 0.4 * 12 : 0;         // coice do tiro
+      c.translate(-44, -40); mortar(c, back, run.roofArmed, run.t);
     }
     c.restore();
   }

@@ -10,7 +10,7 @@ const DT = 1 / 60;
 function fly(o) {
   o = Object.assign({ seed: 5, x: 6000, alt: 1500, vx: 400, vy: 0 }, o);
   const ev = [], run = new CCR.Run((e, ...a) => ev.push([e, ...a])); run.start(o);
-  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null; run.heist = null; run.tw = null; run.police = null; run.terrain.gaps.length = 0;   // o vento tem teste próprio run.world.airWait = 1e9;
+  run.phase = 'FLYING'; run.started = true; run.drone.wait = 1e9; run.wind = null; run.heist = null; run.tw = null; run.police = null; run.sky = null; run.terrain.gaps.length = 0;   // o vento tem teste próprio run.world.airWait = 1e9;
   const w = run.world; w.terrain.long = 0; while (w.items.length) w.drop(w.items.length - 1);   // peças medidas no terreno de sempre; as ladeiras têm teste próprio
    w.cursor = w.waveX = w.sosWait = w.ticketWait = 1e9; w.terrain.ramps.length = 0;
   run.body.place(o.x, -o.alt); run.body.vx = o.vx; run.body.vy = o.vy; ev.length = 0;
@@ -232,15 +232,34 @@ test('furacão: pega no chão e no alto, gira e arremessa para a frente; some e 
   for (const alt of [60, 1200, 2400]) { const f = fly({ x: 7000, alt: 0, vx: 300 }), { run, b } = f; CCR.twister.start(run, 5); run.tw.home = run.tw.x = 7000; run.tw.t = 0; b.place(7000, f.w.terrain.base(7000) - alt); run.step(DT); assert(run.held && run.held.k === 'twister', 'não pegou a ' + alt);
     for (let i = 0; i < 200 && run.held; i++) run.step(DT); assert(f.has('twister-out') && b.vx > 300 && b.vy < -300, `${b.vx} ${b.vy}`); for (let i = 0; i < 200; i++) run.step(DT); assert(run.tw.on && run.tw.x > b.x + 3000, 'não renasceu'); }
 });
-const chased = (o, speed) => { const f = fly(Object.assign({ alt: 0, x: 6000 }, o)), { run, b, w } = f; CCR.police.start(run); CCR.police.alarm(run); f.go = s => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + speed * DT; b.place(x, w.terrain.base(x) - FOOT); b.vx = speed; run.step(DT); } }; return f; };
+const chased = (o, speed) => { const f = fly(Object.assign({ alt: 0, x: 6000 }, o)), { run, b, w } = f; CCR.police.start(run); CCR.police.alarm(run); f.up = (s, alt, v) => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + v * DT; b.place(x, w.terrain.base(x) - FOOT - alt); b.vx = v; run.step(DT); } }; f.go = s => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + speed * DT; b.place(x, w.terrain.base(x) - FOOT); b.vx = speed; run.step(DT); } }; return f; };
 test('polícia: parado vai preso e a corrida acaba; correndo despista e ganha; num brinquedo ninguém prende', () => {
   const slow = chased({}, 60); slow.go(12); assert(slow.has('police-start') && slow.has('busted') && slow.run.over && slow.run.cause === 'preso', 'escapou devagar'); for (let i = 0; i < 60; i++) slow.run.step(DT); assert(isFinite(slow.b.x) && slow.run.held.k === 'police');
   const fast = chased({}, 700), s0 = fast.run.stars; fast.go(18); assert(fast.has('police-away') && !fast.has('busted') && fast.run.stars >= s0 + C.POLICE.prize);
   const toy = chased({}, 60); toy.go(3); toy.run.held = { k: 'nada' }; toy.run.police.x = toy.b.x; for (let i = 0; i < 90; i++) CCR.police.step(toy.run, DT); assert(!toy.has('busted'));
 });
-test('polícia: no espaço vem um helicóptero, uma vez por visita; parado ele prende, longe não', () => {
+test('polícia: no espaço vem a nave, uma vez por visita; parado ele prende, longe não', () => {
   const go = move => { const f = fly({ alt: 14000 }), { run, b } = f; CCR.police.start(run); run.phase = 'SPACE_PINBALL'; run.spaceT = 0; for (let i = 0; i < 25 / DT && !run.over; i++) { b.place(move ? 6000 + i * 11 : 6000, -14000); b.vx = move ? 660 : 0; run.phase = 'SPACE_PINBALL'; run.spaceT += DT; run.t += DT; CCR.police.step(run, DT); } return f; };
   const still = go(false); assert(still.has('police-start') && still.has('busted') && still.run.over); const away = go(true); assert(away.has('police-away') && !away.has('busted')); assert.strictEqual(away.ev.filter(e => e[0] === 'police-start').length, 1);
+});
+test('polícia: no alto o helicóptero assume, na pista volta a viatura; quem despista enfrenta uma mais rápida', () => {
+  const f = chased({}, 500), { run } = f; f.go(4); assert.strictEqual(run.police.k, 'car'); f.up(2, 900, 500); assert.strictEqual(run.police.k, 'heli'); f.go(2); assert.strictEqual(run.police.k, 'car'); assert.strictEqual(f.ev.filter(e => e[0] === 'police-start').length, 2);
+  const speed = wins => { const q = chased({}, 900); q.run.police.wins = wins; q.go(5); return q.run.police.vx; }; assert(speed(2) > speed(0) * 1.2, 'não ficou mais rápida');
+});
+test('assalto: subir muito e voltar não anuncia outro assalto nem chama outra viatura', () => {
+  const f = robbery(), { run, b, H } = f; CCR.police.start(run); const keep = (alt, n) => { for (let i = 0; i < n; i++) { const x = b.x + 8; b.place(x, f.w.terrain.base(x) - alt); b.vx = 480; run.step(DT); } };
+  keep(600, 200); keep(5000, 30); keep(600, 300); assert(f.has('heist-back'), 'não voltou'); assert.strictEqual(f.ev.filter(e => e[0] === 'heist-start').length, 1); assert.strictEqual(f.ev.filter(e => e[0] === 'police-start' && e[1] === 'car').length, 1);
+});
+/* Rolando na pista com um fenômeno já em cima do piloto. */
+const under = (k, vx) => { const f = fly({ alt: 0, x: 6000 }), { run, b, w } = f; b.place(6000, w.terrain.base(6000) - FOOT); b.vx = vx; CCR.weather.start(run, 5); const s = run.sky, D = C.WEATHER[k]; Object.assign(s, { s: 'on', k: CCR.weather.KINDS.indexOf(k), x: 6000 - D.len * 0.6, v: D.v, len: D.len }); f.sec = n => { for (let i = 0; i < n * 60; i++) run.step(DT); }; return f; };
+test('clima: enxurrada carrega, serragem freia sem parar, granizo faz quicar e paga, neblina traz estrelas', () => {
+  const a = under('soda', 300); a.sec(0.8); assert(a.b.vx > 600, 'enxurrada ' + a.b.vx); const d = under('dust', 900); d.sec(1); assert(d.b.vx < 700 && d.b.vx > 200, 'serragem ' + d.b.vx);
+  const h = under('hail', 400), s0 = h.run.stars; h.sec(1.5); assert(h.has('hail-pop') && h.run.stars > s0);
+  const g = fly({ alt: 200, x: 6000 }); CCR.weather.start(g.run, 5); g.run.sky.k = 3; g.run.sky.next = 0; g.run.step(DT); assert.strictEqual(g.w.items.filter(i => i.k === 'star').length, C.WEATHER.fog.stars);
+});
+test('clima: um de cada vez, todos aparecem ao longo das corridas, e não começa com o piloto no alto', () => {
+  const high = fly({ alt: 3000, x: 6000 }); CCR.weather.start(high.run, 5); high.run.sky.next = 0; high.run.step(DT); assert.strictEqual(high.run.sky.s, 'wait');
+  const seen = new Set(); for (let s = 1; s <= 12; s++) play({ seed: s * 31, vehicle: 'skate', levels: LV(2), onEvent: (e, k) => { if (e === 'weather') seen.add(k); } }, 0.6); assert.strictEqual(seen.size, 4, [...seen].join());
 });
 test('assalto: pinos caem em cadeia, barril explode e lança, tenda joga para cima', () => {
   const f = robbery(), { run, b, H, at } = f; run.step(DT); H.tx = 20000; H.cd = 1e9;

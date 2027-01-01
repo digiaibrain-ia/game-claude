@@ -37,7 +37,7 @@
       const g = this.g, r = g.run, v = g.view, W = r.world, items = [], pad = 420, H = r.held; let held = null;
       for (const it of W.items) { if (H && H.it === it) { held = Object.assign({}, H); held.i = items.length; } else if ((!it.on && !it.free) || it.x < v.left - pad - (it.w || 0) || it.x > v.right + pad || it.y < v.top - pad || it.y > v.bottom + pad) continue; const q = Object.assign({}, it); q.src = it; q.x0 = it.x; q.y0 = it.y; items.push(q); }
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
+      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), sky: r.sky && Object.assign({}, r.sky), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
     }
     /* Separa o trecho do melhor momento. */
     cut() {
@@ -52,7 +52,7 @@
     open() {
       const g = this.g, r = g.run, W = r.world; if (this.on || !this.clip || g.inRun) return;
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, gaps: r.terrain.gaps, tw: r.tw, police: r.police, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
+      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, gaps: r.terrain.gaps, tw: r.tw, sky: r.sky, police: r.police, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
       this.on = true; r.over = true; this.box.hidden = false; g.ui.el.oficina.hidden = true; g.clearStage(); this.rewind(); this.tick(1e-4);
     }
     rewind() { const g = this.g, f = this.clip.frames[0]; this.pos = f.t; this.i = 0; this.e = 0; this.rest = 0; this.veh = ''; g.parts.clear(); g.queue.length = 0; g.trail.n = 0; g.flash = 0; g.t = f.clock; }
@@ -75,7 +75,7 @@
       for (const key of BODY) b[key] = lerp(f.b[key], n.b[key], k); b.a = f.b.a + wrap(n.b.a - f.b.a) * k;
       if (!n.map) { n.map = new Map(); for (const it of n.items) n.map.set(it.src, it); }
       for (const it of f.items) { const to = n.map.get(it.src), ok = to && to.k === it.k && Math.hypot(to.x0 - it.x0, to.y0 - it.y0) < 300; it.x = ok ? lerp(it.x0, to.x0, k) : it.x0; it.y = ok ? lerp(it.y0, to.y0, k) : it.y0; }
-      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.terrain.gaps = f.gaps; r.tw = f.tw; r.police = f.police; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
+      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.terrain.gaps = f.gaps; r.tw = f.tw; r.sky = f.sky; r.police = f.police; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
       r.held = f.held; if (f.held && f.held.i !== undefined) f.held.it = f.items[f.held.i];
       if (this.veh !== f.veh) { this.veh = f.veh; r.veh = CCR.vehicle(f.veh); g.rider.set(g.store.data.char, f.veh); }
       v.x = lerp(f.x, n.x, k); v.y = lerp(f.y, n.y, k); v.z = lerp(f.z, n.z, k); g.bounds();
@@ -83,7 +83,7 @@
     close() {
       if (!this.on) return; const g = this.g, r = g.run, K = this.keep, W = r.world; this.on = false; this.box.hidden = true;
       for (const k of BODY) r.body[k] = K.b[k];
-      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.terrain.gaps = K.gaps; r.tw = K.tw; r.police = K.police; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
+      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.terrain.gaps = K.gaps; r.tw = K.tw; r.sky = K.sky; r.police = K.police; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
       g.clearStage(); g.rider.set(g.store.data.char, g.store.data.vehicle); g.rider.reset(); g.cam.snap = true; g.sound.hush();
       if (g.state === 'SHOP') g.ui.el.oficina.hidden = false; g.ui.measure(); g.camera(1e-6, 1e-6);
     }

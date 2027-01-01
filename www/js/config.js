@@ -128,7 +128,20 @@
        de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
     POLICE: {
       delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
-      heli: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 82, grab: 0.55 }
+      /* a cada vez que despista na mesma corrida, a próxima vem `step` mais rápida, até `max` vezes */
+      smart: { step: 0.14, max: 1.56 },
+      /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
+      heli: { up: 420, far: 1000, v: [320, 500], reach: 86, grab: 0.5 },
+      ship: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 380, pull: 520 }
+    },
+    /* clima rente ao chão: o primeiro entre `first` px, outro a cada `every`; só começa abaixo de `low` px de altura e dura até `time` s.
+       Cada um: comprimento `len`, velocidade `v` (negativa: vem de frente), distância inicial `gap`, altura `up`. `push` e `to`: força e velocidade limite. */
+    WEATHER: {
+      first: [2600, 4200], every: [7500, 11500], low: 900, time: 14,
+      soda: { len: 1500, v: 980, gap: 240, up: 130, push: 1500, to: 1150 },
+      dust: { len: 2600, v: -260, gap: 900, up: 520, push: 420, to: 260 },
+      hail: { len: 2400, v: -120, gap: 900, up: 430, every: 0.55, hop: 430, stars: 2 },
+      fog: { len: 2600, v: -60, gap: 900, up: 240, stars: 16 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */

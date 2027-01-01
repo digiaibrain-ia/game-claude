@@ -104,10 +104,21 @@
       'gully-net'(x, y) { sound.tramp(1600); g.freeze(40); g.shake(0.5); g.buzz(35); parts.dust(x, y, 12, 'rgba(255,241,208,.9)'); parts.confetti(x, y, 20, -PI / 2, 1, 700); },
       'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
       'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
+      weather(k) {
+        const W = { soda: ['ENXURRADA DE REFRI!', '#ff9a5a', 'hydrant'], dust: ['TEMPESTADE DE SERRAGEM!', '#ffcf7a', 'gust'], hail: ['GRANIZO DE PIPOCA!', YELLOW, 'corn'], fog: ['NEBLINA DE ALGODÃO!', PINK, 'gust'] }[k];
+        sound[W[2]](); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(W[0], 27, W[1], 1.5);
+      },
+      'weather-in'(k, x, y) {
+        if (k === 'soda') { sound.hydrant(); g.rider.impact(500, true); g.shake(0.4); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); parts.shout('SURFA, CLOWN!', 36, CREAM, 1); }
+        else if (k === 'dust') { sound.gust(); g.shake(0.45); parts.dust(x, y, 16, 'rgba(224,164,88,.9)'); parts.shout('SEGURE O GÁS!', 32, CREAM, 1); }
+        else if (k === 'fog') parts.smoke(x, y, 10, PI, 1.2, 260, ['#ffb9dc', '#ffe0f0'], 34);
+      },
+      'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
       'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
       'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
-      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout(k === 'heli' ? 'HELICÓPTERO! FUJA!' : 'POLÍCIA! FUJA!', k === 'heli' ? 30 : 36, '#7db0ff', 1.5); },
+      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
       'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
       'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
       busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },
@@ -241,6 +252,7 @@
       flow(dt, hot) {
         const r = g.run, b = r.body, p = feet(), sp = b.speed; if (!g.inRun) return;
         if (r.police && r.police.s === 'chase' && (sirenT -= dt) <= 0) { sirenT = 1.7; sound.siren(); }
+        if (r.police && r.police.beam && r.police.s === 'chase' && Math.random() < dt * 20) parts.twinkle(b.x, b.y, 2, 90, PINK);
         sparkT -= dt; waterT -= dt; parts.follow(b.x, b.y);
         if (b.touchT < 0.04 && sp > 780 && sparkT <= 0) { sparkT = 0.05; parts.sparks(p[0] - 16, p[1] - 3, 2, PI, 0.4, 420); if (Math.random() < 0.3) parts.dust(p[0] - 20, p[1] - 4, 1, 'rgba(255,241,208,.8)'); }
         if (r.wear > 0.3 && b.touchT < 0.06 && sp > 60 && Math.random() < dt * 26 * r.wear) parts.smoke(p[0], p[1] - 4, 1, -PI / 2, 0.7, 120, ['#8a6fa8', '#b9a6cf'], 18);

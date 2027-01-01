@@ -335,7 +335,8 @@
       if (this.dev) this.dev.draw(c, v);
       CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
       CCR.perilsArt.twister(c, r, v, t, false);
-      CCR.heistArt.draw(c, r, v, t); CCR.perilsArt.police(c, r, v, t);
+      CCR.heistArt.draw(c, r, v, t); CCR.policeArt.draw(c, r, v, t);
+      CCR.weatherArt.draw(c, r, v, t, false);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
@@ -346,6 +347,7 @@
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       if (H && (H.k === 'swirl' || H.k === 'booth')) chaosArt.draw(c, H.it, t, 'front');
       CCR.perilsArt.twister(c, r, v, t, true);                       // as voltas da frente passam por cima dele
+      CCR.weatherArt.draw(c, r, v, t, true);
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

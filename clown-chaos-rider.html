@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.23.0">
+<meta name="version" content="0.24.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -938,8 +938,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.23.0';
-  CCR.VERSION_DATE = '31/12/2026';
+  CCR.VERSION = '0.24.0';
+  CCR.VERSION_DATE = '01/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -1073,7 +1073,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
     POLICE: {
       delay: 2.2, back: 760, far: 900, calm: 230, time: 13, v: [280, 420], reach: 90, up: 110, grab: 0.9, prize: 40, tired: 0.85,
-      heli: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 82, grab: 0.55 }
+      /* a cada vez que despista na mesma corrida, a próxima vem `step` mais rápida, até `max` vezes */
+      smart: { step: 0.14, max: 1.56 },
+      /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
+      heli: { up: 420, far: 1000, v: [320, 500], reach: 86, grab: 0.5 },
+      ship: { delay: 6, first: 12, from: 760, far: 1100, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 380, pull: 520 }
+    },
+    /* clima rente ao chão: o primeiro entre `first` px, outro a cada `every`; só começa abaixo de `low` px de altura e dura até `time` s.
+       Cada um: comprimento `len`, velocidade `v` (negativa: vem de frente), distância inicial `gap`, altura `up`. `push` e `to`: força e velocidade limite. */
+    WEATHER: {
+      first: [2600, 4200], every: [7500, 11500], low: 900, time: 14,
+      soda: { len: 1500, v: 980, gap: 240, up: 130, push: 1500, to: 1150 },
+      dust: { len: 2600, v: -260, gap: 900, up: 520, push: 420, to: 260 },
+      hail: { len: 2400, v: -120, gap: 900, up: 430, every: 0.55, hop: 430, stars: 2 },
+      fog: { len: 2600, v: -60, gap: 900, up: 240, stars: 16 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
@@ -2753,7 +2766,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   /* Outro assalto, adiante, com outro carrinho. */
   function again(run, H) {
-    H.s = 'wait'; H.t = 0; H.hits = 0; H.cd = 0; H.broke = false; H.props.length = 0; H.cart = (H.cart + 1) % CARTS.length;
+    H.s = 'wait'; H.t = 0; H.hits = 0; H.cd = 0; H.broke = H.said = H.cop = false; H.props.length = 0; H.cart = (H.cart + 1) % CARTS.length;
     H.x = Math.max(run.body.x, H.tx) + H.rnd.range(P.again[0], P.again[1]);
   }
   function go(run, H) {
@@ -2763,7 +2776,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (run.terrain.gapAt(x, 170)) continue;
       for (let j = 0; j < (k === 'pin' ? 3 : 1); j++) H.props.push({ k, x: x + j * 62, on: true, t: 0, vx: 0, vy: 0 });
     }
-    run.emit('heist-start', H.x, ground(run, H.x) - 200, CARTS[H.cart]);
+    if (H.said) run.emit('heist-back', H.x, ground(run, H.x) - 200); else { H.said = true; run.emit('heist-start', H.x, ground(run, H.x) - 200, CARTS[H.cart]); }      // voltou de um voo alto: não é outro assalto
     CCR.police.alarm(run);
   }
 
@@ -2928,7 +2941,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const H = run.held, b = run.body, w = H.w; H.t += h;
     const q = clamp(H.t / K.time, 0, 1), y = H.y0 - K.rise * smooth(q), alt = run.terrain.base(w.x) - y, turn = q * q * K.turns * TAU, in0 = smooth(Math.min(1, H.t / 0.15));
     H.turn = turn; b.touchT = b.wheelT = 1; b.w = 0; b.vx = b.vy = 0;
-    b.x = lerp(H.x0, w.x + lean(w, alt) + Math.sin(turn) * radius(alt) * 0.9, in0); b.y = y; b.a = wrap(H.a0 + turn * 1.3);
+    b.x = lerp(H.x0, w.x + lean(w, alt) + Math.sin(turn) * radius(alt) * 0.9, in0); b.y = Math.min(y, run.terrain.height(b.x) - CCR.physics.FOOT);      // a volta passa por cima das rampas
+    b.a = wrap(H.a0 + turn * 1.3);
     if (q < 1) return;
     const k = 1 - 0.5 * run.wear, v = w.rnd.range(K.v[0], K.v[1]) * k, a = w.rnd.range(K.a[0], K.a[1]) * Math.PI / 180;
     run.held = null; w.on = false; w.gone = 0;
@@ -2940,30 +2954,36 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
-/* police.js — a polícia do picadeiro. Só regras (roda também no Node); o desenho está em perils-art.js
+/* police.js — a polícia do picadeiro. Só regras (roda também no Node); o desenho está em police-art.js
    e os números em CCR.CFG.POLICE.
 
-   Quando o assalto começa, a viatura confunde o palhaço com o ladrão e vem atrás. No espaço quem persegue
-   é um helicóptero, uma vez por visita. Encostou e segurou por um instante: PRESO, e a corrida acaba.
-   Quem aguenta até o fim da perseguição despista e ganha estrelas. */
+   Quando o assalto começa, a polícia confunde o palhaço com o ladrão e vem atrás:
+   car   viatura, com o palhaço na pista
+   heli  helicóptero, que assume quando ele fica no alto e devolve para a viatura quando ele desce
+   ship  nave, no espaço, uma vez por visita; o raio dela puxa o palhaço
+   Encostou e segurou por um instante: PRESO, e a corrida acaba. Quem aguenta até o fim despista e ganha
+   estrelas; a cada vez que despista, a próxima perseguição vem mais rápida. */
 (function (root) {
   'use strict';
   const CCR = root.CCR, P = CCR.CFG.POLICE;
   const { clamp, damp, lerp } = CCR.math, { FOOT } = CCR.physics;
 
-  function start(run) { run.police = { s: 'off', k: 'car', x: 0, y: 0, vx: 0, vy: 0, t: 0, grab: 0, near: 0, flew: false }; run.cause = ''; }
-  /* O assalto começou: a viatura sai daqui a pouco. */
-  function alarm(run) { const p = run.police; if (p && p.s === 'off' && run.wear < P.tired) { p.s = 'wait'; p.k = 'car'; p.t = 0; } }
+  function start(run) { run.police = { s: 'off', k: 'car', x: 0, y: 0, vx: 0, vy: 0, t: 0, grab: 0, near: 0, swap: 0, wins: 0, flew: false, said: false }; run.cause = ''; }
+  /* O assalto começou: a viatura sai daqui a pouco, uma vez por assalto. */
+  function alarm(run) { const p = run.police, H = run.heist; if (p && p.s === 'off' && run.wear < P.tired && !(H && H.cop)) { p.s = 'wait'; p.k = 'car'; p.t = 0; } }
 
   /* Não dá para prender quem está dentro de um brinquedo, no drone ou esperando socorro. */
   const free = run => !run.held && run.drone.mode !== 'lift' && !run.sos && !run.drone.rescue && !run.over;
+  /* Quem estreia ganha folga; quem já despistou nesta corrida enfrenta uma polícia mais rápida. */
+  const pace = (run, p) => (run.first ? 0.85 : 1) * Math.min(P.smart.max, 1 + P.smart.step * p.wins);
+  const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.swap = 0; p.said = false; };
   function leave(run, p, prize) {
     p.s = 'away'; p.t = 0; if (!prize) return;
-    run.gain(P.prize, run.body.x, run.body.y - 70); run.emit('police-away', run.body.x, run.body.y, P.prize);
+    p.wins++; run.gain(P.prize, run.body.x, run.body.y - 70); run.emit('police-away', run.body.x, run.body.y, P.prize);
   }
   /* Encostado: conta o tempo da mão no ombro. Fugiu: a conta volta. */
   function grab(run, p, touching, need, dt) {
-    p.near -= dt;
+    p.near -= dt; p.need = need;
     if (!touching) { p.grab = Math.max(0, p.grab - dt); return; }
     if (p.near <= 0) { p.near = 1.6; run.emit('police-near', p.k); }
     p.grab += dt; if (p.grab < need) return;
@@ -2973,49 +2993,109 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
   function car(run, p, dt) {
     const b = run.body, T = run.terrain;
-    if (p.s === 'wait') { if (run.phase !== 'FLYING') { p.s = 'off'; return; } if (p.t < P.delay * (run.first ? 2 : 1)) return; p.s = 'chase'; p.t = 0; p.grab = 0; p.x = b.x - P.back; p.vx = P.v[0]; run.emit('police-start', 'car'); }
-    if (run.phase !== 'FLYING' || run.galaxy) { p.s = 'off'; return; }                // subiu para o espaço: a viatura fica
     const ok = free(run), up = T.base(b.x) - b.y - FOOT, q = clamp(p.t / P.time, 0, 1);
-    p.vx = damp(p.vx, lerp(P.v[0], P.v[1], q) * (run.first ? 0.85 : 1), 3, dt); p.x += p.vx * dt;
+    p.vx = damp(p.vx, lerp(P.v[0], P.v[1], q) * pace(run, p), 3, dt); p.x += p.vx * dt;
     p.x = clamp(p.x, b.x - P.far, b.x - (ok && up < P.up ? 0 : P.calm)); p.y = T.base(p.x) - T.leap(p.x);
-    if (run.wear > P.tired || run.over) { leave(run, p, false); return; }
-    if (p.t > P.time && p.grab <= 0) { leave(run, p, true); return; }
+    p.swap = ok && up > P.heli.up ? p.swap + dt : 0;
+    if (p.swap > 0.8) { p.k = 'heli'; p.swap = 0; p.grab = 0; p.y -= 200; p.vy = -300; if (!p.said) { p.said = true; run.emit('police-start', 'heli'); } return; }      // ficou no alto: o helicóptero assume
     grab(run, p, ok && up < P.up && b.x - p.x < P.reach, P.grab, dt);
   }
 
-  function heli(run, p, dt) {
-    const b = run.body, H = P.heli;
-    if (run.phase !== 'SPACE_PINBALL' || run.galaxy || run.over) { leave(run, p, false); return; }
-    const q = clamp(p.t / H.time, 0, 1), dx = b.x - p.x, dy = b.y - 60 - p.y, d = Math.hypot(dx, dy) || 1, v = lerp(H.v[0], H.v[1], q) * (run.first ? 0.85 : 1), ok = free(run);
+  /* Helicóptero e nave voam direto para o palhaço, acelerando aos poucos. */
+  function fly(run, p, H, time, dt) {
+    const b = run.body, q = clamp(p.t / time, 0, 1), dx = b.x - p.x, dy = b.y - 60 - p.y, d = Math.hypot(dx, dy) || 1, v = lerp(H.v[0], H.v[1], q) * pace(run, p), ok = free(run);
     const want = ok ? v : v * 0.35; p.vx = damp(p.vx, dx / d * want, 2.4, dt); p.vy = damp(p.vy, dy / d * want, 2.4, dt); p.x += p.vx * dt; p.y += p.vy * dt;
     if (d > H.far) { p.x = b.x - dx / d * H.far; p.y = b.y - 60 - dy / d * H.far; }
-    if (p.t > H.time && p.grab <= 0) { leave(run, p, true); return; }
+    if (H.beam && ok && d < H.beam) { const f = H.pull * (1 - d / H.beam) * dt / d; b.vx -= dx * f; b.vy -= dy * f; }      // o raio puxa
+    p.beam = !!H.beam && ok && d < H.beam;
     grab(run, p, ok && d < H.reach, H.grab, dt);
   }
 
   function step(run, dt) {
     const p = run.police; if (!p) return;
     p.t += dt;
-    const space = run.phase === 'SPACE_PINBALL', H = P.heli;
+    const b = run.body, T = run.terrain, S = P.ship, space = run.phase === 'SPACE_PINBALL' && !run.galaxy, ground = run.phase === 'FLYING' && !run.galaxy;
     if (run.phase === 'FLYING' || run.phase === 'DRONE_ASCENT') p.flew = false;
     if (p.s === 'busted') return;
-    if (p.s === 'away') { p.x += p.vx * 0.5 * dt * (p.k === 'heli' ? -1 : 1); if (p.k === 'heli') p.y -= 420 * dt; else p.y = run.terrain.base(p.x) - run.terrain.leap(p.x); if (p.t > 2.5) p.s = 'off'; return; }
-    if (p.k === 'car' && p.s !== 'off') { car(run, p, dt); return; }
-    if (p.s === 'chase') { heli(run, p, dt); return; }
-    if (space && !p.flew && !run.galaxy && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? H.first : H.delay)) {
-      p.flew = true; p.k = 'heli'; p.s = 'chase'; p.t = 0; p.grab = 0; p.x = run.body.x - H.from; p.y = run.body.y - H.from * 0.6; p.vx = p.vy = 0; run.emit('police-start', 'heli');
+    if (p.s === 'away') { if (p.k === 'car') { p.x += p.vx * 0.5 * dt; p.y = T.base(p.x) - T.leap(p.x); } else { p.x -= p.vx * 0.5 * dt; p.y -= 420 * dt; } if (p.t > 2.5) p.s = 'off'; return; }
+    if (p.s === 'wait') {
+      if (!ground) { p.s = 'off'; return; }
+      if (p.t < P.delay * (run.first ? 2 : 1)) return;
+      begin(p); p.x = b.x - P.back; p.vx = P.v[0]; if (run.heist) run.heist.cop = true; run.emit('police-start', 'car');
+    }
+    if (p.s === 'chase') {
+      const ship = p.k === 'ship', time = ship ? S.time : P.time;
+      if (ship ? !space : !ground) { if (ship) leave(run, p, false); else p.s = 'off'; return; }      // mudou de lugar: quem perseguia fica para trás
+      if (run.over || run.wear > P.tired) { leave(run, p, false); return; }
+      if (p.t > time && p.grab <= 0) { leave(run, p, true); return; }
+      if (p.k === 'car') { car(run, p, dt); return; }
+      fly(run, p, ship ? S : P.heli, time, dt);
+      if (ship || p.s !== 'chase') return;
+      p.y = Math.min(p.y, T.base(p.x) - 150); p.swap = T.base(b.x) - b.y - FOOT < P.up ? p.swap + dt : 0;
+      if (p.swap > 1) { p.k = 'car'; p.swap = 0; p.grab = 0; p.x = b.x - P.far * 0.6; p.vx = P.v[0]; p.y = T.base(p.x); }      // voltou para a pista: a viatura assume
+      return;
+    }
+    if (space && !p.flew && !run.over && !run.held && run.wear < P.tired && run.spaceT > (run.first ? S.first : S.delay)) {
+      p.flew = true; p.k = 'ship'; begin(p); p.x = b.x - S.from; p.y = b.y - S.from * 0.6; p.vx = p.vy = 0; run.emit('police-start', 'ship');
     }
   }
 
-  /* Preso: vai junto com a viatura ou pendurado no gancho do helicóptero. */
+  /* Preso: vai em cima da viatura, no gancho do helicóptero ou no raio da nave. */
   function hold(run, h) {
     const H = run.held, b = run.body, p = run.police, q = Math.min(1, (H.t += h) / 0.25), c = p.k === 'car';
     if (c) { p.x += 60 * h; p.y = run.terrain.base(p.x); } else p.y -= 90 * h;
-    b.vx = b.vy = b.w = 0; b.touchT = b.wheelT = 1; b.a = 0;
+    b.vx = b.vy = b.w = 0; b.touchT = b.wheelT = 1; b.a = p.k === 'ship' ? Math.sin(H.t * 5) * 0.4 : 0;
     b.x = lerp(H.x0, c ? p.x - 46 : p.x, q); b.y = lerp(H.y0, c ? p.y - 118 : p.y + 128, q);
   }
 
   CCR.police = { start, alarm, step, hold };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+/* weather.js — o clima rente ao chão: um fenômeno por vez cruza a pista na horizontal. Só regras (roda
+   também no Node); o desenho está em weather-art.js e os números em CCR.CFG.WEATHER.
+
+   soda  enxurrada de refrigerante: onda que vem de trás e carrega o palhaço para a frente
+   dust  tempestade de serragem: vem de frente, freia e tampa a visão (acelerando, dá para vencer)
+   hail  granizo de pipoca: pipocas pulam na pista e fazem quicar, com estrelinhas
+   fog   neblina de algodão-doce: esconde a pista e guarda estrelas lá dentro
+   O fenômeno ocupa de `x` a `x + len`. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, K = CCR.CFG.WEATHER;
+  const { rng } = CCR.math, { FOOT } = CCR.physics;
+  const KINDS = ['soda', 'dust', 'hail', 'fog'];
+
+  function start(run, seed) {
+    const r = rng(seed ^ 0xC11A);
+    run.sky = { s: 'wait', k: r.int(0, 3), x: 0, v: 0, len: 0, t: 0, in: false, pop: 0, next: r.range(K.first[0], K.first[1]), rnd: r };
+  }
+  function begin(run, w) {
+    const b = run.body, D = K[KINDS[w.k]]; w.s = 'on'; w.t = 0; w.in = false; w.pop = 0; w.len = D.len; w.v = D.v;
+    w.x = D.v > 0 ? b.x - D.len - D.gap : b.x + D.gap;              // a onda vem de trás; o resto, de frente
+    if (KINDS[w.k] === 'fog') for (let i = 0; i < D.stars; i++) { const x = w.x + D.len * (i + 1) / (D.stars + 1); run.world.star(x, run.terrain.base(x) - 60 - (i % 3) * 46, i % 4 === 0); }
+    run.emit('weather', KINDS[w.k]);
+  }
+  function finish(run, w) { w.s = 'wait'; w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]); }
+
+  function step(run, dt) {
+    const w = run.sky; if (!w) return;
+    const b = run.body, T = run.terrain, up = T.base(b.x) - b.y - FOOT, fly = run.phase === 'FLYING' && !run.galaxy && !run.over;
+    if (w.s === 'wait') { if (fly && b.x > w.next && up < K.low && !run.held) begin(run, w); return; }
+    const k = KINDS[w.k], D = K[k]; w.t += dt; w.x += w.v * dt;
+    if (w.t > K.time || b.x > w.x + w.len + 1800 || b.x < w.x - 2600 || run.phase === 'SPACE_PINBALL') { finish(run, w); return; }
+    const inside = fly && !run.held && run.drone.mode !== 'lift' && b.x > w.x && b.x < w.x + w.len && up < D.up;
+    if (!inside) return;
+    if (!w.in) { w.in = true; run.emit('weather-in', k, b.x, b.y); }
+    const fresh = 1 - run.wear;
+    if (k === 'soda') { if (b.vx < D.to) b.vx += D.push * fresh * dt; }
+    else if (k === 'dust') { if (b.vx > D.to) b.vx = Math.max(D.to, b.vx - D.push * dt); }
+    else if (k === 'hail' && run.wear < 0.9 && up < 14 && w.t > w.pop) {
+      w.pop = w.t + D.every; b.vy = Math.min(b.vy, -D.hop * (0.5 + 0.5 * fresh)); b.touchT = b.wheelT = 0.05;
+      run.gain(D.stars * run.bonus, b.x, b.y - 50); run.emit('hail-pop', b.x, b.y + FOOT);
+    }
+  }
+  CCR.weather = { KINDS, start, step };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -3087,7 +3167,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.held = null;                      // canhão ou trapézio que está segurando o piloto
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
-      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); this.gapNow = null;
+      CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed);
@@ -3257,6 +3337,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       CCR.heist.step(this, dt);
       CCR.twister.step(this, dt);
       CCR.police.step(this, dt);
+      CCR.weather.step(this, dt);
       this.world.update(dt, this);
       this.track(dt);
     }
@@ -4047,7 +4128,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'weather-in': 'clima', 'hail-pop': 'clima', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
@@ -6494,14 +6575,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
   <script>
-/* perils-art.js — desenho dos perigos da pista: a ribanceira com a rede de circo, o furacão, a viatura e
-   o helicóptero da polícia (personagens próprios do jogo). As regras estão em gully.js, twister.js e police.js. */
+/* perils-art.js — desenho da ribanceira com a rede de circo e do furacão (regras em gully.js e twister.js). */
 (function (root) {
   'use strict';
-  const CCR = root.CCR, K = CCR.CFG.GULLY, W = CCR.CFG.TWISTER, P = CCR.CFG.POLICE;
+  const CCR = root.CCR, K = CCR.CFG.GULLY, W = CCR.CFG.TWISTER;
   const { TAU, clamp } = CCR.math;
   const { INK, dot, oval, outline, line, rrect } = CCR.sprites;
-  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', BLUE = '#2f6bff';
+  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629';
 
   function label(c, text, x, y, size, col) { c.font = `800 ${size}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
 
@@ -6564,57 +6644,152 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     c.restore();
   }
 
-  /* ---------- polícia ---------- */
-  /* O guarda: quepe, bigodão, apito e cara de bravo. */
+  CCR.perilsArt = {
+    gullies(c, T, v, t) { for (const g of T.gaps) if (g.x1 > v.left - 60 && g.x0 < v.right + 260 && v.bottom > T.base(g.x0) - 200) gully(c, g, T, v, t); },
+    twister(c, run, v, t, front) { if (run.tw) funnel(c, run, run.tw, v, t, front); }
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+  <script>
+/* police-art.js — desenho da polícia do picadeiro, toda de palhaço (personagens próprios do jogo): a viatura
+   com peruca e nariz, o helicóptero de cata-vento e a nave com raio. As regras estão em police.js. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR;
+  const { TAU, clamp } = CCR.math;
+  const { INK, dot, oval, outline, line, rrect } = CCR.sprites;
+  const CREAM = '#fff1d0', RED = '#ff2338', YELLOW = '#ffc629', TEAL = '#17c3b2', PINK = '#ff4f9a', BLUE = '#2f6bff', PURPLE = '#7a3df0';
+  const WIG = [RED, '#ff8a1f', YELLOW, TEAL, BLUE, PURPLE, PINK];
+
+  function label(c, text, x, y, size, col) { c.font = `800 ${size}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = INK; c.strokeText(text, x, y); c.fillStyle = col; c.fillText(text, x, y); }
+  function nose(c, x, y, r) { dot(c, x, y, r + 3.4, INK); dot(c, x, y, r, RED); dot(c, x - r * 0.35, y - r * 0.4, r * 0.28, '#fff'); }
+  function wig(c, x, y, w, r, t) { const n = WIG.length; for (const k of [0, 1]) for (let i = 0; i < n; i++) { const q = i / (n - 1), px = x + (q - 0.5) * w, py = y - Math.sin(q * Math.PI) * r * 0.9 + Math.sin(t * 9 + i) * 1.6; dot(c, px, py, k ? r : r + 3.4, k ? WIG[i] : INK); } }
+
+  /* O guarda-palhaço: quepe, cachos dos lados, cara branca, nariz vermelho, bigodão e apito. */
   function guard(c, t) {
-    dot(c, 0, 0, 21, INK); dot(c, 0, 0, 18, '#ffcf9f'); dot(c, 0, 4, 6.5, '#ff9a7a');
-    for (const x of [-7, 7]) { dot(c, x, -4, 4, '#fff'); dot(c, x + 1.5, -4, 2, INK); } line(c, -13, -12, -3, -8, 3.2, INK); line(c, 13, -12, 3, -8, 3.2, INK);
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(s * 8, 18, s * 17, 9); c.lineWidth = 6; c.strokeStyle = '#5a3216'; c.stroke(); }
+    for (const s of [-1, 1]) { dot(c, s * 20, -2, 10.5, INK); dot(c, s * 20, -2, 7.6, '#ff8a1f'); }
+    dot(c, 0, 0, 21, INK); dot(c, 0, 0, 18, '#fff6ea');
+    for (const x of [-7, 7]) { dot(c, x, -4, 4.6, '#8fd0ff'); dot(c, x + 1.5, -4, 2.2, INK); } line(c, -13, -12, -3, -8, 3.2, INK); line(c, 13, -12, 3, -8, 3.2, INK);
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 9); c.quadraticCurveTo(s * 8, 18, s * 17, 10); c.lineWidth = 6; c.strokeStyle = '#5a3216'; c.stroke(); }
+    dot(c, 0, 4, 7.4, INK); dot(c, 0, 4, 5.4, RED);
     c.beginPath(); c.moveTo(-21, -13); c.quadraticCurveTo(-22, -32, 0, -33); c.quadraticCurveTo(22, -32, 21, -13); c.closePath(); c.fillStyle = BLUE; c.fill(); outline(c, 3); rrect(c, -23, -16, 50, 6, 3); c.fillStyle = INK; c.fill(); dot(c, 0, -23, 4.5, YELLOW);
     if (Math.sin(t * 14) > 0) for (let i = 0; i < 3; i++) line(c, 24, 8 - i * 7, 34, 10 - i * 11, 2.6, '#fff');
   }
   function lights(c, x, y, t) { const on = Math.sin(t * 18) > 0; for (const [s, col, lit] of [[-1, RED, on], [1, BLUE, !on]]) { if (lit) { c.save(); c.globalAlpha *= 0.35; dot(c, x + s * 14, y, 46, col); c.restore(); } rrect(c, x + (s < 0 ? -28 : 2), y - 9, 26, 18, 8); c.fillStyle = lit ? col : '#6d5a86'; c.fill(); outline(c, 3); } }
-  function wagon(c, p, t) {
+  /* Buzina de palhaço: corneta dourada com a bola de borracha. */
+  function horn(c, x, y, t) { const q = 1 + 0.14 * Math.sin(t * 18); c.save(); c.translate(x, y); c.beginPath(); c.moveTo(0, -3); c.lineTo(22, -12); c.lineTo(22, 12); c.lineTo(0, 3); c.closePath(); c.fillStyle = YELLOW; c.fill(); outline(c, 3); dot(c, -8, 0, 11 * q + 3, INK); dot(c, -8, 0, 11 * q, RED); c.restore(); }
+
+  function car(c, p, t) {
     const spin = p.x / 17; oval(c, 0, -2, 104, 10, 0, 'rgba(43,16,54,.25)'); c.translate(0, -Math.abs(Math.sin(t * 19)) * 3);
     c.beginPath(); c.moveTo(-98, -24); c.lineTo(-98, -66); c.quadraticCurveTo(-94, -78, -78, -78); c.lineTo(-58, -112); c.quadraticCurveTo(-54, -120, -42, -120); c.lineTo(24, -120); c.quadraticCurveTo(34, -120, 40, -110); c.lineTo(58, -78); c.lineTo(88, -72); c.quadraticCurveTo(100, -68, 100, -54); c.lineTo(100, -24); c.closePath();
-    c.fillStyle = '#ffffff'; c.fill(); c.save(); c.clip(); c.fillStyle = BLUE; c.fillRect(-100, -56, 204, 34); c.restore(); outline(c, 4);
+    c.fillStyle = '#ffffff'; c.fill(); c.save(); c.clip(); c.fillStyle = BLUE; c.fillRect(-100, -56, 204, 34); for (let i = 0; i < 9; i++) dot(c, -92 + i * 24, -28, 5, WIG[i % 7]); c.restore(); outline(c, 4);
     for (const [x, w] of [[-50, 38], [-4, 40]]) { rrect(c, x, -110, w, 32, 6); c.fillStyle = '#bfe9ff'; c.fill(); outline(c, 3); }
-    c.save(); c.translate(18, -92); c.scale(0.82, 0.82); guard(c, t); c.restore();
-    label(c, 'POLÍCIA', -8, -42, 21, CREAM); lights(c, -8, -130, t); dot(c, 97, -58, 7, INK); dot(c, 97, -58, 4.5, YELLOW);
-    for (const x of [-60, 62]) { dot(c, x, -22, 24, INK); dot(c, x, -22, 17, '#4b2a66'); dot(c, x, -22, 7, CREAM); for (let k = 0; k < 2; k++) { const a = spin + k * Math.PI / 2; line(c, x - Math.cos(a) * 14, -22 - Math.sin(a) * 14, x + Math.cos(a) * 14, -22 + Math.sin(a) * 14, 2.6, INK); } }
+    c.save(); c.translate(18, -90); c.scale(0.78, 0.78); guard(c, t); c.restore();
+    label(c, 'POLÍCIA', -8, -44, 21, CREAM); wig(c, -14, -124, 66, 14, t); lights(c, -12, -150, t); horn(c, 36, -130, t);
+    dot(c, 76, -60, 10, INK); dot(c, 76, -60, 7.4, '#fff'); dot(c, 79, -60, 3.2, INK); nose(c, 104, -50, 11);             // olho-farol e nariz
+    for (const x of [-60, 62]) { dot(c, x, -22, 24, INK); dot(c, x, -22, 17, YELLOW); for (let k = 0; k < 4; k++) { const a = spin + k * Math.PI / 2; dot(c, x + Math.cos(a) * 9, -22 + Math.sin(a) * 9, 4.6, k & 1 ? RED : TEAL); } dot(c, x, -22, 4, INK); }
   }
-  function heli(c, p, run, t) {
-    const b = run.body, held = p.s === 'busted', tilt = clamp(p.vx / 1400, -0.28, 0.28);
-    if (!held && p.s === 'chase') {                                   // holofote procurando o palhaço
-      const a = Math.atan2(b.y - p.y, b.x - p.x), L = Math.min(620, Math.hypot(b.x - p.x, b.y - p.y) + 40); c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,243,176,.6)'); g.addColorStop(1, 'rgba(255,243,176,.08)'); c.beginPath(); c.moveTo(20, -8); c.lineTo(L, -74); c.lineTo(L, 74); c.lineTo(20, 8); c.closePath(); c.fillStyle = g; c.fill(); c.restore();
-    }
-    if (held) { line(c, 0, 40, 0, 104, 6, INK); line(c, 0, 40, 0, 104, 3, CREAM); c.beginPath(); c.arc(0, 104, 12, 0, Math.PI); c.lineWidth = 6; c.strokeStyle = YELLOW; c.stroke(); }
-    c.rotate(tilt);
-    line(c, -40, -6, -128, -22, 22, INK); line(c, -40, -6, -128, -22, 15, BLUE); c.save(); c.translate(-128, -24); c.rotate(t * 30); line(c, -24, 0, 24, 0, 7, INK); line(c, -22, 0, 22, 0, 3.4, YELLOW); c.restore();
-    oval(c, 0, 0, 70, 50, 0, INK); oval(c, 0, 0, 65.5, 45.5, 0, '#ffffff'); c.save(); c.beginPath(); c.ellipse(0, 0, 65.5, 45.5, 0, 0, TAU); c.clip(); c.fillStyle = BLUE; c.fillRect(-70, 12, 140, 40); c.restore();
-    oval(c, 26, -8, 34, 29, 0, INK); oval(c, 26, -8, 30, 25, 0, '#bfe9ff'); c.save(); c.translate(26, -2); c.scale(0.72, 0.72); guard(c, t); c.restore(); c.save(); c.globalAlpha *= 0.4; oval(c, 38, -20, 8, 5, 0.6, '#fff'); c.restore();
-    label(c, 'POLÍCIA', -14, 27, 15, CREAM);
-    for (const x of [-26, 26]) line(c, x, 42, x, 60, 6, INK); line(c, -48, 61, 50, 61, 8, INK); line(c, -46, 61, 48, 61, 3.4, YELLOW);
-    line(c, 0, -46, 0, -66, 8, INK); const R = 118 * Math.cos(t * 34); line(c, -R, -68, R, -68, 9, INK); line(c, -R, -68, R, -68, 4.4, CREAM); dot(c, 0, -68, 8, INK); dot(c, 0, -68, 5, RED); lights(c, -30, 52, t);
+  function hook(c) { line(c, 0, 40, 0, 104, 6, INK); line(c, 0, 40, 0, 104, 3, CREAM); c.beginPath(); c.arc(0, 104, 12, 0, Math.PI); c.lineWidth = 6; c.strokeStyle = YELLOW; c.stroke(); }
+  function cone(c, a, L, w, from, to) { c.save(); c.rotate(a); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, from); g.addColorStop(1, to); c.beginPath(); c.moveTo(20, -10); c.lineTo(L, -w); c.lineTo(L, w); c.lineTo(20, 10); c.closePath(); c.fillStyle = g; c.fill(); c.restore(); }
+
+  function heli(c, p, b, t) {
+    if (p.s === 'chase') cone(c, Math.atan2(b.y - p.y, b.x - p.x), Math.min(620, Math.hypot(b.x - p.x, b.y - p.y) + 40), 74, 'rgba(255,243,176,.6)', 'rgba(255,243,176,.08)');
+    if (p.s === 'busted') hook(c);
+    c.rotate(clamp(p.vx / 1400, -0.28, 0.28));
+    line(c, -40, -6, -128, -22, 22, INK); line(c, -40, -6, -128, -22, 15, YELLOW);
+    c.save(); c.translate(-130, -26); c.rotate(t * 16); for (let i = 0; i < 6; i++) { c.rotate(TAU / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(28, -9); c.lineTo(22, 9); c.closePath(); c.fillStyle = WIG[i]; c.fill(); outline(c, 2.4); } dot(c, 0, 0, 5, INK); c.restore();      // cata-vento na cauda
+    oval(c, 0, 0, 70, 50, 0, INK); oval(c, 0, 0, 65.5, 45.5, 0, '#ffffff'); c.save(); c.beginPath(); c.ellipse(0, 0, 65.5, 45.5, 0, 0, TAU); c.clip(); c.fillStyle = BLUE; c.fillRect(-70, 12, 140, 40); for (let i = 0; i < 5; i++) dot(c, -52 + i * 15, -20 + (i % 2) * 12, 5, WIG[i]); c.restore();
+    oval(c, 24, -8, 32, 29, 0, INK); oval(c, 24, -8, 28, 25, 0, '#bfe9ff'); c.save(); c.translate(24, -2); c.scale(0.7, 0.7); guard(c, t); c.restore(); nose(c, 70, 4, 11);
+    label(c, 'POLÍCIA', -12, 28, 15, CREAM);
+    for (const x of [-26, 26]) line(c, x, 42, x, 60, 6, INK); for (const s of [-1, 1]) { oval(c, s * 28 + 6, 64, 27, 9, 0, INK); oval(c, s * 28 + 6, 63, 23, 6, 0, RED); }      // sapatões no lugar dos esquis
+    line(c, 0, -46, 0, -68, 8, INK); for (let i = 0; i < 4; i++) { const x = 124 * Math.cos(t * 26 + i * Math.PI / 2); line(c, 0, -70, x, -70, 11, INK); line(c, 0, -70, x, -70, 6, WIG[i]); } nose(c, 0, -72, 7); lights(c, -32, 50, t);
   }
+
+  function ship(c, p, b, t) {
+    const caught = p.s === 'busted'; c.scale(1.25, 1.25);
+    if (caught || p.beam) { const a = caught ? Math.PI / 2 : Math.atan2(b.y - p.y, b.x - p.x), L = caught ? 160 : Math.hypot(b.x - p.x, b.y - p.y) / 1.25 + 40; cone(c, a, L, 84, 'rgba(255,122,208,.75)', 'rgba(141,255,240,.18)'); c.save(); c.rotate(a); for (let i = 0; i < 4; i++) { const q = 1 - ((t * 1.3 + i / 4) % 1); c.globalAlpha = 0.7 * q; c.beginPath(); c.ellipse(L * q, 0, 7, 10 + 72 * q, 0, 0, TAU); c.lineWidth = 5; c.strokeStyle = i & 1 ? YELLOW : '#fff'; c.stroke(); } c.restore(); }
+    c.translate(0, Math.sin(t * 4) * 4); c.rotate(clamp(p.vx / 1600, -0.22, 0.22));
+    c.save(); c.beginPath(); c.arc(0, -18, 46, Math.PI, 0); c.closePath(); c.fillStyle = 'rgba(191,233,255,.75)'; c.fill(); outline(c, 4); c.translate(0, -30); c.scale(0.86, 0.86); guard(c, t); c.restore();
+    c.save(); c.globalAlpha *= 0.55; oval(c, -22, -46, 5, 11, 0.6, '#fff'); c.restore();
+    oval(c, 0, 0, 104, 30, 0, INK); oval(c, 0, 0, 99, 25.5, 0, BLUE); c.save(); c.beginPath(); c.ellipse(0, 0, 99, 25.5, 0, 0, TAU); c.clip(); for (let i = -5; i < 6; i++) { c.beginPath(); c.moveTo(i * 24 - 6, -30); c.lineTo(i * 24 + 6, -30); c.lineTo(i * 30 + 10, 0); c.lineTo(i * 30 - 10, 0); c.closePath(); c.fillStyle = i & 1 ? RED : CREAM; c.fill(); } c.restore();      // lona de circo na borda
+    label(c, 'POLÍCIA', 0, 9, 18, CREAM);
+    for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2, on = Math.floor(t * 9 + i) % 2; dot(c, a * 84, 20 - a * a * 14, 7, INK); dot(c, a * 84, 20 - a * a * 14, 4.8, on ? WIG[i] : '#6d5a86'); }
+    for (const s of [-1, 1]) { line(c, s * 30, -60, s * 40, -84, 5, INK); nose(c, s * 41, -88, 7); } nose(c, 0, 32, 10);
+  }
+
   /* Fora da tela: a sirene na beirada mostra de que lado ela vem. */
   function arrow(c, p, v, t) {
     if (p.s !== 'chase') return; const k = 1 / v.z, py = p.y - (p.k === 'car' ? 60 : 0), out = p.x < v.left - 50 || p.x > v.right + 50 || py < v.top - 40 || py > v.bottom + 40; if (!out) return;
     const x = clamp(p.x, v.left + 46 * k, v.right - 46 * k), y = clamp(py, v.top + 240 * k, v.bottom - 210 * k); c.save(); c.translate(x, y); c.scale(k * 0.95, k * 0.95); lights(c, 0, 0, t); c.restore();
   }
-  function police(c, run, v, t) {
-    const p = run.police; if (!p || p.s === 'off' || p.s === 'wait') return;
-    c.save(); c.translate(p.x, p.y); if (p.k === 'car') { c.rotate(Math.atan(run.terrain.baseSlope(p.x))); wagon(c, p, t); } else heli(c, p, run, t); c.restore();
+  function draw(c, run, v, t) {
+    const p = run.police, b = run.body; if (!p || p.s === 'off' || p.s === 'wait') return;
+    c.save(); c.translate(p.x, p.y); if (p.k === 'car') { c.rotate(Math.atan(run.terrain.baseSlope(p.x))); car(c, p, t); } else if (p.k === 'heli') heli(c, p, b, t); else ship(c, p, b, t); c.restore();
     arrow(c, p, v, t);
     if (p.s === 'chase' && p.grab > 0.05) {                           // quanto falta para prender
-      const b = run.body, q = clamp(p.grab / (p.k === 'car' ? P.grab : P.heli.grab), 0, 1), k = 1 / v.z; c.save(); c.translate(b.x, b.y - 118); c.scale(k, k); rrect(c, -46, -9, 92, 18, 9); c.fillStyle = INK; c.fill(); rrect(c, -42, -5, 84 * q, 10, 5); c.fillStyle = RED; c.fill(); label(c, 'FUJA!', 0, -26, 20, CREAM); c.restore();
+      const q = clamp(p.grab / (p.need || 1), 0, 1), k = 1 / v.z; c.save(); c.translate(b.x, b.y - 118); c.scale(k, k); rrect(c, -46, -9, 92, 18, 9); c.fillStyle = INK; c.fill(); rrect(c, -42, -5, 84 * q, 10, 5); c.fillStyle = RED; c.fill(); label(c, 'FUJA!', 0, -26, 20, CREAM); c.restore();
     }
   }
+  CCR.policeArt = { draw };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+  <script>
+/* weather-art.js — desenho do clima rente ao chão (regras em weather.js). Nada aqui usa sorteio: tudo sai
+   da posição e do tempo, então o replay repete igual. */
+(function (root) {
+  'use strict';
+  const CCR = root.CCR, K = CCR.CFG.WEATHER;
+  const { clamp } = CCR.math;
+  const { INK, dot, line } = CCR.sprites;
+  const CREAM = '#fff1d0', YELLOW = '#ffc629';
+  const mod = (a, n) => ((a % n) + n) % n;
 
-  CCR.perilsArt = {
-    gullies(c, T, v, t) { for (const g of T.gaps) if (g.x1 > v.left - 60 && g.x0 < v.right + 260 && v.bottom > T.base(g.x0) - 200) gully(c, g, T, v, t); },
-    twister(c, run, v, t, front) { if (run.tw) funnel(c, run, run.tw, v, t, front); }, police
+  /* Contorno que acompanha a pista, `top(x)` px acima dela. */
+  function band(c, T, a, b, top, under) { const S = 26; c.beginPath(); for (let x = a; x <= b; x += S) c.lineTo(x, T.base(x) - top(x)); c.lineTo(b, T.base(b) - top(b)); for (let x = b; x >= a; x -= S) c.lineTo(x, T.base(x) + under); c.closePath(); }
+
+  /* Bolas de nuvem somadas ao contorno da faixa: pintam junto, de uma vez, sem emenda. */
+  function puffs(c, T, a, b, top, t) { for (let n = Math.floor(a / 78) - 1; n * 78 < b + 78; n++) { const x = n * 78 + Math.sin(n * 1.7 + t) * 16, h = top(x), r = Math.min(h, 46 + mod(n * 31, 34)); if (r < 4) continue; c.moveTo(x + r, T.base(x) - h); c.arc(x, T.base(x) - h, r, 0, Math.PI * 2); } }
+
+  const PAINT = {
+    soda(c, w, T, a, b, t, front) {
+      const end = w.x + w.len, h = x => { const d = (end - x) / w.len, q = (x - w.x) / w.len; return (34 + 76 * Math.exp(-d * 9)) * clamp(q * 5, 0, 1) * clamp(d * 26, 0, 1) + Math.sin(x / 46 - t * 7) * 7; };
+      if (!front) { band(c, T, a, b, h, 8); c.fillStyle = '#8a3a22'; c.fill(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); return; }
+      c.globalAlpha = 0.55; band(c, T, a, b, x => h(x) * 0.55, 8); c.fillStyle = '#b4532f'; c.fill(); c.globalAlpha = 1;
+      for (let n = Math.floor(a / 34); n * 34 < b; n++) { const x = n * 34 + Math.sin(n) * 9, y = T.base(x) - h(x), r = 9 + mod(n * 7, 8); dot(c, x, y, r, CREAM); dot(c, x, T.base(x) - mod(t * 60 + n * 23, Math.max(12, h(x))), 3.4, '#ffd9a0'); }
+      for (let i = 0; i < 9; i++) { const q = mod(t * 1.6 + i / 9, 1), x = end - 20 + q * 90; if (x > a - 90 && x < b + 90) dot(c, x, T.base(x) - 96 * (1 - q) - Math.sin(q * Math.PI) * 44, 9 * (1 - q) + 3, CREAM); }      // espuma saltando da crista
+    },
+    dust(c, w, T, a, b, t, front) {
+      const H = K.dust.up, edge = x => clamp(Math.min(x - w.x, w.x + w.len - x) / 260, 0, 1);
+      const roll = k => x => H * k * edge(x) * (0.9 + 0.1 * Math.sin(x / 130 + t * 2));
+      if (!front) { c.globalAlpha = 0.6; band(c, T, a, b, roll(0.85), 6); puffs(c, T, a, b, roll(0.85), t); c.fillStyle = '#e0a458'; c.fill(); return; }
+      c.globalAlpha = 0.3; band(c, T, a, b, roll(0.5), 6); puffs(c, T, a, b, roll(0.5), -t); c.fillStyle = '#c9853f'; c.fill();
+      c.lineCap = 'round';
+      for (let n = Math.floor((a + t * 900) / 120); n * 120 - t * 900 < b; n++) { const x = n * 120 - t * 900, y = T.base(clamp(x, a, b)) - 20 - mod(n * 97, H * 0.85) * edge(x); if (x < a) continue; c.globalAlpha = 0.75 * edge(x); line(c, x, y, x + 74, y - 7, 5, n % 3 ? '#fff1d0' : '#8a5a24'); if (n % 2) { c.save(); c.translate(x + 30, y + 26); c.rotate(t * 9 + n); c.fillStyle = '#f6cf8c'; c.fillRect(-8, -3, 16, 6); c.restore(); } }
+    },
+    hail(c, w, T, a, b, t, front) {
+      if (!front) { c.globalAlpha = 0.9; for (let n = Math.floor(a / 64); n * 64 < b; n++) { const x = n * 64, y = T.base(x) - K.hail.up - 60 + Math.sin(n * 2.1 + t) * 10; dot(c, x, y, 46, '#8f7bb5'); } for (let n = Math.floor(a / 64); n * 64 < b; n++) { const x = n * 64, y = T.base(x) - K.hail.up - 74 + Math.sin(n * 2.1 + t) * 10; dot(c, x, y, 34, '#cbbce2'); } return; }
+      const H = K.hail.up + 20;
+      for (let n = Math.floor(a / 27); n * 27 < b; n++) {
+        const q = mod(t * 1.5 + mod(n * 0.37, 1), 1.25), x = n * 27 + mod(n * 13, 17), g = T.base(x), y = q < 1 ? g - H * (1 - q * q) - 8 : g - 8 - Math.sin((q - 1) * 4 * Math.PI) * 34;      // cai e dá um pulinho
+        for (const [ox, oy, r] of [[0, 0, 8], [-6, 4, 6], [6, 3, 6]]) dot(c, x + ox, y + oy, r + 2, INK); for (const [ox, oy, r] of [[0, 0, 8], [-6, 4, 6], [6, 3, 6]]) dot(c, x + ox, y + oy, r, oy ? CREAM : YELLOW);
+      }
+    },
+    fog(c, w, T, a, b, t, front) {
+      const edge = x => clamp(Math.min(x - w.x, w.x + w.len - x) / 300, 0, 1), rows = front ? 3 : 2;
+      for (let row = 0; row < rows; row++) for (let n = Math.floor(a / 92) - 1; n * 92 < b + 60; n++) {
+        const e = edge(n * 92); if (e <= 0) continue; const x = n * 92 + row * 37 + Math.sin(t * 0.8 + n + row) * 22, r = (52 + mod(n * 29 + row * 17, 26)) * (0.6 + 0.4 * e);
+        c.globalAlpha = (front ? 0.5 : 0.75) * e; dot(c, x, T.base(x) - 26 - row * 66 - (front ? 0 : 34), r, (n + row) % 2 ? '#ffb9dc' : '#ffe0f0');
+      }
+    }
   };
+
+  /* Camada de trás (antes do piloto) ou da frente. */
+  function draw(c, run, v, t, front) {
+    const w = run.sky; if (!w || w.s !== 'on' || v.bottom < run.terrain.base(run.body.x) - 900) return;
+    const a = Math.max(w.x, v.left - 60), b = Math.min(w.x + w.len, v.right + 60); if (b - a < 4) return;
+    c.save(); PAINT[CCR.weather.KINDS[w.k]](c, w, run.terrain, a, b, t, front); c.restore();
+  }
+  CCR.weatherArt = { draw };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
   <script>
@@ -6633,6 +6808,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       c.lineTo(x, top + h); c.lineWidth = w; c.strokeStyle = col; c.stroke();
     }
   }
+  /* Canhão de circo na diagonal, maior que a cabeça dele: cano listrado, boca larga, roda e pavio aceso. */
+  function mortar(c, back, armed, t) {
+    const edge = w => { c.lineWidth = w; c.strokeStyle = INK; c.stroke(); };
+    c.save(); c.rotate(-0.72); c.translate(-back, 0);
+    c.beginPath(); c.arc(-26, 0, 18, 0, TAU); c.fillStyle = '#4b2a66'; c.fill(); edge(4);                                      // culatra redonda
+    const tube = () => { c.beginPath(); c.moveTo(-26, -18); c.lineTo(62, -14); c.lineTo(62, 14); c.lineTo(-26, 18); c.closePath(); };
+    tube(); c.fillStyle = '#ff2338'; c.fill(); c.save(); tube(); c.clip(); c.fillStyle = '#fff1d0'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-18 + i * 22, -22); c.lineTo(-8 + i * 22, -22); c.lineTo(-16 + i * 22, 22); c.lineTo(-26 + i * 22, 22); c.fill(); } c.restore(); tube(); edge(4);
+    c.beginPath(); c.moveTo(58, -15); c.lineTo(78, -22); c.lineTo(78, 22); c.lineTo(58, 15); c.closePath(); c.fillStyle = '#ffc629'; c.fill(); edge(4);
+    c.beginPath(); c.ellipse(78, 0, 7, 21, 0, 0, TAU); c.fillStyle = INK; c.fill();
+    c.beginPath(); c.moveTo(-30, -17); c.quadraticCurveTo(-34, -32, -46, -32); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff1d0'; c.stroke();
+    if (armed) { const r = 7 + Math.sin(t * 34) * 2.5; c.beginPath(); c.arc(-47, -32, r + 2, 0, TAU); c.fillStyle = '#ff8a1f'; c.fill(); c.beginPath(); c.arc(-47, -32, r * 0.55, 0, TAU); c.fillStyle = '#fff3b0'; c.fill(); }
+    c.restore();
+    c.beginPath(); c.arc(-4, 14, 16, 0, TAU); c.fillStyle = '#ffc629'; c.fill(); edge(4); c.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.moveTo(-4 - Math.cos(a) * 14, 14 - Math.sin(a) * 14); c.lineTo(-4 + Math.cos(a) * 14, 14 + Math.sin(a) * 14); } edge(3);
+  }
   /* (b) corpo do piloto; chamado dentro do mundo, antes do piloto, para ficar atrás dele. */
   function draw(c, run, b) {
     if (!run.themes || run.held) return;
@@ -6643,10 +6832,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     if (run.themes.cannon) {                                       // apagado enquanto recarrega
       c.globalAlpha = run.roofArmed ? 1 : 0.45;
-      c.translate(-52, -66); c.rotate(-0.6 - (run.roofT > 0 ? 0.25 : 0)); c.scale(1.45, 1.45);
-      c.beginPath(); c.moveTo(-18, -9); c.lineTo(20, -13); c.lineTo(20, 13); c.lineTo(-18, 9); c.closePath(); c.fillStyle = '#ff2338'; c.fill(); c.lineWidth = 3.5; c.strokeStyle = INK; c.stroke();
-      c.beginPath(); c.moveTo(20, -15); c.lineTo(20, 15); c.lineWidth = 8; c.stroke(); c.lineWidth = 4; c.strokeStyle = '#ffc629'; c.stroke();
-      c.beginPath(); c.arc(-8, 10, 8, 0, TAU); c.fillStyle = '#fff1d0'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+      const back = run.roofT > 0 ? run.roofT / 0.4 * 12 : 0;         // coice do tiro
+      c.translate(-44, -40); mortar(c, back, run.roofArmed, run.t);
     }
     c.restore();
   }
@@ -7286,10 +7473,21 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'gully-net'(x, y) { sound.tramp(1600); g.freeze(40); g.shake(0.5); g.buzz(35); parts.dust(x, y, 12, 'rgba(255,241,208,.9)'); parts.confetti(x, y, 20, -PI / 2, 1, 700); },
       'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
       'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
+      weather(k) {
+        const W = { soda: ['ENXURRADA DE REFRI!', '#ff9a5a', 'hydrant'], dust: ['TEMPESTADE DE SERRAGEM!', '#ffcf7a', 'gust'], hail: ['GRANIZO DE PIPOCA!', YELLOW, 'corn'], fog: ['NEBLINA DE ALGODÃO!', PINK, 'gust'] }[k];
+        sound[W[2]](); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(W[0], 27, W[1], 1.5);
+      },
+      'weather-in'(k, x, y) {
+        if (k === 'soda') { sound.hydrant(); g.rider.impact(500, true); g.shake(0.4); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); parts.shout('SURFA, CLOWN!', 36, CREAM, 1); }
+        else if (k === 'dust') { sound.gust(); g.shake(0.45); parts.dust(x, y, 16, 'rgba(224,164,88,.9)'); parts.shout('SEGURE O GÁS!', 32, CREAM, 1); }
+        else if (k === 'fog') parts.smoke(x, y, 10, PI, 1.2, 260, ['#ffb9dc', '#ffe0f0'], 34);
+      },
+      'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
       'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
       'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
-      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout(k === 'heli' ? 'HELICÓPTERO! FUJA!' : 'POLÍCIA! FUJA!', k === 'heli' ? 30 : 36, '#7db0ff', 1.5); },
+      'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
       'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },
       'police-away'(x, y, n) { sound.perfect(); g.punch(0.06); parts.shout(`DESPISTOU! +${n}`, 36, YELLOW, 1.3); parts.confetti(x, y, 26, -PI / 2, 1.4, 700); },
       busted(x, y) { sound.siren(); sound.crash(); g.freeze(80); g.slowmo(0.3); g.shake(0.8); g.blink('#7db0ff', 0.45); g.buzz([60, 40, 120]); parts.clear(); parts.shout('PRESO!', 62, '#7db0ff', 1.8); parts.ring(x, y, 20, 200, 0.4, 20, CREAM); },
@@ -7423,6 +7621,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       flow(dt, hot) {
         const r = g.run, b = r.body, p = feet(), sp = b.speed; if (!g.inRun) return;
         if (r.police && r.police.s === 'chase' && (sirenT -= dt) <= 0) { sirenT = 1.7; sound.siren(); }
+        if (r.police && r.police.beam && r.police.s === 'chase' && Math.random() < dt * 20) parts.twinkle(b.x, b.y, 2, 90, PINK);
         sparkT -= dt; waterT -= dt; parts.follow(b.x, b.y);
         if (b.touchT < 0.04 && sp > 780 && sparkT <= 0) { sparkT = 0.05; parts.sparks(p[0] - 16, p[1] - 3, 2, PI, 0.4, 420); if (Math.random() < 0.3) parts.dust(p[0] - 20, p[1] - 4, 1, 'rgba(255,241,208,.8)'); }
         if (r.wear > 0.3 && b.touchT < 0.06 && sp > 60 && Math.random() < dt * 26 * r.wear) parts.smoke(p[0], p[1] - 4, 1, -PI / 2, 0.7, 120, ['#8a6fa8', '#b9a6cf'], 18);
@@ -7898,7 +8097,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g, r = g.run, v = g.view, W = r.world, items = [], pad = 420, H = r.held; let held = null;
       for (const it of W.items) { if (H && H.it === it) { held = Object.assign({}, H); held.i = items.length; } else if ((!it.on && !it.free) || it.x < v.left - pad - (it.w || 0) || it.x > v.right + pad || it.y < v.top - pad || it.y > v.bottom + pad) continue; const q = Object.assign({}, it); q.src = it; q.x0 = it.x; q.y0 = it.y; items.push(q); }
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
+      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), sky: r.sky && Object.assign({}, r.sky), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
     }
     /* Separa o trecho do melhor momento. */
     cut() {
@@ -7913,7 +8112,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     open() {
       const g = this.g, r = g.run, W = r.world; if (this.on || !this.clip || g.inRun) return;
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, gaps: r.terrain.gaps, tw: r.tw, police: r.police, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
+      this.keep = { b, state: g.state, held: r.held, items: W.items, planets: W.planets, consts: W.consts, ramps: r.terrain.ramps, gaps: r.terrain.gaps, tw: r.tw, sky: r.sky, police: r.police, galaxy: r.galaxy, drone: r.drone, over: r.over, gf: r.gf, veh: r.veh, t: g.t, hot: g.hot, tally: Object.assign({}, g.tally) };
       this.on = true; r.over = true; this.box.hidden = false; g.ui.el.oficina.hidden = true; g.clearStage(); this.rewind(); this.tick(1e-4);
     }
     rewind() { const g = this.g, f = this.clip.frames[0]; this.pos = f.t; this.i = 0; this.e = 0; this.rest = 0; this.veh = ''; g.parts.clear(); g.queue.length = 0; g.trail.n = 0; g.flash = 0; g.t = f.clock; }
@@ -7936,7 +8135,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       for (const key of BODY) b[key] = lerp(f.b[key], n.b[key], k); b.a = f.b.a + wrap(n.b.a - f.b.a) * k;
       if (!n.map) { n.map = new Map(); for (const it of n.items) n.map.set(it.src, it); }
       for (const it of f.items) { const to = n.map.get(it.src), ok = to && to.k === it.k && Math.hypot(to.x0 - it.x0, to.y0 - it.y0) < 300; it.x = ok ? lerp(it.x0, to.x0, k) : it.x0; it.y = ok ? lerp(it.y0, to.y0, k) : it.y0; }
-      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.terrain.gaps = f.gaps; r.tw = f.tw; r.police = f.police; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
+      g.state = f.state; W.items = f.items; W.planets = f.planets; W.consts = f.consts; r.terrain.ramps = f.ramps; r.terrain.gaps = f.gaps; r.tw = f.tw; r.sky = f.sky; r.police = f.police; r.galaxy = f.galaxy; r.drone = f.drone; r.gf = f.gf; g.hot = f.hot; g.t = lerp(f.clock, n.clock, q);
       r.held = f.held; if (f.held && f.held.i !== undefined) f.held.it = f.items[f.held.i];
       if (this.veh !== f.veh) { this.veh = f.veh; r.veh = CCR.vehicle(f.veh); g.rider.set(g.store.data.char, f.veh); }
       v.x = lerp(f.x, n.x, k); v.y = lerp(f.y, n.y, k); v.z = lerp(f.z, n.z, k); g.bounds();
@@ -7944,7 +8143,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     close() {
       if (!this.on) return; const g = this.g, r = g.run, K = this.keep, W = r.world; this.on = false; this.box.hidden = true;
       for (const k of BODY) r.body[k] = K.b[k];
-      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.terrain.gaps = K.gaps; r.tw = K.tw; r.police = K.police; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
+      g.state = K.state; r.held = K.held; W.items = K.items; W.planets = K.planets; W.consts = K.consts; r.terrain.ramps = K.ramps; r.terrain.gaps = K.gaps; r.tw = K.tw; r.sky = K.sky; r.police = K.police; r.galaxy = K.galaxy; r.drone = K.drone; r.over = K.over; r.gf = K.gf; r.veh = K.veh; g.t = K.t; g.hot = K.hot; g.tally = K.tally; this.keep = null;
       g.clearStage(); g.rider.set(g.store.data.char, g.store.data.vehicle); g.rider.reset(); g.cam.snap = true; g.sound.hush();
       if (g.state === 'SHOP') g.ui.el.oficina.hidden = false; g.ui.measure(); g.camera(1e-6, 1e-6);
     }
@@ -8358,7 +8557,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'hail-pop': 'quicou no granizo', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
@@ -9049,7 +9248,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.dev) this.dev.draw(c, v);
       CCR.windArt.draw(c, r, v, t);                                   // o vento, atrás do piloto
       CCR.perilsArt.twister(c, r, v, t, false);
-      CCR.heistArt.draw(c, r, v, t); CCR.perilsArt.police(c, r, v, t);
+      CCR.heistArt.draw(c, r, v, t); CCR.policeArt.draw(c, r, v, t);
+      CCR.weatherArt.draw(c, r, v, t, false);
       this.shadow(c, T, b); this.ribbon(c);
       this.parts.draw(c, false);
       const swing = !!H && H.k === 'trapeze', holding = d.mode === 'lift' || swing;
@@ -9060,6 +9260,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (H && (H.k === 'cannon' || H.k === 'ferris' || H.k === 'globe')) circusArt.draw(c, H.it, t, H);   // cano, cabine e grade tampam o corpo
       if (H && (H.k === 'swirl' || H.k === 'booth')) chaosArt.draw(c, H.it, t, 'front');
       CCR.perilsArt.twister(c, r, v, t, true);                       // as voltas da frente passam por cima dele
+      CCR.weatherArt.draw(c, r, v, t, true);
       this.parts.draw(c, true);
 
       c.setTransform(D, 0, 0, D, 0, 0);

@@ -215,5 +215,5 @@ Coletor em `www/js/log.js`; quem mostra e copia é o menu Jogador (`www/js/playe
 ## Evoluções temáticas
 Níveis e números em `CCR.THEMES`, `CCR.SPRINGS`, `CCR.ROOF` e `CCR.CLOSE` (`www/js/config.js`); desenho em `www/js/theme-art.js`.
 
-## Ribanceira, furacão e polícia
-Regras em `www/js/gully.js`, `www/js/twister.js` e `www/js/police.js`; desenho em `www/js/perils-art.js`; números em `CCR.CFG.GULLY`, `TWISTER` e `POLICE`.
+## Ribanceira, furacão, polícia e clima
+Regras em `www/js/gully.js`, `twister.js`, `police.js` e `weather.js`; desenho em `perils-art.js`, `police-art.js` e `weather-art.js`; números em `CCR.CFG.GULLY`, `TWISTER`, `POLICE` e `WEATHER`.

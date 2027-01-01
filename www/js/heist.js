@@ -22,7 +22,7 @@
 
   /* Outro assalto, adiante, com outro carrinho. */
   function again(run, H) {
-    H.s = 'wait'; H.t = 0; H.hits = 0; H.cd = 0; H.broke = false; H.props.length = 0; H.cart = (H.cart + 1) % CARTS.length;
+    H.s = 'wait'; H.t = 0; H.hits = 0; H.cd = 0; H.broke = H.said = H.cop = false; H.props.length = 0; H.cart = (H.cart + 1) % CARTS.length;
     H.x = Math.max(run.body.x, H.tx) + H.rnd.range(P.again[0], P.again[1]);
   }
   function go(run, H) {
@@ -32,7 +32,7 @@
       if (run.terrain.gapAt(x, 170)) continue;
       for (let j = 0; j < (k === 'pin' ? 3 : 1); j++) H.props.push({ k, x: x + j * 62, on: true, t: 0, vx: 0, vy: 0 });
     }
-    run.emit('heist-start', H.x, ground(run, H.x) - 200, CARTS[H.cart]);
+    if (H.said) run.emit('heist-back', H.x, ground(run, H.x) - 200); else { H.said = true; run.emit('heist-start', H.x, ground(run, H.x) - 200, CARTS[H.cart]); }      // voltou de um voo alto: não é outro assalto
     CCR.police.alarm(run);
   }
 
