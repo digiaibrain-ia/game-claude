@@ -215,8 +215,10 @@ Coletor em `www/js/log.js`; quem mostra e copia é o menu Jogador (`www/js/playe
 ## Evoluções temáticas
 Níveis e números em `CCR.THEMES`, `CCR.SPRINGS`, `CCR.ROOF` e `CCR.CLOSE` (`www/js/config.js`); desenho em `www/js/theme-art.js`.
 
-## Ribanceira, furacão, polícia e clima
+## Ribanceira, furacão, polícia e correntes de vento
 Regras em `www/js/gully.js`, `twister.js`, `police.js` e `weather.js`; desenho em `perils-art.js`, `police-art.js` e `weather-art.js`; números em `CCR.CFG.GULLY`, `TWISTER`, `POLICE` e `WEATHER`.
+
+As correntes de vento (`weather.js`) flutuam no alto: o que vem dentro e os efeitos ficam em `CCR.CFG.WEATHER`.
 
 ## Corrida interrompida
 `www/js/resume.js` guarda a corrida em andamento (a cada 5 s e ao sair da tela) e a retoma pelo botão "Continuar corrida" do menu. Robô e ladeira de largada não são guardados.

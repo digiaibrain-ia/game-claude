@@ -149,7 +149,7 @@
     if (g.iap) { const buy = g.iap.buy.bind(g.iap); g.iap.buy = id => { reg('loja', 'compra', 'Compra pedida: ' + corta(id, 40), 'info'); return buy(id).then(r => { reg('loja', 'compra', 'Compra ' + corta(id, 40) + ': ' + r.status, r.status === 'ok' ? 'ok' : r.status === 'error' ? 'falha' : 'aviso'); return r; }); }; }
   });
   /* Quem perseguiu e qual clima foi: entra no texto do acontecimento. */
-  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'enxurrada', dust: 'serragem', hail: 'granizo', fog: 'neblina' };
+  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'refrigerante', dust: 'serragem', hail: 'pipoca', fog: 'algodão', vaca: 'vaca de boia', piano: 'piano', privada: 'privada', galinha: 'galinha', cama: 'cama', dentadura: 'dentadura' };
   const evento = tenta((nome, a) => {
     if (jogo && jogo.robot) return;
     if (BARULHO[nome]) { conta.barulho++; return; }

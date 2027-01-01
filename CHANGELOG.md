@@ -4,6 +4,13 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.26.0 (01/01/2027)
+- **Correntes de vento:** o clima saiu da pista e virou uma faixa horizontal no céu, como uma corrente marítima. Uma subida de vento na entrada leva o palhaço até lá; riscar solta.
+- **Quatro tipos:** refrigerante (rápida), algodão-doce (mais estrelas), pipoca (pulinhos que pagam) e serragem (sopra contra).
+- **Coisas absurdas dentro:** vaca de boia, piano, privada voadora, galinha de capacete, cama com dorminhoco e dentadura.
+- **Bônus:** estrelas, buzina, ímã de circo, diamante e carta raros, e "SURFOU O VENTO!" por atravessar inteira.
+- **Nave:** sem buzina no espaço, ela alivia e a buzina volta em 1,2 s.
+
 ## 0.25.0 (01/01/2027)
 - **Clima que chega:** começa mais cedo e mais perto, espera quem está num brinquedo, no drone, no alto ou no espaço, e volta logo para quem passou sem encostar.
 - **Polícia à vista:** anda perto do palhaço, a câmera abre espaço atrás dele e a sirene pisca nas bordas. A perseguição continua no drone (helicóptero) e no espaço (nave).

@@ -135,17 +135,27 @@
       escape: 5, ease: 1.8,
       /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
       heli: { up: 420, far: 290, v: [320, 500], reach: 86, grab: 0.5 },
-      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520 }
+      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520, horn: 1.2, dry: 0.65 }
     },
-    /* clima rente ao chão: o primeiro entre `first` px, outro a cada `every`; só começa abaixo de `low` px de altura e dura até `time` s.
-       Espera quem está num brinquedo, no drone, no alto ou no espaço; quem passou sem encostar encontra o mesmo `retry` px adiante.
-       Cada um: comprimento `len`, velocidade `v` (negativa: vem de frente), distância inicial `gap`, altura `up`. `push` e `to`: força e velocidade limite. */
+    /* correntes de vento no céu: a primeira entre `first` px, outra a cada `every`; só começa com o palhaço abaixo de `low` px de altura,
+       aparece `gap` px à frente e dura até `time` s. Espera quem está num brinquedo, no drone, no espaço ou mais de `over` px acima dela; quem
+       passou sem entrar encontra outra `retry` px adiante. `high`: altura do meio da faixa acima da pista; `half`: meia altura; `mouth`:
+       largura da subida de vento na entrada; `grip` e `center`: força com que segura no meio; `free`: quanto solta depois de um risco (s).
+       Dentro: `things` coisas absurdas (`odd`: raio `r` de batida e o efeito de cada uma), `stars` estrelas, ímã por `magnet` s com alcance
+       `reach`, chance de diamante `gem` e de carta `card`; `surf`: prêmio por atravessar inteira. Cada tipo: comprimento, `push` e velocidade `to`. */
     WEATHER: {
-      first: [1000, 1900], every: [5500, 8500], retry: 900, low: 900, time: 14,
-      soda: { len: 1500, v: 980, gap: 200, up: 170, push: 1500, to: 1150 },
-      dust: { len: 2600, v: -260, gap: 480, up: 520, push: 420, to: 260 },
-      hail: { len: 2400, v: -120, gap: 480, up: 430, every: 0.55, hop: 430, stars: 2 },
-      fog: { len: 2600, v: -60, gap: 480, up: 240, stars: 16 }
+      first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 14,
+      high: 470, half: 150, mouth: 380, grip: 5, center: 2.4, free: 1.2, drift: 40,
+      things: 5, stars: 14, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
+      odd: {
+        r: 74,
+        vaca: { up: 520, stars: 5, free: 0.7 }, piano: { stars: 12 }, privada: { push: 380, stars: 4 },
+        galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
+      },
+      soda: { len: 3400, push: 900, to: 950 },
+      dust: { len: 2800, push: 420, to: 300 },
+      hail: { len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
+      fog: { len: 2900, push: 400, to: 650 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */

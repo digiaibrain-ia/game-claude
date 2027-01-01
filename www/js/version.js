@@ -4,6 +4,6 @@
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.25.0';
+  CCR.VERSION = '0.26.0';
   CCR.VERSION_DATE = '01/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);

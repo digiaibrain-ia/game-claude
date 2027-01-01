@@ -222,7 +222,7 @@
       this.holdGas = this.gas ? this.holdGas + dt : 0;
       // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
       if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {
-        this.hornT += dt; if (this.hornT >= C.SPACE_HORN) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); }
+        this.hornT += dt; if (this.hornT >= (this.police && this.police.s === 'chase' && this.police.k === 'ship' ? CCR.CFG.POLICE.ship.horn : C.SPACE_HORN)) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); }
       } else this.hornT = 0;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }

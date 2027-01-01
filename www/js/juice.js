@@ -105,15 +105,23 @@
       'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
       'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
       weather(k) {
-        const W = { soda: ['ENXURRADA DE REFRI!', '#ff9a5a', 'hydrant'], dust: ['TEMPESTADE DE SERRAGEM!', '#ffcf7a', 'gust'], hail: ['GRANIZO DE PIPOCA!', YELLOW, 'corn'], fog: ['NEBLINA DE ALGODÃO!', PINK, 'gust'] }[k];
-        sound[W[2]](); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(W[0], 27, W[1], 1.5);
+        const W = { soda: ['CORRENTE DE REFRI!', '#ff9a5a'], dust: ['VENTO DE SERRAGEM!', '#ffcf7a'], hail: ['VENTO DE PIPOCA!', YELLOW], fog: ['VENTO DE ALGODÃO!', PINK] }[k];
+        sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(W[0], 28, W[1], 1.5);
       },
       'weather-in'(k, x, y) {
-        if (k === 'soda') { sound.hydrant(); g.rider.impact(500, true); g.shake(0.4); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); parts.shout('SURFA, CLOWN!', 36, CREAM, 1); }
-        else if (k === 'dust') { sound.gust(); g.shake(0.45); parts.dust(x, y, 16, 'rgba(224,164,88,.9)'); parts.shout('SEGURE O GÁS!', 32, CREAM, 1); }
-        else if (k === 'fog') parts.smoke(x, y, 10, PI, 1.2, 260, ['#ffb9dc', '#ffe0f0'], 34);
+        sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout(k === 'dust' ? 'VENTO CONTRA!' : 'PEGOU A CORRENTE!', 32, CREAM, 1);
+        if (k === 'soda') { sound.hydrant(); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); }
+        else if (k === 'dust') parts.dust(x, y, 16, 'rgba(224,164,88,.9)');
+        else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      'stream-hit'(k, x, y) {
+        const H = { vaca: ['MUUU!', 'moo'], piano: ['PLIM PLOM!', 'fanfare'], privada: ['TCHUÁ!', 'hydrant'], galinha: ['CÓ CÓ CÓ!', 'boing'], cama: ['PÓIM!', 'boing'], dentadura: ['AI!', 'snap'] }[k];
+        sound[H[1]](); if (k === 'cama') sound.tramp(1500); g.freeze(45); g.shake(0.45); g.buzz([20, 20, 30]); g.rider.impact(640, k !== 'dentadura'); parts.shout(H[0], 40, k === 'dentadura' ? RED : CREAM, 0.9);
+        parts.confetti(x, y, 24, -PI / 2, PI, 760); if (k === 'privada') parts.water(x, y, 20, 0, 1, 700); if (k === 'piano') parts.sparks(x, y, 22, -PI / 2, PI, 700);
+      },
+      'stream-bonus'(k, x, y) { sound.perfect(); g.punch(0.06); parts.shout('ÍMÃ DE CIRCO!', 34, YELLOW, 1.1); parts.ring(x, y, 20, 220, 0.45, 16, YELLOW); },
+      surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`SURFOU O VENTO! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
       'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
       'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },

@@ -37,7 +37,7 @@
       const g = this.g, r = g.run, v = g.view, W = r.world, items = [], pad = 420, H = r.held; let held = null;
       for (const it of W.items) { if (H && H.it === it) { held = Object.assign({}, H); held.i = items.length; } else if ((!it.on && !it.free) || it.x < v.left - pad - (it.w || 0) || it.x > v.right + pad || it.y < v.top - pad || it.y > v.bottom + pad) continue; const q = Object.assign({}, it); q.src = it; q.x0 = it.x; q.y0 = it.y; items.push(q); }
       const b = {}; for (const k of BODY) b[k] = r.body[k];
-      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), sky: r.sky && Object.assign({}, r.sky), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
+      return { t: this.t, clock: g.t, state: g.state, b, items, held: held || (H ? Object.assign({}, H) : null), veh: r.veh.id, tw: r.tw && Object.assign({}, r.tw), sky: r.sky && Object.assign({}, r.sky, { things: r.sky.things.map(o => Object.assign({}, o)) }), police: r.police && Object.assign({}, r.police), gaps: r.terrain.gaps.map(g => Object.assign({}, g)), x: v.x, y: v.y, z: v.z, hot: g.hot || 0, pose: g.pose, drone: Object.assign({}, r.drone), galaxy: r.galaxy, planets: W.planets.slice(), consts: W.consts.slice(), ramps: r.terrain.ramps.slice(), gf: r.gf };
     }
     /* Separa o trecho do melhor momento. */
     cut() {

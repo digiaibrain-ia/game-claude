@@ -53,7 +53,8 @@
   /* Helicóptero e nave voam direto para o palhaço, acelerando aos poucos. */
   function fly(run, p, H, time, dt) {
     const b = run.body, q = clamp(p.t / time, 0, 1), dx = b.x - p.x, dy = b.y - 60 - p.y, d = Math.hypot(dx, dy) || 1, v = lerp(H.v[0], H.v[1], q) * pace(run, p), ok = free(run);
-    const want = ok ? v : v * 0.35; p.vx = damp(p.vx, dx / d * want, 2.4, dt); p.vy = damp(p.vy, dy / d * want, 2.4, dt); p.x += p.vx * dt; p.y += p.vy * dt;
+    const want = !ok ? v * 0.35 : H.dry && run.charges <= 0 ? v * H.dry : v;      // a nave alivia enquanto ele está sem buzina
+    p.vx = damp(p.vx, dx / d * want, 2.4, dt); p.vy = damp(p.vy, dy / d * want, 2.4, dt); p.x += p.vx * dt; p.y += p.vy * dt;
     if (d > H.far) { p.x = b.x - dx / d * H.far; p.y = b.y - 60 - dy / d * H.far; }
     if (H.beam && ok && d < H.beam) { const f = H.pull * (1 - d / H.beam) * dt / d; b.vx -= dx * f; b.vy -= dy * f; }      // o raio puxa
     p.beam = !!H.beam && ok && d < H.beam;
