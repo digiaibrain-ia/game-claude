@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.31.0 (02/01/2027)
+- **Morro abaixo:** depois da largada a pista inteira desce, inclinada em 20°, com as ondas de antes por cima. Casas e postes continuam em pé; no alto e no espaço a tela volta a ficar reta.
+- **A descida embala** o palhaço. O risco continua saindo para onde o dedo aponta.
+- **Último fôlego:** a partir de 2 min e meio o embalo vai sumindo, para a corrida acabar por volta de 3 minutos.
+
 ## 0.30.0 (02/01/2027)
 Limpeza e ritmo, etapa 1 de 3.
 - **Jogo por evolução:** partida 1: ladeira, risco, buzinas, Gás, cama elástica e aro de fogo; partida 5: canhões, globo da morte, carona e espaço; partida 10: correntes de vento; partida 20: cabine da Monga e buraco de gravidade; Galáxia com recorde de 10.000 m. O fim da corrida avisa a próxima novidade.

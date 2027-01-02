@@ -33,6 +33,9 @@
     return slope ? (3 * a * t * t + 2 * b * t + m0) / h : ((a * t + b) * t + m0) * t + y0;
   }
 
+  /* Inclinação do morro (rad) onde o piloto está. */
+  CCR.tilt = (x, y) => { const T = CCR.TILT; return T.deg * Math.PI / 180 * smooth(inv(T.from, T.to, x)) * (1 - smooth(inv(T.lo, T.hi, -y))); };
+
   /* ---------- terreno ---------- */
   class Terrain {
     constructor() { this.ramps = []; this.gaps = []; this.long = 1; this.reset(1); }          // long: 0 tira as ladeiras longas (testes das peças)

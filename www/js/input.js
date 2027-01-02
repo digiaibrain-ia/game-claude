@@ -55,12 +55,14 @@
     /* Há um dedo parado, segurando? */
     pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
+    /* O risco é feito na tela, que está inclinada no morro: desfaz o giro para o impulso sair para onde o dedo apontou. */
+    level(dx, dy) { const a = this.g.view.tilt || 0, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, dy * c - dx * s]; }
     /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
       for (const f of this.fingers.values()) {
         if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode()) continue;
         const d = Math.hypot(f.x - f.x0, f.y - f.y0);
-        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(f.x - f.x0, f.y - f.y0), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
+        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(...this.level(f.x - f.x0, f.y - f.y0)), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
       }
       return null;
     }
@@ -68,7 +70,7 @@
       const g = this.g, a = f.path[0], dx = x - f.x0, dy = y - f.y0, d = Math.hypot(dx, dy);      // o risco inteiro, desde que o dedo encostou
       f.fired = true;
       if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
-      else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(dx, dy));
+      else { const [wx, wy] = this.level(dx, dy); g.run.boost(wx, wy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(wx, wy)); }
     }
     fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.path = [[t, x, y]]; }
 

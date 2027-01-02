@@ -245,7 +245,7 @@
     /* ---------- daqui em diante, em coordenadas de mundo ---------- */
     /* Casas, árvores e postes à beira da pista. */
     near(c, v, T, t) {
-      const L = v.left - 160, R = v.right + 160, S = 152;
+      const L = v.left - 160, R = v.right + 160, S = 152, lean = v.tilt || 0;
       if (v.bottom < -1700 && v.x > -300) return;
       if (R > -640 && L < 260) { c.save(); c.translate(-452, 6); stamp(c, 'lona', 0.5, 1, 1.12); c.restore(); }
       for (let i = Math.floor(L / S); i <= Math.floor(R / S); i++) {
@@ -253,25 +253,31 @@
         const z = CCR.zoneAt(x), h = hash3(i, 31, z), set = NEAR[z];
         if (z === 1 && h % 5 === 0 || T.gapAt(x, 90)) continue;
         const name = set[(i * 3 + (h >>> 7) % 2 + 7000) % set.length], y = Math.max(T.base(x - 44), T.base(x + 44)) + 12;
-        c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
+        c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (lean) { c.rotate(-lean); c.translate(0, 95 * Math.sin(lean)); }      // no morro, as casas continuam em pé
+        if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
       }
-      this.bunting(c, v, T, t, L, R);
+      this.bunting(c, v, T, t, L, R, lean);
     }
     /* Postes com varais de bandeirinhas e lâmpadas. */
-    bunting(c, v, T, t, L, R) {
+    bunting(c, v, T, t, L, R, lean) {
       const S = 600, H = 246;
+      const lx = -H * Math.sin(lean || 0), ly = H * (1 - Math.cos(lean || 0));      // no morro, o topo do poste fica em cima da base na tela
       for (let i = Math.floor(L / S) - 1; i <= Math.floor(R / S) + 1; i++) {
         const x = i * S + 90, z = CCR.zoneAt(x); if ((x > -900 && x < 640) || z === 3) continue;
         const y = T.base(x), x1 = x + S, y1 = T.base(x1), last = (x1 > -900 && x1 < 640) || CCR.zoneAt(x1) === 3;
         if (!last) {
+          c.save(); c.translate(lx, ly);
           const my = (y + y1) / 2 - H + 74 + Math.sin(t * 1.4 + i) * 5; c.beginPath(); c.moveTo(x, y - H); c.quadraticCurveTo((x + x1) / 2, my, x1, y1 - H); c.lineWidth = 2.6; c.strokeStyle = 'rgba(70,40,100,.75)'; c.stroke();
           for (let k = 1; k < 13; k++) {
             const q = k / 13, u = 1 - q, X = u * u * x + 2 * u * q * (x + x1) / 2 + q * q * x1, Y = u * u * (y - H) + 2 * u * q * my + q * q * (y1 - H), f = Math.sin(t * 5 + k * 1.3 + i) * 3;
             c.fillStyle = CCR.PARTY[(k + i + 70) % 6]; c.beginPath(); c.moveTo(X - 13, Y); c.lineTo(X + 13, Y); c.lineTo(X + f, Y + 27); c.closePath(); c.fill();
           }
+          c.restore();
         }
         if (T.gapAt(x, 12)) continue;                       // poste não fica no ar
+        c.save(); c.translate(x, y); c.rotate(-(lean || 0)); c.translate(-x, -y);
         line(c, x, y + 4, x, y - H - 6, 9, '#5a3a78'); line(c, x - 1.6, y, x - 1.6, y - H, 2.6, '#8a6bb0'); limb(c, x, y - H, x + 6, y - H - 26, x + 34, y - H - 22, 6, '#5a3a78', 0); dot(c, x + 38, y - H - 15, 10, '#fff0b8'); oval(c, x + 38, y - H - 23, 14, 5.5, 0, '#5a3a78');
+        c.restore();
       }
     }
 

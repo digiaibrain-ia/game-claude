@@ -40,6 +40,9 @@
       this.view = { w: 1, h: 1, x: 0, y: 0, z: 1, z0: 1, left: 0, right: 0, top: 0, bottom: 0, head: 60, tall: true };
       this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
       this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
+      this.view.tilt = 0; this.view.px = 0; this.view.py = 0;
+      /* Onde um ponto do mundo cai na tela, já contando o morro (o giro é em volta do palhaço). */
+      this.view.at = (x, y) => { const v = this.view, c = Math.cos(v.tilt), s = Math.sin(v.tilt), dx = x - v.px, dy = y - v.py; return [v.sx(v.px + dx * c - dy * s), v.sy(v.py + dx * s + dy * c)]; };
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
       this.robot = false; this.dev = null; this.player = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
@@ -317,7 +320,12 @@
       v.x = m.x + q * (Math.sin(n) + Math.sin(n * 1.73 + 1)) * 0.5; v.y = m.y + q * (Math.cos(n * 1.19) + Math.sin(n * 2.31 + 2)) * 0.5;
       this.bounds();
     }
-    bounds() { const v = this.view; v.left = v.x - v.w / 2 / v.z; v.right = v.x + v.w / 2 / v.z; v.top = v.y - v.h / 2 / v.z; v.bottom = v.y + v.h / 2 / v.z; }
+    /* O retângulo do mundo que a tela mostra. No morro a tela é girada: pega os quatro cantos de volta. */
+    bounds() {
+      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y);
+      const c = Math.cos(v.tilt), s = Math.sin(v.tilt); v.left = v.top = Infinity; v.right = v.bottom = -Infinity;
+      for (const ex of [-hw, hw]) for (const ey of [-hh, hh]) { const dx = v.x + ex - v.px, dy = v.y + ey - v.py, x = v.px + dx * c + dy * s, y = v.py - dx * s + dy * c; v.left = Math.min(v.left, x); v.right = Math.max(v.right, x); v.top = Math.min(v.top, y); v.bottom = Math.max(v.bottom, y); }
+    }
 
     /* ================= tela ================= */
     resize() {
@@ -348,6 +356,7 @@
       this.scene.sky(c, v, t); if (r.galaxy) circusArt.galaxy(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
 
       const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
+      if (v.tilt) { c.translate(v.px, v.py); c.rotate(v.tilt); c.translate(-v.px, -v.py); }      // o morro: o mundo gira, o céu e o horizonte não
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);

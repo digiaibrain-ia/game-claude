@@ -61,6 +61,7 @@
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
+      tired() { parts.shout('ÚLTIMO FÔLEGO!', 30, '#ffb36b', 1.6); sound.hydrant(); },
 
       /* ---------- estrelas ---------- */
       star(n, x, y, gold) { sound.star(g.run.streak, gold); parts.twinkle(x, y, gold ? 7 : 3, gold ? 260 : 170, gold ? '#fff3a8' : YELLOW); if (gold) parts.tally(n, body().x, body().y, YELLOW); },

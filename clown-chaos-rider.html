@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.30.0">
+<meta name="version" content="0.31.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -950,7 +950,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.30.0';
+  CCR.VERSION = '0.31.0';
   CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1046,6 +1046,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
+    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -1255,6 +1256,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     balloon: { first: [5, 9], every: [12, 20], max: 4, stars: 25, horns: 3 },  // segundos de voo
     record: 60
   };
+  /* ---------- o morro ---------- */
+  /* Depois da largada a pista inteira desce: as ondas de sempre ficam em cima de um morro de `deg` graus.
+     A física continua no "plano do morro" (altitude é a distância até a pista); a inclinação aparece no desenho
+     e na descida, que empurra (`pull`, até `top` px/s; some com as rodinhas quentes). Nasce entre `from` e `to`
+     (x da pista) e se desfaz entre as altitudes `lo` e `hi` (px), para o espaço ficar de pé. */
+  CCR.TILT = { deg: 20, from: 0, to: 1400, lo: 2600, hi: 8000, pull: 0.3, top: 1500 };
+
   /* ---------- evolução do jogo: o que entra em cada partida (veja phases.js) ---------- */
   CCR.PHASES = {
     tiers: [
@@ -1417,6 +1425,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     const a = 2 * y0 - 2 * y1 + m0 + m1, b = -3 * y0 + 3 * y1 - 2 * m0 - m1;
     return slope ? (3 * a * t * t + 2 * b * t + m0) / h : ((a * t + b) * t + m0) * t + y0;
   }
+
+  /* Inclinação do morro (rad) onde o piloto está. */
+  CCR.tilt = (x, y) => { const T = CCR.TILT; return T.deg * Math.PI / 180 * smooth(inv(T.from, T.to, x)) * (1 - smooth(inv(T.lo, T.hi, -y))); };
 
   /* ---------- terreno ---------- */
   class Terrain {
@@ -3367,7 +3378,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.drawn = 0;                        // constelações completas
       CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
       const has = k => CCR.phases.on(this, k); if (!has('wind')) this.wind = null; if (!has('heist')) this.heist = null; if (!has('twister')) this.tw = null; if (!has('police')) this.police = null; if (!has('weather')) this.sky = null;
-      this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
+      this.wear = 0; this.smoking = false; this.tired = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = !CCR.phases.on(this, 'sos'); this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed); if (!has('galaxy')) this.goldDone = true;
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
@@ -3590,6 +3601,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const now = b.speed;
       if (now > C.SPEED_MAX) { b.vx *= C.SPEED_MAX / now; b.vy *= C.SPEED_MAX / now; }
 
+      // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
+      if (this.feat && !this.over && this.phase === 'FLYING' && this.t > C.TIRED_LO) {
+        if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
+        b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+      }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
 
@@ -3650,6 +3666,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear * (this.gassing ? C.GAS_WEAR : 1)) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
+        const T3 = CCR.TILT; if (!this.over && v > 0 && v < T3.top) v += g * Math.sin(CCR.tilt(b.x, b.y)) * T3.pull * (1 - this.wear) * h;        // o morro empurra
         if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
@@ -3816,7 +3833,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!(b.x === b.x && b.y === b.y && b.vx === b.vx && b.vy === b.vy)) {      // número inválido: recomeça do chão
         b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
       }
-      this.maxX = Math.max(this.maxX, b.x);
+      if (!this.over) this.maxX = Math.max(this.maxX, b.x);          // o que ele escorrega depois do fim não conta
       if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
       if (this.over) return;
       if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
@@ -7324,15 +7341,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     drawTexts(c, view) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       for (const t of this.texts) {
-        if (!t.on || (!t.fixed && Math.abs(view.sy(t.y) - view.h / 2) > view.h / 2 + 40)) continue;      // o que saiu da tela não volta como texto
+        const at = !t.on || t.fixed ? null : view.at ? view.at(t.x, t.y) : [view.sx(t.x), view.sy(t.y)];
+        if (!t.on || (at && Math.abs(at[1] - view.h / 2) > view.h / 2 + 40)) continue;      // o que saiu da tela não volta como texto
         // entra crescendo além do ponto e sai encolhendo: sem transparência, que mostraria o contorno por trás das letras
         const q = t.t / t.life, end = (t.life - t.t) / 0.17, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : end < 1 ? end * (2.1 - 1.1 * end) : 1;
         if (!t.wide) { c.font = '100px Chango, "Arial Black", sans-serif'; t.wide = c.measureText(t.s).width / 100 + 0.34; }     // largura real, para sempre caber na tela
         // deitado, o grito fica entre o placar e os botões; em pé, embaixo deles e longe do altímetro
         const band = t.fixed && !view.tall, L = band ? view.safeL + 184 : 0, R = band ? view.w - view.safeR - 108 : view.w, room = band ? R - L - 16 : view.w * (t.fixed ? 0.73 : 0.8);
         const base = Math.min(band ? t.size * 0.8 : t.size, room / t.wide), size = base * pop, half = base * t.wide / 2;
-        const sx = clamp(t.fixed ? view.w / 2 : view.sx(t.x), L + half + 8, R - half - 8);
-        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
+        const sx = clamp(t.fixed ? view.w / 2 : at[0], L + half + 8, R - half - 8);
+        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(at[1] - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
         c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();
@@ -7593,7 +7611,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* ---------- daqui em diante, em coordenadas de mundo ---------- */
     /* Casas, árvores e postes à beira da pista. */
     near(c, v, T, t) {
-      const L = v.left - 160, R = v.right + 160, S = 152;
+      const L = v.left - 160, R = v.right + 160, S = 152, lean = v.tilt || 0;
       if (v.bottom < -1700 && v.x > -300) return;
       if (R > -640 && L < 260) { c.save(); c.translate(-452, 6); stamp(c, 'lona', 0.5, 1, 1.12); c.restore(); }
       for (let i = Math.floor(L / S); i <= Math.floor(R / S); i++) {
@@ -7601,25 +7619,31 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const z = CCR.zoneAt(x), h = hash3(i, 31, z), set = NEAR[z];
         if (z === 1 && h % 5 === 0 || T.gapAt(x, 90)) continue;
         const name = set[(i * 3 + (h >>> 7) % 2 + 7000) % set.length], y = Math.max(T.base(x - 44), T.base(x + 44)) + 12;
-        c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
+        c.save(); c.translate(x + ((h >>> 4) % 30 - 15), y); if (lean) { c.rotate(-lean); c.translate(0, 95 * Math.sin(lean)); }      // no morro, as casas continuam em pé
+        if (h & 4) c.scale(name === 'casa2' || name === 'quiosque' || name === 'pipoca' ? 1 : -1, 1); stamp(c, name, 0.5, 1, 0.92 + (h % 30) / 100); c.restore();
       }
-      this.bunting(c, v, T, t, L, R);
+      this.bunting(c, v, T, t, L, R, lean);
     }
     /* Postes com varais de bandeirinhas e lâmpadas. */
-    bunting(c, v, T, t, L, R) {
+    bunting(c, v, T, t, L, R, lean) {
       const S = 600, H = 246;
+      const lx = -H * Math.sin(lean || 0), ly = H * (1 - Math.cos(lean || 0));      // no morro, o topo do poste fica em cima da base na tela
       for (let i = Math.floor(L / S) - 1; i <= Math.floor(R / S) + 1; i++) {
         const x = i * S + 90, z = CCR.zoneAt(x); if ((x > -900 && x < 640) || z === 3) continue;
         const y = T.base(x), x1 = x + S, y1 = T.base(x1), last = (x1 > -900 && x1 < 640) || CCR.zoneAt(x1) === 3;
         if (!last) {
+          c.save(); c.translate(lx, ly);
           const my = (y + y1) / 2 - H + 74 + Math.sin(t * 1.4 + i) * 5; c.beginPath(); c.moveTo(x, y - H); c.quadraticCurveTo((x + x1) / 2, my, x1, y1 - H); c.lineWidth = 2.6; c.strokeStyle = 'rgba(70,40,100,.75)'; c.stroke();
           for (let k = 1; k < 13; k++) {
             const q = k / 13, u = 1 - q, X = u * u * x + 2 * u * q * (x + x1) / 2 + q * q * x1, Y = u * u * (y - H) + 2 * u * q * my + q * q * (y1 - H), f = Math.sin(t * 5 + k * 1.3 + i) * 3;
             c.fillStyle = CCR.PARTY[(k + i + 70) % 6]; c.beginPath(); c.moveTo(X - 13, Y); c.lineTo(X + 13, Y); c.lineTo(X + f, Y + 27); c.closePath(); c.fill();
           }
+          c.restore();
         }
         if (T.gapAt(x, 12)) continue;                       // poste não fica no ar
+        c.save(); c.translate(x, y); c.rotate(-(lean || 0)); c.translate(-x, -y);
         line(c, x, y + 4, x, y - H - 6, 9, '#5a3a78'); line(c, x - 1.6, y, x - 1.6, y - H, 2.6, '#8a6bb0'); limb(c, x, y - H, x + 6, y - H - 26, x + 34, y - H - 22, 6, '#5a3a78', 0); dot(c, x + 38, y - H - 15, 10, '#fff0b8'); oval(c, x + 38, y - H - 23, 14, 5.5, 0, '#5a3a78');
+        c.restore();
       }
     }
 
@@ -7760,6 +7784,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       mission(m) { const b = body(); sound.unlockRide(); g.buzz(25); parts.shout(`MISSÃO! +${m.reward}`, 34, TEAL, 1.6); parts.confetti(b.x, b.y - 40, 22, -PI / 2, 1.1, 560); },
 
       wear() { const b = body(); parts.text('Rodinhas quentes!', b.x, b.y - 100, 24, '#ffb36b', 1.6); sound.hydrant(); },
+      tired() { parts.shout('ÚLTIMO FÔLEGO!', 30, '#ffb36b', 1.6); sound.hydrant(); },
 
       /* ---------- estrelas ---------- */
       star(n, x, y, gold) { sound.star(g.run.streak, gold); parts.twinkle(x, y, gold ? 7 : 3, gold ? 260 : 170, gold ? '#fff3a8' : YELLOW); if (gold) parts.tally(n, body().x, body().y, YELLOW); },
@@ -8132,7 +8157,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Seta na borda: mostra de onde vem o drone enquanto ele está fora da tela. */
     arrow(c, v, r, t) {
       const d = r.drone; if (d.mode !== 'cross' && d.mode !== 'call') return;
-      const x = v.sx(d.x), y = v.sy(d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
+      const [x, y] = v.at(d.x, d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
       const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - 150), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
       c.save(); c.translate(X, Y); c.scale(k, k); c.save(); c.rotate(a); c.beginPath(); c.moveTo(43, 0); c.lineTo(24, -13); c.lineTo(24, 13); c.closePath(); c.fillStyle = '#29e6ff'; c.fill(); outline(c, 4); c.restore();
       dot(c, 0, 0, 28, INK); dot(c, 0, 0, 24.4, '#fff1d0'); CCR.props.stamp(c, 'drone', 0.5, 0.52, 0.24); line(c, -19, -9, -6, -9, 3, '#ff4fb0'); line(c, 6, -9, 19, -9, 3, '#29b6d8'); c.restore();
@@ -8240,12 +8265,14 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Há um dedo parado, segurando? */
     pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
+    /* O risco é feito na tela, que está inclinada no morro: desfaz o giro para o impulso sair para onde o dedo apontou. */
+    level(dx, dy) { const a = this.g.view.tilt || 0, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, dy * c - dx * s]; }
     /* Mira em andamento, para o desenho: onde começou, onde está e a força de 0 a 1. */
     aim() {
       for (const f of this.fingers.values()) {
         if (f.fired || f.mode !== 'FLYING' || f.mode !== this.mode()) continue;
         const d = Math.hypot(f.x - f.x0, f.y - f.y0);
-        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(f.x - f.x0, f.y - f.y0), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
+        if (d >= FLICK_MIN) return { x0: f.x0, y0: f.y0, x: f.x, y: f.y, gold: inZone(...this.level(f.x - f.x0, f.y - f.y0)), q: Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN)) };
       }
       return null;
     }
@@ -8253,7 +8280,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const g = this.g, a = f.path[0], dx = x - f.x0, dy = y - f.y0, d = Math.hypot(dx, dy);      // o risco inteiro, desde que o dedo encostou
       f.fired = true;
       if (f.mode === 'LAUNCH') g.run.swipeHill(dx, dy, Math.max(Math.hypot(x - a[1], y - a[2]) / Math.max(0.016, t - a[0]), Math.min(1, d / this.full) * 1900));
-      else g.run.boost(dx, dy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(dx, dy));
+      else { const [wx, wy] = this.level(dx, dy); g.run.boost(wx, wy, C.SWIPE_MIN + (C.SWIPE_MAX - C.SWIPE_MIN) * Math.max(0, Math.min(1, (d - FLICK_MIN) / (this.full - FLICK_MIN))), inZone(wx, wy)); }
     }
     fresh(f, x, y, t) { f.mode = this.mode(); f.x0 = f.x = x; f.y0 = f.y = y; f.t0 = t; f.fired = false; f.swipe = false; f.age = 0; f.aimT = 0; f.path = [[t, x, y]]; }
 
@@ -9332,6 +9359,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.view = { w: 1, h: 1, x: 0, y: 0, z: 1, z0: 1, left: 0, right: 0, top: 0, bottom: 0, head: 60, tall: true };
       this.view.sx = x => (x - this.view.x) * this.view.z + this.view.w / 2;
       this.view.sy = y => (y - this.view.y) * this.view.z + this.view.h / 2;
+      this.view.tilt = 0; this.view.px = 0; this.view.py = 0;
+      /* Onde um ponto do mundo cai na tela, já contando o morro (o giro é em volta do palhaço). */
+      this.view.at = (x, y) => { const v = this.view, c = Math.cos(v.tilt), s = Math.sin(v.tilt), dx = x - v.px, dy = y - v.py; return [v.sx(v.px + dx * c - dy * s), v.sy(v.py + dx * s + dy * c)]; };
       this.step = 0; this.perf = { list: new Float32Array(48), n: 0, sum: 0, before: 0, from: 0, tried: false };
       this.robot = false; this.dev = null; this.player = null;                  // corrida do robô do modo DEV (não vale estrelas)
       this.seed = this.newSeed();
@@ -9609,7 +9639,12 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       v.x = m.x + q * (Math.sin(n) + Math.sin(n * 1.73 + 1)) * 0.5; v.y = m.y + q * (Math.cos(n * 1.19) + Math.sin(n * 2.31 + 2)) * 0.5;
       this.bounds();
     }
-    bounds() { const v = this.view; v.left = v.x - v.w / 2 / v.z; v.right = v.x + v.w / 2 / v.z; v.top = v.y - v.h / 2 / v.z; v.bottom = v.y + v.h / 2 / v.z; }
+    /* O retângulo do mundo que a tela mostra. No morro a tela é girada: pega os quatro cantos de volta. */
+    bounds() {
+      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y);
+      const c = Math.cos(v.tilt), s = Math.sin(v.tilt); v.left = v.top = Infinity; v.right = v.bottom = -Infinity;
+      for (const ex of [-hw, hw]) for (const ey of [-hh, hh]) { const dx = v.x + ex - v.px, dy = v.y + ey - v.py, x = v.px + dx * c + dy * s, y = v.py - dx * s + dy * c; v.left = Math.min(v.left, x); v.right = Math.max(v.right, x); v.top = Math.min(v.top, y); v.bottom = Math.max(v.bottom, y); }
+    }
 
     /* ================= tela ================= */
     resize() {
@@ -9640,6 +9675,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.scene.sky(c, v, t); if (r.galaxy) circusArt.galaxy(c, v, t); this.scene.far(c, v, T, t); this.scene.clouds(c, v, t, false);
 
       const z = D * v.z; c.setTransform(z, 0, 0, z, D * v.w / 2 - v.x * z, D * v.h / 2 - v.y * z);
+      if (v.tilt) { c.translate(v.px, v.py); c.rotate(v.tilt); c.translate(-v.px, -v.py); }      // o morro: o mundo gira, o céu e o horizonte não
       this.scene.near(c, v, T, t);
       for (const k of r.world.consts) circusArt.constel(c, k, v);
       for (const p of r.world.planets) if (p.x + p.r * 1.8 > v.left && p.x - p.r * 1.8 < v.right && p.y + p.r * 1.8 > v.top && p.y - p.r * 1.8 < v.bottom) props.planet(c, p, t);

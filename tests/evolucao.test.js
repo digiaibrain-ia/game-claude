@@ -23,6 +23,10 @@ test('evolução: tudo que foi liberado aparece de verdade', () => {
   const c = {}; for (let k = 1; k <= 40; k++) { const r = play({ seed: k * 131, vehicle: 'skate', owned: ['skate', 'pogo'], levels: L3, phase: F.of({ mode: 'tudo' }) }, 0.5 + k % 5 / 10); for (const e in r.ev) c[e] = (c[e] || 0) + r.ev[e]; }
   for (const e of ['cannon-in', 'globe-in', 'booth-in', 'weather', 'drone-spawn', 'ring', 'gold']) assert(c[e] > 0, `${e}: ${JSON.stringify(c)}`);
 });
+test('morro: a pista inclina depois da largada e o espaço fica de pé; a descida embala; a corrida acaba', () => {
+  const t = (x, alt) => CCR.tilt(x, -alt) * 180 / Math.PI; assert.strictEqual(t(-2000, 100), 0); assert(Math.abs(t(5000, 100) - CCR.TILT.deg) < 0.01 && CCR.TILT.deg >= 18); assert.strictEqual(t(5000, 9000), 0);
+  let max = 0; for (let k = 1; k <= 25; k++) { const r = go(F.of({ mode: 'tudo' }), k); assert(r.ended && r.run.sank === 0); max = Math.max(max, r.run.t); } assert(max < 240, 'corrida de ' + max.toFixed(0) + ' s');
+});
 test('respiro: 2 a 3 grandes momentos por minuto, quase sempre com 12 s entre eles', () => {
   const BIG = { 'cannon-in': 1, 'globe-in': 1, 'cart-in': 1, 'booth-in': 1, weather: 1, lift: 1 }; let n = 0, t = 0, pairs = 0, soon = 0;
   for (let k = 1; k <= 30; k++) {

@@ -89,6 +89,7 @@
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
+    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -298,6 +299,13 @@
     balloon: { first: [5, 9], every: [12, 20], max: 4, stars: 25, horns: 3 },  // segundos de voo
     record: 60
   };
+  /* ---------- o morro ---------- */
+  /* Depois da largada a pista inteira desce: as ondas de sempre ficam em cima de um morro de `deg` graus.
+     A física continua no "plano do morro" (altitude é a distância até a pista); a inclinação aparece no desenho
+     e na descida, que empurra (`pull`, até `top` px/s; some com as rodinhas quentes). Nasce entre `from` e `to`
+     (x da pista) e se desfaz entre as altitudes `lo` e `hi` (px), para o espaço ficar de pé. */
+  CCR.TILT = { deg: 20, from: 0, to: 1400, lo: 2600, hi: 8000, pull: 0.3, top: 1500 };
+
   /* ---------- evolução do jogo: o que entra em cada partida (veja phases.js) ---------- */
   CCR.PHASES = {
     tiers: [

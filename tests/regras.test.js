@@ -396,11 +396,13 @@ test('hidrante: treme entupido, roda uma volta no jato, engasga e joga mais alto
 });
 
 test('atropelar: só em velocidade; a peça voa, dá pontos em sequência e devolve fôlego', () => {
+  const pull = CCR.TILT.pull; CCR.TILT.pull = 0;      // sem o empurrão do morro, que aceleraria quem vem devagar
   for (const k of ['cow', 'fence', 'crates']) {
     const slow = meet((w, x) => w[k](x), { speed: 250 }); assert(!slow.has(k) && slow.piece.on, k + ' caiu devagar');
     const f = meet((w, x) => w[k](x), { speed: 800 }); assert(f.has(k), k); assert(!f.piece.on && f.piece.free); assert(f.run.stars >= 3 && f.run.wrecks === 1 && f.run.fast !== 0);
   }
   const { run } = fly({ alt: 0 }); run.fuel = 1; for (let i = 0; i < 3; i++) run.crash(run.world.cow(run.body.x)); assert.strictEqual(run.stars, 3 + 6 + 9); assert.strictEqual(run.fuel, Math.min(C.FUEL, 1 + 3 * C.FUEL_BACK));
+  CCR.TILT.pull = pull;
 });
 test('pista: o mundo gera bichos e barracas para atropelar', () => { const w = new CCR.World(); const seen = new Set(); for (const s of [7, 8, 9]) { w.reset(s, false); for (let x = 0; x < 60000; x += 2000) { w.extendRoad(x); for (const i of w.items) seen.add(i.k); } } for (const k of ['cow', 'popcorn', 'fence', 'crates']) assert(seen.has(k), 'faltou ' + k); });
 

@@ -124,7 +124,7 @@
     /* Seta na borda: mostra de onde vem o drone enquanto ele está fora da tela. */
     arrow(c, v, r, t) {
       const d = r.drone; if (d.mode !== 'cross' && d.mode !== 'call') return;
-      const x = v.sx(d.x), y = v.sy(d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
+      const [x, y] = v.at(d.x, d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
       const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - 150), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
       c.save(); c.translate(X, Y); c.scale(k, k); c.save(); c.rotate(a); c.beginPath(); c.moveTo(43, 0); c.lineTo(24, -13); c.lineTo(24, 13); c.closePath(); c.fillStyle = '#29e6ff'; c.fill(); outline(c, 4); c.restore();
       dot(c, 0, 0, 28, INK); dot(c, 0, 0, 24.4, '#fff1d0'); CCR.props.stamp(c, 'drone', 0.5, 0.52, 0.24); line(c, -19, -9, -6, -9, 3, '#ff4fb0'); line(c, 6, -9, 19, -9, 3, '#29b6d8'); c.restore();

@@ -151,15 +151,16 @@
     drawTexts(c, view) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       for (const t of this.texts) {
-        if (!t.on || (!t.fixed && Math.abs(view.sy(t.y) - view.h / 2) > view.h / 2 + 40)) continue;      // o que saiu da tela não volta como texto
+        const at = !t.on || t.fixed ? null : view.at ? view.at(t.x, t.y) : [view.sx(t.x), view.sy(t.y)];
+        if (!t.on || (at && Math.abs(at[1] - view.h / 2) > view.h / 2 + 40)) continue;      // o que saiu da tela não volta como texto
         // entra crescendo além do ponto e sai encolhendo: sem transparência, que mostraria o contorno por trás das letras
         const q = t.t / t.life, end = (t.life - t.t) / 0.17, pop = t.t < 0.12 ? t.t / 0.12 * 1.28 : t.t < 0.22 ? 1.28 - (t.t - 0.12) / 0.10 * 0.28 : end < 1 ? end * (2.1 - 1.1 * end) : 1;
         if (!t.wide) { c.font = '100px Chango, "Arial Black", sans-serif'; t.wide = c.measureText(t.s).width / 100 + 0.34; }     // largura real, para sempre caber na tela
         // deitado, o grito fica entre o placar e os botões; em pé, embaixo deles e longe do altímetro
         const band = t.fixed && !view.tall, L = band ? view.safeL + 184 : 0, R = band ? view.w - view.safeR - 108 : view.w, room = band ? R - L - 16 : view.w * (t.fixed ? 0.73 : 0.8);
         const base = Math.min(band ? t.size * 0.8 : t.size, room / t.wide), size = base * pop, half = base * t.wide / 2;
-        const sx = clamp(t.fixed ? view.w / 2 : view.sx(t.x), L + half + 8, R - half - 8);
-        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(view.sy(t.y) - q * 52, view.head + size * 0.6, view.h - 60);
+        const sx = clamp(t.fixed ? view.w / 2 : at[0], L + half + 8, R - half - 8);
+        const sy = t.fixed ? (view.tall ? Math.max(view.head + 30, view.h * 0.21) : view.head + 6) + t.row * (view.tall ? 52 : 42) - q * 12 : clamp(at[1] - q * 52, view.head + size * 0.6, view.h - 60);
         c.save(); c.translate(sx, sy); c.rotate(t.rot);
         c.font = `${Math.max(1, Math.round(size))}px Chango, "Arial Black", sans-serif`;
         c.lineWidth = size * 0.3; c.strokeStyle = INK; c.strokeText(t.s, 0, size * 0.06); c.fillStyle = t.col; c.fillText(t.s, 0, 0); c.restore();

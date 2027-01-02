@@ -69,7 +69,7 @@
       this.drawn = 0;                        // constelações completas
       CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
       const has = k => CCR.phases.on(this, k); if (!has('wind')) this.wind = null; if (!has('heist')) this.heist = null; if (!has('twister')) this.tw = null; if (!has('police')) this.police = null; if (!has('weather')) this.sky = null;
-      this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
+      this.wear = 0; this.smoking = false; this.tired = false;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = !CCR.phases.on(this, 'sos'); this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed); if (!has('galaxy')) this.goldDone = true;
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
@@ -292,6 +292,11 @@
       const now = b.speed;
       if (now > C.SPEED_MAX) { b.vx *= C.SPEED_MAX / now; b.vy *= C.SPEED_MAX / now; }
 
+      // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
+      if (this.feat && !this.over && this.phase === 'FLYING' && this.t > C.TIRED_LO) {
+        if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
+        b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+      }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
 
@@ -352,6 +357,7 @@
         if (v > 170 && this.rampUnder(b.x)) v -= g * sin * h;      // quem entra rolando numa rampa de madeira sempre sai pela ponta
         v -= s * Math.min(Math.abs(v), (52 * slow + 0.13 * Math.abs(v)) * this.roll * (1 + 3 * this.wear * (this.gassing ? C.GAS_WEAR : 1)) * (this.ballT > 0 ? CCR.CHAOS.ball.roll : 1) * h);
         if (sin > 0.04 && v > 0 && v < C.GAS_V + 300) v += g * sin * CCR.WAVES.down * (1 - this.wear) * h;     // descida embala
+        const T3 = CCR.TILT; if (!this.over && v > 0 && v < T3.top) v += g * Math.sin(CCR.tilt(b.x, b.y)) * T3.pull * (1 - this.wear) * h;        // o morro empurra
         if (this.gas && !this.over && v < C.GAS_V) v += (C.GAS + g * Math.max(0, -sin) * 0.75) * this.gasK * h;
       }
       if (this.mudT > 0) { this.mudT -= h; const lo = launch ? 330 : 0; if (Math.abs(v) > lo) v -= Math.sign(v) * Math.min(Math.abs(v), 1350 * h); }
@@ -518,7 +524,7 @@
       if (!(b.x === b.x && b.y === b.y && b.vx === b.vx && b.vy === b.vy)) {      // número inválido: recomeça do chão
         b.place(this.maxX, this.terrain.height(this.maxX) - FOOT);
       }
-      this.maxX = Math.max(this.maxX, b.x);
+      if (!this.over) this.maxX = Math.max(this.maxX, b.x);          // o que ele escorrega depois do fim não conta
       if (this.phase !== 'LAUNCH') this.maxAlt = Math.max(this.maxAlt, this.altitude);   // o topo do morro não conta
       if (this.over) return;
       if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
