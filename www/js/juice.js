@@ -46,7 +46,7 @@
       empty(dx, dy) {                                                  // o aviso não se repete a cada risco
         const b = body(); g.ui.nudge('horns'); if (dx !== undefined) parts.smoke(b.x - dx * 40, b.y - dy * 40, 5, Math.atan2(-dy, -dx), 0.8, 220, SMOKE, 18);
         if (g.clock - emptyAt < 1) return; emptyAt = g.clock; sound.empty(); g.buzz([40, 30, 40]); g.shake(0.2);
-        parts.text('SEM BUZINA!', b.x, b.y - 110, 38, RED, 0.9);
+        parts.shout('BUZINA ACABOU!', 40, RED, 1.1); g.blink('#ff2338', 0.25);
       },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 

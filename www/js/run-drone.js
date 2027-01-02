@@ -40,7 +40,7 @@
       if (CCR.weather.captured(this)) return false;
       if (this.sos > 0) return this.rescue();
       const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.callsLeft <= 0 || this.over || this.spent || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
       if (this.free > 0) this.free--; else this.calls--;
       Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
       this.emit('drone-call');

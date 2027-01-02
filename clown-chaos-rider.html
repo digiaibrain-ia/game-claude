@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.32.0">
+<meta name="version" content="0.33.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -510,6 +510,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 #h-buz.vazio .vazia { animation: semBuzina .6s steps(1) infinite; }
 @keyframes semBuzina { 50% { filter: drop-shadow(0 0 5px #ff2338) drop-shadow(0 0 3px #ff2338); transform: scale(1.12); } }
 #t-lista.rola { scrollbar-width: thin; } #t-lista.rola::-webkit-scrollbar { display: block; width: 6px; } #t-lista.rola::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 3px; }
+/* calor das rodinhas: barra que enche e fica vermelha */
+#h-calor { position: absolute; left: 0; right: 0; top: 140px; width: 120px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 12px/1 var(--title); pointer-events: none; }
+#h-calor i { display: block; width: 100%; height: 12px; border: 3px solid var(--ink); border-radius: 7px; background: linear-gradient(90deg, #ff8a1f calc(var(--w, 0) * 1%), rgba(43, 16, 54, .38) 0); }
+#h-calor.quente i { background: linear-gradient(90deg, #ff2338 calc(var(--w, 0) * 1%), rgba(43, 16, 54, .38) 0); }
+.dev-aberto #h-calor, #ui.robo #h-calor { display: none; }
+/* tela em pé: tudo o que o polegar usa fica embaixo e o centro fica livre */
+@media (orientation: portrait) {
+  #h-buz { top: auto; bottom: 92px; justify-content: center; }
+  #h-calor { top: auto; bottom: 22px; width: min(120px, calc(100% - 190px)); }
+}
+@media (orientation: landscape) { #h-calor { left: 0; right: auto; top: 98px; margin: 0; } }
 </style>
 <noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
@@ -541,6 +552,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       <button class="ib mudo" aria-label="Desligar o som"><svg><use href="#i-som"/></svg></button>
     </div>
     <div id="h-buz" role="img" aria-label="Cargas de buzina"></div>
+    <div id="h-calor" role="img" aria-label="Calor das rodinhas"><span>Rodinhas</span><i></i></div>
     <button id="b-sos" hidden><b>SOCORRO!</b><small>Toque: o drone te salva</small><i></i></button>
     <button id="b-drone" hidden aria-label="Chamar o Super Drone"><span data-ic="drone" data-px="54"></span><b id="h-calls">1</b><small>Chamar</small></button>
     <button id="b-gas" hidden aria-label="Acelerar: segure; ao soltar, lança"><span>Gás</span></button>
@@ -950,7 +962,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.32.0';
+  CCR.VERSION = '0.33.0';
   CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1046,7 +1058,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
-    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
+    TIRED_LO: 90, TIRED_HI: 130, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -1108,9 +1120,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 22,
       high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
       trick: { dur: 0.5, cd: 0.22, auto: 2.2, stars: 3, combo: 5, step: 0.45 },   // manobra: duração, intervalo mínimo, estrelas, teto do combo, quanto o risco move
-      stay: 7,                                             // segundos preso antes de ser expulso
+      stay: 5,                                             // segundos preso antes de ser expulso
       out: { v: 700, per: 60, max: 1500, up: 500 },        // expulsão: velocidade, bônus por manobra, teto e empurrão para cima
-      things: 8, stars: 22, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
+      things: 5, stars: 22, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
         vaca: { up: 520, stars: 5, free: 0.7 }, piano: { stars: 12 }, privada: { push: 380, stars: 4 },
@@ -3865,6 +3877,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
       // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
       if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
+      if (this.drone.mode === 'call' || this.drone.mode === 'lift') this.stopT = 0;      // com o drone a caminho, a corrida não acaba
       if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
@@ -3940,7 +3953,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (CCR.weather.captured(this)) return false;
       if (this.sos > 0) return this.rescue();
       const d = this.drone;
-      if (this.callsLeft <= 0 || this.over || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
+      if (this.callsLeft <= 0 || this.over || this.spent || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
       if (this.free > 0) this.free--; else this.calls--;
       Object.assign(d, { mode: 'call', t: 0, x: this.body.x - 1500, y: this.body.y - 900, vx: 0, vy: 0, tilt: 0.3, power: 0.4, sure: true });
       this.emit('drone-call');
@@ -5103,7 +5116,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       });
     }
     boost(dx, dy) { if (!this.ok('boost', 0.05)) return; const t = this.now(); this.honk(dx, dy); this.puff('bandpass', 500, 2600, t, 0.34, 0.42, { q: 0.7 }); this.tone('sine', 180, 60, t, 0.2, 0.34); }
-    empty() { if (!this.ok('empty', 0.2)) return; const t = this.now(); this.puff('bandpass', 1500, 500, t, 0.16, 0.2, { q: 1.4 }); this.tone('square', 150, 88, t, 0.14, 0.07, { lp: 900 }); }
+    empty() { if (!this.ok('empty', 0.2)) return; const t = this.now(); this.puff('bandpass', 1500, 300, t, 0.3, 0.22, { q: 1.4 }); this.tone('square', 220, 150, t, 0.18, 0.08, { lp: 900 }); this.tone('square', 150, 62, t + 0.2, 0.42, 0.09, { lp: 700 }); }      // buzina murcha: fuén, fuééén
 
     /* ---------- ladeira ---------- */
     push(p) { if (!this.ok('push', 0.05)) return; const t = this.now(); this.puff('bandpass', 700 + 700 * p, 380, t, 0.1 + 0.06 * p, 0.26 + 0.2 * p, { q: 1.2 }); this.tone('sine', 110 + 60 * p, 60, t, 0.09, 0.22); }
@@ -7797,7 +7810,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       empty(dx, dy) {                                                  // o aviso não se repete a cada risco
         const b = body(); g.ui.nudge('horns'); if (dx !== undefined) parts.smoke(b.x - dx * 40, b.y - dy * 40, 5, Math.atan2(-dy, -dx), 0.8, 220, SMOKE, 18);
         if (g.clock - emptyAt < 1) return; emptyAt = g.clock; sound.empty(); g.buzz([40, 30, 40]); g.shake(0.2);
-        parts.text('SEM BUZINA!', b.x, b.y - 110, 38, RED, 0.9);
+        parts.shout('BUZINA ACABOU!', 40, RED, 1.1); g.blink('#ff2338', 0.25);
       },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
@@ -8172,7 +8185,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Altímetro: faixa com as cores do céu; a cabeça do piloto sobe até o planeta no topo. */
     altimeter(c, v, r) {
       const alt = r.altitude, want = r.phase !== 'LAUNCH' && (alt > 45 || r.lifts) ? 1 : 0; this.alt = clamp(this.alt + (want ? 4 : -4) * this.dt, 0, 1); if (this.alt < 0.02) return;
-      const H = clamp(v.h * 0.36, 120, 330), x = v.w - v.safeR - 24, y0 = v.head + (v.tall ? 92 : 66), y1 = Math.min(y0 + H, v.h - (v.tall ? 190 : 104)), q = clamp(Math.pow(alt / 1500, 0.62), 0, 1);
+      const H = clamp(v.h * 0.36, 120, 330), x = v.w - v.safeR - 24, y0 = v.head + (v.tall ? 92 : 66), y1 = Math.min(y0 + H, v.h - (v.tall ? 200 : 104)), q = clamp(Math.pow(alt / 1500, 0.62), 0, 1);
       c.globalAlpha = this.alt; const g = c.createLinearGradient(0, y1, 0, y0); for (const [k, col] of [[0, '#c4edff'], [0.3, '#57b7fb'], [0.45, '#ff9d58'], [0.58, '#e2487a'], [0.72, '#6d2cb0'], [0.9, '#1c0f4a']]) g.addColorStop(k, col);
       rrect(c, x - 7, y0, 14, y1 - y0, 7); c.fillStyle = g; c.fill(); outline(c, 3.4);
       for (const k of [Math.pow(C.SUNSET_LO / 15000, 0.62), Math.pow(C.SPACE_ENTER / 15000, 0.62)]) line(c, x - 7, y1 - (y1 - y0) * k, x + 7, y1 - (y1 - y0) * k, 2.4, INK);
@@ -8186,7 +8199,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     arrow(c, v, r, t) {
       const d = r.drone; if (d.mode !== 'cross' && d.mode !== 'call') return;
       const [x, y] = v.at(d.x, d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
-      const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - 150), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
+      const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - Math.max(150, (v.foot || 0) + 30)), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
       c.save(); c.translate(X, Y); c.scale(k, k); c.save(); c.rotate(a); c.beginPath(); c.moveTo(43, 0); c.lineTo(24, -13); c.lineTo(24, 13); c.closePath(); c.fillStyle = '#29e6ff'; c.fill(); outline(c, 4); c.restore();
       dot(c, 0, 0, 28, INK); dot(c, 0, 0, 24.4, '#fff1d0'); CCR.props.stamp(c, 'drone', 0.5, 0.52, 0.24); line(c, -19, -9, -6, -9, 3, '#ff4fb0'); line(c, 6, -9, 19, -9, 3, '#29b6d8'); c.restore();
     }
@@ -8212,7 +8225,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const want = this.pick(r); if (want && !this.hint) this.hint = want;
       this.show = clamp(this.show + (want && want === this.hint ? 5 : -6) * this.dt, 0, 1); if (this.show <= 0) { this.hint = want; if (!want) return; }
       const h = HINTS[this.hint]; if (!h) return;
-      const t = this.g.stateT, cx = v.w / 2, y = v.h * (v.tall ? 0.80 : 0.85) + (1 - this.show) * 30, fs = clamp(v.w * 0.046, 15, 19);
+      const t = this.g.stateT, cx = v.w / 2, y = Math.min(v.h * (v.tall ? 0.80 : 0.85), v.h - (v.foot || 0) - 48) + (1 - this.show) * 30, fs = clamp(v.w * 0.046, 15, 19);
       c.globalAlpha = this.show; c.font = `800 ${fs}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = Math.max(...h.text.map(s => c.measureText(s).width)) + 40, H = fs * 2.6 + 20; rrect(c, cx - w / 2, y - H / 2, w, H, 16); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.fillStyle = INK; c.fillText(h.text[0], cx, y - fs * 0.62); c.fillStyle = '#7a2a5c'; c.fillText(h.text[1], cx, y + fs * 0.72);
@@ -8804,7 +8817,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.foot = v.tall ? 170 : 0;                              // em pé, buzinas, calor e Gás ficam embaixo
+      v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -8821,7 +8835,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
       e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) { this.share.hidden = this.duo.hidden = !this.g.last; this.again.hidden = !(this.g.last && this.g.replay.clip); }
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
-      const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
+      const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0 && !this.g.run.spent); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);
     }
     /* Próximo passo claro, sem sorteio: o que já dá para melhorar ou quanto falta para a mais perto. */
@@ -8950,6 +8964,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const dry = this.g.inRun && !r.over && !r.galaxy && r.charges <= 0, fill = Math.round(r.hornFill * 20) * 5, next = this.horns[0].lastElementChild;
       if (L.dry !== dry) { L.dry = dry; e['h-buz'].classList.toggle('vazio', dry); }
       if (L.f !== fill) { L.f = fill; next.style.clipPath = next.style.webkitClipPath = fill ? `inset(${100 - fill}% 0 0 0)` : ''; next.style.transition = fill ? 'none' : ''; }
+      if (L.sp !== r.spent) { L.sp = r.spent; if (r.spent) e['b-drone'].hidden = true; }
+      const heat = Math.round(clamp(r.wear, 0, 1) * 20) * 5; if (L.w !== heat) { L.w = heat; e['h-calor'].style.setProperty('--w', heat); e['h-calor'].classList.toggle('quente', heat >= 70); }
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
@@ -9662,7 +9678,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
       m.level = damp(m.level || 0, this.inRun ? CCR.weather.level(r) : 0, 3, dt);      // no fenômeno a tela se endireita
       v.z = m.z * (1 + m.punch);
-      const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
+      const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.64 : 0.66) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
       if (this.state === 'FLYING') m.y = Math.min(m.y, b.y + 0.4 * v.h / v.z);      // subindo alto, ele nunca passa do topo
       const q = m.shake * m.shake * 26 / v.z, n = this.stateT * 47 + this.t * 31;
@@ -9754,7 +9770,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     /* Rastro contínuo: três listras de circo que afinam e somem. */
     ribbon(c) {
-      const tr = this.trail, b = this.run.body; if (tr.n < 4 || !this.inRun) return;
+      const tr = this.trail, b = this.run.body; if (tr.n < 4 || !this.inRun || (this.run.charges <= 0 && !this.run.galaxy)) return;      // sem buzina, o rastro some
       const a = ease(200, 620, b.speed); if (a <= 0.02) return;
       const w = 6.5 * clamp(this.view.z0 / this.view.z, 1, 1.7), at = k => (tr.i - 1 - k + TRAIL * 2) % TRAIL, P = 5;
       c.lineCap = 'butt'; c.lineJoin = 'round';

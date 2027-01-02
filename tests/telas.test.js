@@ -106,12 +106,12 @@ test('toque: nada rola, dá zoom ou seleciona texto; só as listas rolam', async
   if (can > 20) { await g.swipe(180, l.y + l.height - 20, 180, l.y + 20, 12); await g.page.waitForTimeout(150); assert(await g.page.evaluate(() => document.getElementById('o-lista').scrollTop) > 5, 'a lista da oficina não rolou'); assert.strictEqual(await g.page.evaluate(() => scrollY), 0); }
 });
 
-test('medidor de buzinas: 5 no começo, até 10, grandes, no topo; esvazia ao usar e pulsa ao pegar', async () => {
+test('medidor de buzinas: 5 no começo, até 10, grandes, ao alcance; esvazia ao usar e pulsa ao pegar', async () => {
   for (const [w, h] of [[320, 568], [390, 844], [844, 390], [568, 320]]) for (const lv of [0, 5]) {
     const g = await open({ w, h, save: JSON.stringify({ runs: 3, levels: { horns: lv } }) }); await flying(g); await settle(g);
-    const see = () => g.page.evaluate(() => { const all = Array.from(document.querySelectorAll('#h-buz span')).filter(s => !s.hidden), r = all.map(s => s.getBoundingClientRect()), other = ['.placar', '.cantos'].map(q => document.querySelector(q).getBoundingClientRect());
+    const see = () => g.page.evaluate(() => { const all = Array.from(document.querySelectorAll('#h-buz span')).filter(s => !s.hidden), r = all.map(s => s.getBoundingClientRect()), other = ['.placar', '.cantos', '#b-gas', '#h-calor'].map(q => document.querySelector(q).getBoundingClientRect());
       return { n: all.length, full: all.filter(s => !s.classList.contains('off')).length, min: Math.min(...r.map(q => q.width)), bottom: Math.max(...r.map(q => q.bottom)), dentro: r.every(q => q.left >= 0 && q.right <= innerWidth), livre: r.every(q => other.every(o => q.right <= o.left + 2 || q.left >= o.right - 2 || q.top >= o.bottom - 2 || q.bottom <= o.top + 2)), cls: all.map(s => s.className) }; });
-    let s = await see(); const tag = `${w}x${h} nível ${lv}: ${JSON.stringify(s)}`; assert.strictEqual(s.n, 5 + lv, tag); assert.strictEqual(s.full, 5 + lv, tag); assert(s.min >= 25 && s.dentro && s.livre && s.bottom < h * 0.45, tag);
+    let s = await see(); const tag = `${w}x${h} nível ${lv}: ${JSON.stringify(s)}`; assert.strictEqual(s.n, 5 + lv, tag); assert.strictEqual(s.full, 5 + lv, tag); assert(s.min >= 25 && s.dentro && s.livre && (h > w ? s.bottom > h * 0.7 : s.bottom < h * 0.45), tag);      // em pé embaixo, deitado no topo
     await g.page.evaluate(() => { const r = __ccr.run; r.body.place(6000, -3000); r.boostCd = 0; r.boost(1, -1); __ticks(1); }); s = await see(); assert.strictEqual(s.full, 4 + lv); assert.strictEqual(s.cls[4 + lv], 'off usa', tag);
     await g.page.evaluate(() => { const r = __ccr.run; r.world.refill(r.body.x, r.body.y, false).air = true; __ticks(2); }); s = await see(); assert.strictEqual(s.full, 5 + lv); assert.strictEqual(s.cls[4 + lv], 'ganha', tag);
     assert.deepStrictEqual(g.errors, []); await g.ctx.close();

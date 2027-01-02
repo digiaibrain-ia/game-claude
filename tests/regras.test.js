@@ -540,3 +540,9 @@ test('gás: rodinhas quentes não matam a aceleração enquanto há fôlego', ()
   for (const wear of [0, 1]) { const r = fly({ vx: 0, alt: 0 }).run; r.wear = wear; r.fuel = 8; assert(r.gasK > 0.8, `calor ${wear}: ${r.gasK}`); }
   const r = fly({ vx: 0, alt: 0 }).run; r.wear = 1; r.fuel = 0; assert(r.gasK < 0.01, 'quente e sem fôlego não acelera'); r.wear = 0; assert(r.gasK > 0.3);
 });
+
+test('drone a caminho: a corrida não acaba; sem fôlego, ele não é mais chamado', () => {
+  const f = fly({ alt: 0, vx: 0 }), { run, b, w } = f; b.place(6000, w.terrain.base(6000) - FOOT); b.vx = b.vy = 0; run.charges = 0; run.calls = 2; run.free = 0; run.sosUsed = true;
+  assert(run.callDrone()); for (let i = 0; i < 600 && run.drone.mode === 'call'; i++) { b.vx = 0; run.step(DT); } assert(!run.over && run.drone.mode === 'lift', run.drone.mode);
+  const t = fly({ alt: 300 }); t.run.calls = 2; t.run.tired = true; t.run.t = C.TIRED_HI + 1; assert.strictEqual(t.run.callDrone(), false);
+});

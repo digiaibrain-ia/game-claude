@@ -314,7 +314,7 @@
 
       m.level = damp(m.level || 0, this.inRun ? CCR.weather.level(r) : 0, 3, dt);      // no fenômeno a tela se endireita
       v.z = m.z * (1 + m.punch);
-      const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
+      const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.64 : 0.66) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
       if (this.state === 'FLYING') m.y = Math.min(m.y, b.y + 0.4 * v.h / v.z);      // subindo alto, ele nunca passa do topo
       const q = m.shake * m.shake * 26 / v.z, n = this.stateT * 47 + this.t * 31;
@@ -406,7 +406,7 @@
     }
     /* Rastro contínuo: três listras de circo que afinam e somem. */
     ribbon(c) {
-      const tr = this.trail, b = this.run.body; if (tr.n < 4 || !this.inRun) return;
+      const tr = this.trail, b = this.run.body; if (tr.n < 4 || !this.inRun || (this.run.charges <= 0 && !this.run.galaxy)) return;      // sem buzina, o rastro some
       const a = ease(200, 620, b.speed); if (a <= 0.02) return;
       const w = 6.5 * clamp(this.view.z0 / this.view.z, 1, 1.7), at = k => (tr.i - 1 - k + TRAIL * 2) % TRAIL, P = 5;
       c.lineCap = 'butt'; c.lineJoin = 'round';

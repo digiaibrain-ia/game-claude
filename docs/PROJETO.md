@@ -1,6 +1,6 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.32.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.33.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
@@ -19,9 +19,9 @@ Etapa 1, versão 0.30.0: limpeza e ritmo
 - [ ] Testar no celular: a partida 1 é divertida sozinha? A Fase completa ainda parece bagunçada?
 
 Etapa 2, versão 0.33.0: tela em pé
-- [ ] Buzinas, calor das rodinhas e Gás embaixo (uns 18% da tela)
-- [ ] Centro livre; distância, altitude e recorde no topo; botão de pausa
-- [ ] Som de buzina murcha e rastro que some quando acabam as buzinas
+- [x] Buzinas, calor das rodinhas e Gás embaixo (uns 18% da tela)
+- [x] Centro livre; distância e altitude no topo; botão de pausa (recorde: bandeira na pista)
+- [x] Som de buzina murcha e rastro que some quando acabam as buzinas
 
 Etapa 3: ajuste com os logs
 - [ ] Jogar partidas 1 a 5 com pessoas novas e comparar os logs
@@ -45,6 +45,14 @@ Conta canhão, globo, carona, cabine da Monga, corrente de vento, subida com o d
 | Partidas 10 a 19 | 2,1 | 99 s |
 | Partida 20 em diante | 2,2 | 116 s |
 | Fase completa | 2,5 | 119 s |
+
+## Checklist da versão 0.33.0
+- [x] Tela em pé: buzinas, calor das rodinhas e Gás embaixo
+- [x] Alerta de buzina vazia: som, aviso e rastro
+- [x] Drone a caminho não deixa a corrida acabar
+- [x] Vento de 5 s com menos objetos
+- [x] Último fôlego mais cedo
+- [ ] Testar no celular: o polegar alcança tudo? Dá para perceber que a buzina acabou? 2 a 3 minutos é bom?
 
 ## Checklist da versão 0.32.0
 - [x] Corrente de vento prende por 7 s e o dedo vira manobra

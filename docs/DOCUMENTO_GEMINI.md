@@ -1,4 +1,4 @@
-# Clown Chaos Rider: documento para análise (versão 0.32.0, 02/01/2027)
+# Clown Chaos Rider: documento para análise (versão 0.33.0, 02/01/2027)
 
 Este texto é para um especialista em jogos virais comparar com os 12 vídeos de referência. Ele descreve o jogo como está hoje, com o que funciona e o que não funciona.
 
@@ -27,7 +27,7 @@ Um palhaço desce um morro de circo, é lançado, quica em brinquedos malucos, s
 2. Voo e quiques: buzinas limitadas (5 no começo, até 10; recarregam ao pegar).
 3. Brinquedos: aro de fogo, canhão, globo da morte, carona, cabine em que a mulher vira gorila, correntes de vento.
 4. Espaço: planetas que rebatem como num pinball; Galáxia depois de um recorde de 10 km.
-5. Último fôlego aos 2 min e meio: o embalo some e a corrida acaba.
+5. Último fôlego a 1 min e meio: o embalo vai sumindo e a corrida acaba (cerca de 2 a 3 min no robô).
 6. Oficina: gastar estrelas em melhorias e jogar de novo.
 
 ## 6. Liberação por partidas
@@ -43,9 +43,9 @@ Há 12 segundos de respiro entre dois grandes momentos.
 
 **Feitos e desligados** (podem voltar): furacão que persegue, polícia de palhaços, assalto à bilheteria com carrinho de sorvete, vento do começo, trapézio, roda-gigante, ribanceiras com rede, satélites, lixo espacial, meteoros, cometas, constelações e socorro do drone.
 
-## 7. Fenômeno de vento (novo na 0.32.0)
+## 7. Fenômeno de vento
 - Faixa horizontal no alto, com quatro tipos: refrigerante (El Niño), pipoca (Alísios), algodão-doce (La Niña) e serragem (Minuano).
-- A tela se endireita. Quem entra **fica preso 7 segundos**.
+- A tela se endireita. Quem entra **fica preso 5 segundos**.
 - Toque é pirueta; risco é olé ou mortal. Manobras diferentes em sequência valem mais (até 5 vezes).
 - Dentro vêm coisas absurdas (vaca de boia, piano, privada, galinha de capacete, cama, dentadura) e bônus (estrelas, ímã, diamante, carta).
 - No fim ele é cuspido para a frente, mais longe quanto mais manobras fez.
@@ -77,6 +77,7 @@ Logs de celular (poucas partidas, poucos testadores):
 |---|---|---|---|---|
 | 0.30.0, tudo liberado | 403 s e 248 s | 24 km e 13 km | 77 | o veículo desmontou 57 e 30 vezes |
 | 0.31.0 | 77 s | 3,2 km | 53 | parou com 9 buzinas sem usar; 15 desmontes |
+| 0.32.0 | 200 s | 10,9 km | 77 | 50 riscos, 5 desmontes, entrou no vento e foi até o fim |
 
 Comentários de quem testou:
 - Uma pessoa não percebeu que estava sem buzinas.
@@ -86,14 +87,14 @@ Comentários de quem testou:
 
 ## 11. Problemas conhecidos
 - Muitas ideias para pouco foco: ainda falta uma identidade clara do "momento que dá vontade de mostrar".
-- O veículo desmonta demais.
-- A tela em pé não foi redesenhada: buzinas ficam no topo, longe do polegar.
+- O veículo desmontava demais; caiu na 0.32.0 e falta confirmar com mais partidas.
+- A tela em pé nova (buzinas e Gás embaixo) ainda não foi testada.
 - Sem tutorial completo das regras.
 - Poucos testadores novos; não há dado de retorno no dia seguinte.
 - Com muitas melhorias, a corrida dependia só do limite de tempo.
 
 ## 12. Próximo passo planejado
-1. Tela em pé: buzinas, calor das rodinhas e Gás embaixo; centro livre; botão de pausa.
+1. Testar a tela em pé e as corridas mais curtas.
 2. Ajustar com os logs de partidas 1 a 5 com pessoas novas.
 3. Decidir o que volta das funções desligadas.
 
@@ -103,7 +104,7 @@ Responda comparando com os 12 vídeos. Para cada resposta, cite o vídeo e o tre
 1. Qual é o **momento viral** que este jogo deveria ter, e o que falta para ele?
 2. O que os primeiros **10 segundos** da primeira partida precisam mostrar?
 3. O que **cortar**? Liste pelo menos três coisas da seção 6 ou 7 que não ajudam.
-4. A corrente de vento com manobras prende bem a atenção? 7 segundos é muito ou pouco?
+4. A corrente de vento com manobras prende bem a atenção? 5 segundos é muito ou pouco?
 5. Qual deve ser a **duração ideal** de uma corrida?
 6. A progressão (estrelas, cartas, diamantes, 30 níveis) é simples o bastante? O que simplificar?
 7. Onde colocar **anúncio premiado** sem irritar, e o que ele deve dar?

@@ -237,7 +237,8 @@
 
     /* Espaço livre da tela onde a câmera enquadra o piloto. */
     measure() {
-      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
+      const v = this.g.view, cs = root.getComputedStyle(this.el.ui); v.safeR = parseFloat(cs.paddingRight) || 0; v.safeL = parseFloat(cs.paddingLeft) || 0; v.foot = v.tall ? 170 : 0;                              // em pé, buzinas, calor e Gás ficam embaixo
+      v.head = (parseFloat(cs.paddingTop) || 0) + (v.tall ? 146 : 82);
       for (const p of doc.querySelectorAll('.palco')) if (p.offsetParent !== null) { const r = p.getBoundingClientRect(); this.box = { x: r.left, y: r.top, w: Math.max(60, r.width), h: Math.max(40, r.height) }; return; }
       this.box = { x: 0, y: 0, w: v.w, h: v.h };
     }
@@ -254,7 +255,7 @@
       e['m-rec'].textContent = d.best.distance > 0 ? `Recorde: ${fmt(d.best.distance)} m` : 'Risque o dedo e saia voando';
       e['b-desafio'].textContent = this.g.challenge ? `Desafio: ${fmt(this.g.challenge.dist)} m (sair)` : 'Desafio'; if (this.share) { this.share.hidden = this.duo.hidden = !this.g.last; this.again.hidden = !(this.g.last && this.g.replay.clip); }
       const vi = CCR.VEHICLES.findIndex(v => v.id === d.vehicle); if (this.icoV !== vi) { this.icoV = vi; const box = e['b-garagem2'].firstElementChild; box.textContent = ''; box.appendChild(this.rideIcon(CCR.VEHICLES[vi].id, 40)); }
-      const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0); e['h-calls'].textContent = calls;
+      const calls = this.g.run.callsLeft, run = this.g.inRun; e['b-drone'].hidden = !(run && calls > 0 && !this.g.run.spent); e['h-calls'].textContent = calls;
       this.fillGarage(d); this.fillShop(d);
     }
     /* Próximo passo claro, sem sorteio: o que já dá para melhorar ou quanto falta para a mais perto. */
@@ -383,6 +384,8 @@
       const dry = this.g.inRun && !r.over && !r.galaxy && r.charges <= 0, fill = Math.round(r.hornFill * 20) * 5, next = this.horns[0].lastElementChild;
       if (L.dry !== dry) { L.dry = dry; e['h-buz'].classList.toggle('vazio', dry); }
       if (L.f !== fill) { L.f = fill; next.style.clipPath = next.style.webkitClipPath = fill ? `inset(${100 - fill}% 0 0 0)` : ''; next.style.transition = fill ? 'none' : ''; }
+      if (L.sp !== r.spent) { L.sp = r.spent; if (r.spent) e['b-drone'].hidden = true; }
+      const heat = Math.round(clamp(r.wear, 0, 1) * 20) * 5; if (L.w !== heat) { L.w = heat; e['h-calor'].style.setProperty('--w', heat); e['h-calor'].classList.toggle('quente', heat >= 70); }
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;

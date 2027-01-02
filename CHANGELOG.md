@@ -4,6 +4,13 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.33.0 (02/01/2027)
+- **Tela em pé:** buzinas, calor das rodinhas (barra nova) e Gás ficam embaixo, ao alcance do polegar. O palhaço aparece um pouco mais alto. Deitado, as buzinas continuam no topo.
+- **Buzina vazia:** som de buzina murcha, aviso "BUZINA ACABOU!" e o rastro some.
+- **Drone:** a corrida não acaba mais com ele a caminho. Depois do último fôlego o botão some.
+- **Vento:** 5 s preso (eram 7) e menos coisas voando lá dentro.
+- **Corridas mais curtas:** o último fôlego começa em 1 min e meio, para durarem cerca de 2 a 3 minutos.
+
 ## 0.32.0 (02/01/2027)
 - **Preso na corrente:** quem entra no fenômeno de vento fica 7 segundos lá dentro. Toque e risco viram manobras, sem gastar buzina; no fim ele é expulso para a frente, mais longe quanto mais manobras fez.
 - **Fenômeno deitado:** a tela se endireita enquanto a corrente aparece.

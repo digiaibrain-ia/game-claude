@@ -111,7 +111,7 @@
     /* Altímetro: faixa com as cores do céu; a cabeça do piloto sobe até o planeta no topo. */
     altimeter(c, v, r) {
       const alt = r.altitude, want = r.phase !== 'LAUNCH' && (alt > 45 || r.lifts) ? 1 : 0; this.alt = clamp(this.alt + (want ? 4 : -4) * this.dt, 0, 1); if (this.alt < 0.02) return;
-      const H = clamp(v.h * 0.36, 120, 330), x = v.w - v.safeR - 24, y0 = v.head + (v.tall ? 92 : 66), y1 = Math.min(y0 + H, v.h - (v.tall ? 190 : 104)), q = clamp(Math.pow(alt / 1500, 0.62), 0, 1);
+      const H = clamp(v.h * 0.36, 120, 330), x = v.w - v.safeR - 24, y0 = v.head + (v.tall ? 92 : 66), y1 = Math.min(y0 + H, v.h - (v.tall ? 200 : 104)), q = clamp(Math.pow(alt / 1500, 0.62), 0, 1);
       c.globalAlpha = this.alt; const g = c.createLinearGradient(0, y1, 0, y0); for (const [k, col] of [[0, '#c4edff'], [0.3, '#57b7fb'], [0.45, '#ff9d58'], [0.58, '#e2487a'], [0.72, '#6d2cb0'], [0.9, '#1c0f4a']]) g.addColorStop(k, col);
       rrect(c, x - 7, y0, 14, y1 - y0, 7); c.fillStyle = g; c.fill(); outline(c, 3.4);
       for (const k of [Math.pow(C.SUNSET_LO / 15000, 0.62), Math.pow(C.SPACE_ENTER / 15000, 0.62)]) line(c, x - 7, y1 - (y1 - y0) * k, x + 7, y1 - (y1 - y0) * k, 2.4, INK);
@@ -125,7 +125,7 @@
     arrow(c, v, r, t) {
       const d = r.drone; if (d.mode !== 'cross' && d.mode !== 'call') return;
       const [x, y] = v.at(d.x, d.y + 60), m = 46; if (x > m && x < v.w - m && y > v.head && y < v.h - m) return;
-      const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - 150), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
+      const X = clamp(x, m, v.w - m - v.safeR), Y = clamp(y, v.head + m, v.h - Math.max(150, (v.foot || 0) + 30)), a = Math.atan2(y - Y, x - X), k = 1 + Math.sin(t * 9) * 0.07;
       c.save(); c.translate(X, Y); c.scale(k, k); c.save(); c.rotate(a); c.beginPath(); c.moveTo(43, 0); c.lineTo(24, -13); c.lineTo(24, 13); c.closePath(); c.fillStyle = '#29e6ff'; c.fill(); outline(c, 4); c.restore();
       dot(c, 0, 0, 28, INK); dot(c, 0, 0, 24.4, '#fff1d0'); CCR.props.stamp(c, 'drone', 0.5, 0.52, 0.24); line(c, -19, -9, -6, -9, 3, '#ff4fb0'); line(c, 6, -9, 19, -9, 3, '#29b6d8'); c.restore();
     }
@@ -151,7 +151,7 @@
       const want = this.pick(r); if (want && !this.hint) this.hint = want;
       this.show = clamp(this.show + (want && want === this.hint ? 5 : -6) * this.dt, 0, 1); if (this.show <= 0) { this.hint = want; if (!want) return; }
       const h = HINTS[this.hint]; if (!h) return;
-      const t = this.g.stateT, cx = v.w / 2, y = v.h * (v.tall ? 0.80 : 0.85) + (1 - this.show) * 30, fs = clamp(v.w * 0.046, 15, 19);
+      const t = this.g.stateT, cx = v.w / 2, y = Math.min(v.h * (v.tall ? 0.80 : 0.85), v.h - (v.foot || 0) - 48) + (1 - this.show) * 30, fs = clamp(v.w * 0.046, 15, 19);
       c.globalAlpha = this.show; c.font = `800 ${fs}px Grandstander, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const w = Math.max(...h.text.map(s => c.measureText(s).width)) + 40, H = fs * 2.6 + 20; rrect(c, cx - w / 2, y - H / 2, w, H, 16); c.fillStyle = '#fff1d0'; c.fill(); outline(c, 4);
       c.fillStyle = INK; c.fillText(h.text[0], cx, y - fs * 0.62); c.fillStyle = '#7a2a5c'; c.fillText(h.text[1], cx, y + fs * 0.72);

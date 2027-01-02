@@ -152,7 +152,7 @@
       });
     }
     boost(dx, dy) { if (!this.ok('boost', 0.05)) return; const t = this.now(); this.honk(dx, dy); this.puff('bandpass', 500, 2600, t, 0.34, 0.42, { q: 0.7 }); this.tone('sine', 180, 60, t, 0.2, 0.34); }
-    empty() { if (!this.ok('empty', 0.2)) return; const t = this.now(); this.puff('bandpass', 1500, 500, t, 0.16, 0.2, { q: 1.4 }); this.tone('square', 150, 88, t, 0.14, 0.07, { lp: 900 }); }
+    empty() { if (!this.ok('empty', 0.2)) return; const t = this.now(); this.puff('bandpass', 1500, 300, t, 0.3, 0.22, { q: 1.4 }); this.tone('square', 220, 150, t, 0.18, 0.08, { lp: 900 }); this.tone('square', 150, 62, t + 0.2, 0.42, 0.09, { lp: 700 }); }      // buzina murcha: fuén, fuééén
 
     /* ---------- ladeira ---------- */
     push(p) { if (!this.ok('push', 0.05)) return; const t = this.now(); this.puff('bandpass', 700 + 700 * p, 380, t, 0.1 + 0.06 * p, 0.26 + 0.2 * p, { q: 1.2 }); this.tone('sine', 110 + 60 * p, 60, t, 0.09, 0.22); }
