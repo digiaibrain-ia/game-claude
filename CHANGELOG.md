@@ -4,6 +4,10 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.34.0 (02/01/2027)
+- **Canhão só no tiro:** o Canhão de Palhaço no Teto não fica mais pendurado nas costas; salta para fora quando dispara e some. O empurrão é o mesmo.
+- **Risco no último fôlego:** cada risco volta a valer por 2 s, sem o jogo frear o palhaço. Daí em diante as buzinas só diminuem, e a corrida termina quando acabam (até 3 min e 40 s o risco ainda ajuda).
+
 ## 0.33.0 (02/01/2027)
 - **Tela em pé:** buzinas, calor das rodinhas (barra nova) e Gás ficam embaixo, ao alcance do polegar. O palhaço aparece um pouco mais alto. Deitado, as buzinas continuam no topo.
 - **Buzina vazia:** som de buzina murcha, aviso "BUZINA ACABOU!" e o rastro some.

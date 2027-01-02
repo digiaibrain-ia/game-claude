@@ -69,7 +69,7 @@
       this.drawn = 0;                        // constelações completas
       CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
       const has = k => CCR.phases.on(this, k); if (!has('wind')) this.wind = null; if (!has('heist')) this.heist = null; if (!has('twister')) this.tw = null; if (!has('police')) this.police = null; if (!has('weather')) this.sky = null;
-      this.wear = 0; this.smoking = false; this.tired = false;   // desgaste das rodinhas em corridas longas
+      this.wear = 0; this.smoking = false; this.tired = false; this.pushT = 0; this.hornCap = Infinity;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = !CCR.phases.on(this, 'sos'); this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed); if (!has('galaxy')) this.goldDone = true;
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
@@ -179,7 +179,7 @@
       if (!this.gassing) return;
       this.pressT += dt;
       if (!this.roofArmed || this.pressT < R.after) return;
-      this.roofArmed = false; this.roofT = 0.4; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
+      this.roofArmed = false; this.roofT = CCR.ROOF.show; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
       this.emit('roof-cannon', b.x, b.y);
     }
     hop() {
@@ -212,6 +212,7 @@
         this.emit('empty', dx, dy); return false;
       }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
+      if (this.spent && !this.galaxy && this.t < C.TIRED_END) this.pushT = C.TIRED_PUSH;                    // sem fôlego, o risco ainda vale por um instante
       this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
@@ -298,9 +299,10 @@
       // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
       if (this.feat && !this.over && (this.phase === 'FLYING' || this.phase === 'SPACE_PINBALL') && this.t > C.TIRED_LO) {
         if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
-        b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
-        if (this.phase === 'SPACE_PINBALL') { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
-        if (this.spent) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
+        if (!(this.pushT > 0)) b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+        if (this.phase === 'SPACE_PINBALL' && !(this.pushT > 0)) { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
+        if (this.spent) this.hornCap = this.charges = Math.min(this.charges, this.hornCap);      // daqui em diante só se gasta: a corrida termina
+        if (this.spent && !(this.pushT > 0)) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
       }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
@@ -536,6 +538,7 @@
       // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
       if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
       if (this.drone.mode === 'call' || this.drone.mode === 'lift') this.stopT = 0;      // com o drone a caminho, a corrida não acaba
+      if (this.pushT > 0) { this.pushT -= dt; this.stopT = 0; }
       if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {

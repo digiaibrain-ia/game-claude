@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.33.0">
+<meta name="version" content="0.34.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -962,7 +962,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.33.0';
+  CCR.VERSION = '0.34.0';
   CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1058,7 +1058,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
-    TIRED_LO: 90, TIRED_HI: 130, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
+    TIRED_LO: 90, TIRED_HI: 130, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_PUSH: 2, TIRED_END: 220, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -1254,7 +1254,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
   /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão depois de `after` s acelerando no mesmo aperto. */
   CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
-  CCR.ROOF = { fwd: 520, up: 680, after: 2.2 };
+  CCR.ROOF = { show: 0.9, fwd: 520, up: 680, after: 2.2 };
   /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
   CCR.CLOSE = { wear: 0.5, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */
@@ -3411,7 +3411,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.drawn = 0;                        // constelações completas
       CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
       const has = k => CCR.phases.on(this, k); if (!has('wind')) this.wind = null; if (!has('heist')) this.heist = null; if (!has('twister')) this.tw = null; if (!has('police')) this.police = null; if (!has('weather')) this.sky = null;
-      this.wear = 0; this.smoking = false; this.tired = false;   // desgaste das rodinhas em corridas longas
+      this.wear = 0; this.smoking = false; this.tired = false; this.pushT = 0; this.hornCap = Infinity;   // desgaste das rodinhas em corridas longas
       this.sos = 0; this.sosUsed = !CCR.phases.on(this, 'sos'); this.healed = 0;      // socorro do drone, uma vez por corrida
       CCR.galaxy.reset(this, opts.seed); if (!has('galaxy')) this.goldDone = true;
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
@@ -3521,7 +3521,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (!this.gassing) return;
       this.pressT += dt;
       if (!this.roofArmed || this.pressT < R.after) return;
-      this.roofArmed = false; this.roofT = 0.4; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
+      this.roofArmed = false; this.roofT = CCR.ROOF.show; b.vx += R.fwd; b.vy -= R.up; b.touchT = b.wheelT = 0.05;
       this.emit('roof-cannon', b.x, b.y);
     }
     hop() {
@@ -3554,6 +3554,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.emit('empty', dx, dy); return false;
       }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
+      if (this.spent && !this.galaxy && this.t < C.TIRED_END) this.pushT = C.TIRED_PUSH;                    // sem fôlego, o risco ainda vale por um instante
       this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
       const b = this.body, along = b.vx * dx + b.vy * dy;
@@ -3640,9 +3641,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
       if (this.feat && !this.over && (this.phase === 'FLYING' || this.phase === 'SPACE_PINBALL') && this.t > C.TIRED_LO) {
         if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
-        b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
-        if (this.phase === 'SPACE_PINBALL') { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
-        if (this.spent) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
+        if (!(this.pushT > 0)) b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+        if (this.phase === 'SPACE_PINBALL' && !(this.pushT > 0)) { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
+        if (this.spent) this.hornCap = this.charges = Math.min(this.charges, this.hornCap);      // daqui em diante só se gasta: a corrida termina
+        if (this.spent && !(this.pushT > 0)) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
       }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
@@ -3878,6 +3880,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
       if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
       if (this.drone.mode === 'call' || this.drone.mode === 'lift') this.stopT = 0;      // com o drone a caminho, a corrida não acaba
+      if (this.pushT > 0) { this.pushT -= dt; this.stopT = 0; }
       if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
@@ -7218,10 +7221,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const h = 16 + 30 * Math.sin(Math.min(1, run.springT / 0.45) * Math.PI);
       coil(c, -26, 26, h); coil(c, 26, 26, h);
     }
-    if (run.themes.cannon) {                                       // apagado enquanto recarrega
-      c.globalAlpha = run.roofArmed ? 1 : 0.45;
-      const back = run.roofT > 0 ? run.roofT / 0.4 * 12 : 0;         // coice do tiro
-      c.translate(-44, -40); mortar(c, back, run.roofArmed, run.t);
+    if (run.themes.cannon && run.roofT > 0) {                      // só aparece no tiro: salta para fora, dá o coice e some
+      const q = 1 - run.roofT / CCR.ROOF.show, size = q < 0.15 ? q / 0.15 * 1.2 : q > 0.75 ? (1 - q) / 0.25 : 1;
+      c.translate(-44, -40); c.scale(size, size); mortar(c, q < 0.45 ? (1 - q / 0.45) * 12 : 0, false, run.t);
     }
     c.restore();
   }

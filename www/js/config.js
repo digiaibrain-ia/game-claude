@@ -89,7 +89,7 @@
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
-    TIRED_LO: 90, TIRED_HI: 130, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
+    TIRED_LO: 90, TIRED_HI: 130, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_PUSH: 2, TIRED_END: 220, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -285,7 +285,7 @@
   CCR.themes = powers => { const o = {}; for (const k in CCR.THEMES) { const t = CCR.THEMES[k]; o[k] = (powers[t.up] || 0) >= CCR.power(t.level) - 1e-9; } return o; };
   /* Molas gigantes: quanto mais alto o quique. Canhão: empurrão depois de `after` s acelerando no mesmo aperto. */
   CCR.SPRINGS = { bounce: 1.12, max: 0.93 };
-  CCR.ROOF = { fwd: 520, up: 680, after: 2.2 };
+  CCR.ROOF = { show: 0.9, fwd: 520, up: 680, after: 2.2 };
   /* Quase Deu Ruim: lançar do Gás com as rodinhas quase fervendo (wear de 0 a 1). */
   CCR.CLOSE = { wear: 0.5, stars: 40, fwd: 320, cd: 10, hold: 0.8 };
   /* Intervalo médio entre passagens do drone (s) e altitude em que ele solta (px). */

@@ -546,3 +546,9 @@ test('drone a caminho: a corrida não acaba; sem fôlego, ele não é mais chama
   assert(run.callDrone()); for (let i = 0; i < 600 && run.drone.mode === 'call'; i++) { b.vx = 0; run.step(DT); } assert(!run.over && run.drone.mode === 'lift', run.drone.mode);
   const t = fly({ alt: 300 }); t.run.calls = 2; t.run.tired = true; t.run.t = C.TIRED_HI + 1; assert.strictEqual(t.run.callDrone(), false);
 });
+
+test('último fôlego: o risco ainda sobe, as buzinas só diminuem e a corrida não corta a jogada', () => {
+  const go = swipe => { const f = fly({ alt: 300, vx: 300 }), { run, b } = f; run.feat = run.feat || new Set(); run.t = C.TIRED_HI + 5; run.tired = true; run.charges = 3; run.step(DT); if (swipe) assert(run.boost(0, -1)); const y = b.y; for (let i = 0; i < 40; i++) run.step(DT); return { up: y - b.y, run }; };
+  const com = go(true), sem = go(false); assert(com.up > sem.up + 100, `${com.up} x ${sem.up}`); assert(!com.run.over && com.run.stopT === 0);
+  com.run.charges = 9; com.run.step(DT); assert(com.run.charges <= 2, 'buzina voltou: ' + com.run.charges);
+});

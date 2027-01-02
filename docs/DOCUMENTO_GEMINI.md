@@ -1,4 +1,4 @@
-# Clown Chaos Rider: documento para análise (versão 0.33.0, 02/01/2027)
+# Clown Chaos Rider: documento para análise (versão 0.34.0, 02/01/2027)
 
 Este texto é para um especialista em jogos virais comparar com os 12 vídeos de referência. Ele descreve o jogo como está hoje, com o que funciona e o que não funciona.
 
@@ -27,7 +27,7 @@ Um palhaço desce um morro de circo, é lançado, quica em brinquedos malucos, s
 2. Voo e quiques: buzinas limitadas (5 no começo, até 10; recarregam ao pegar).
 3. Brinquedos: aro de fogo, canhão, globo da morte, carona, cabine em que a mulher vira gorila, correntes de vento.
 4. Espaço: planetas que rebatem como num pinball; Galáxia depois de um recorde de 10 km.
-5. Último fôlego a 1 min e meio: o embalo vai sumindo e a corrida acaba (cerca de 2 a 3 min no robô).
+5. Último fôlego a 1 min e meio: o embalo vai sumindo; o risco ainda vale, e a corrida acaba quando as buzinas acabam (cerca de 2 a 3 min no robô).
 6. Oficina: gastar estrelas em melhorias e jogar de novo.
 
 ## 6. Liberação por partidas
@@ -41,7 +41,9 @@ Um palhaço desce um morro de circo, é lançado, quica em brinquedos malucos, s
 
 Há 12 segundos de respiro entre dois grandes momentos.
 
-**Feitos e desligados** (podem voltar): furacão que persegue, polícia de palhaços, assalto à bilheteria com carrinho de sorvete, vento do começo, trapézio, roda-gigante, ribanceiras com rede, satélites, lixo espacial, meteoros, cometas, constelações e socorro do drone.
+**Feitos e desligados** (podem voltar): furacão que persegue, polícia de palhaços, assalto à bilheteria com carrinho de sorvete, vento do começo, trapézio, roda-gigante, ribanceiras com rede, satélites, lixo espacial, meteoros, cometas, constelações e o socorro automático de emergência do drone.
+
+**Já existem:** o drone chamado pelo botão (ativo), a bandeira do recorde na pista e o baú diário de 7 dias.
 
 ## 7. Fenômeno de vento
 - Faixa horizontal no alto, com quatro tipos: refrigerante (El Niño), pipoca (Alísios), algodão-doce (La Niña) e serragem (Minuano).

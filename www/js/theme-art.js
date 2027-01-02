@@ -35,10 +35,9 @@
       const h = 16 + 30 * Math.sin(Math.min(1, run.springT / 0.45) * Math.PI);
       coil(c, -26, 26, h); coil(c, 26, 26, h);
     }
-    if (run.themes.cannon) {                                       // apagado enquanto recarrega
-      c.globalAlpha = run.roofArmed ? 1 : 0.45;
-      const back = run.roofT > 0 ? run.roofT / 0.4 * 12 : 0;         // coice do tiro
-      c.translate(-44, -40); mortar(c, back, run.roofArmed, run.t);
+    if (run.themes.cannon && run.roofT > 0) {                      // só aparece no tiro: salta para fora, dá o coice e some
+      const q = 1 - run.roofT / CCR.ROOF.show, size = q < 0.15 ? q / 0.15 * 1.2 : q > 0.75 ? (1 - q) / 0.25 : 1;
+      c.translate(-44, -40); c.scale(size, size); mortar(c, q < 0.45 ? (1 - q / 0.45) * 12 : 0, false, run.t);
     }
     c.restore();
   }

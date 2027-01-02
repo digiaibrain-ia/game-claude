@@ -1,6 +1,6 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.33.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.34.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
@@ -45,6 +45,11 @@ Conta canhão, globo, carona, cabine da Monga, corrente de vento, subida com o d
 | Partidas 10 a 19 | 2,1 | 99 s |
 | Partida 20 em diante | 2,2 | 116 s |
 | Fase completa | 2,5 | 119 s |
+
+## Checklist da versão 0.34.0
+- [x] Canhão das costas só aparece no tiro
+- [x] Risco continua funcionando no último fôlego
+- [ ] Testar no celular: o canhão ficou claro? O fim da corrida parece justo?
 
 ## Checklist da versão 0.33.0
 - [x] Tela em pé: buzinas, calor das rodinhas e Gás embaixo
