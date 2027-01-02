@@ -220,7 +220,7 @@
       const r = this.run, b = r.body;
       // mira no ar: câmera lenta enquanto o dedo arrasta (entra suave e sai na hora)
       this.input.update(dt);
-      const aim = this.inRun && !this.robot && !r.over && !r.held && b.touchT > 0.07 && (r.charges > 0 || !!r.galaxy) ? this.input.aimTime() : -1;
+      const aim = this.inRun && !this.robot && !r.over && !r.held && b.touchT > 0.07 && !CCR.weather.captured(r) && (r.charges > 0 || !!r.galaxy) ? this.input.aimTime() : -1;
       this.aiming = aim >= 0 && aim < CCR.CFG.SLOW_MAX;
       this.slowAim = this.aiming ? damp(this.slowAim || 1, CCR.CFG.SLOW, 20, dt) : 1;
       k *= this.slowAim;
@@ -312,6 +312,7 @@
       m.punch = damp(m.punch, 0, 5.5, dt); m.shake = Math.max(0, m.shake - dt * 1.7);
       if (this.state === 'DRONE_ASCENT') m.shake = Math.max(m.shake, this.calm ? 0.06 : 0.34);
 
+      m.level = damp(m.level || 0, this.inRun ? CCR.weather.level(r) : 0, 3, dt);      // no fenômeno a tela se endireita
       v.z = m.z * (1 + m.punch);
       const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
@@ -322,7 +323,7 @@
     }
     /* O retângulo do mundo que a tela mostra. No morro a tela é girada: pega os quatro cantos de volta. */
     bounds() {
-      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y);
+      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y) * (1 - (this.cam.level || 0));
       const c = Math.cos(v.tilt), s = Math.sin(v.tilt); v.left = v.top = Infinity; v.right = v.bottom = -Infinity;
       for (const ex of [-hw, hw]) for (const ey of [-hh, hh]) { const dx = v.x + ex - v.px, dy = v.y + ey - v.py, x = v.px + dx * c + dy * s, y = v.py - dx * s + dy * c; v.left = Math.min(v.left, x); v.right = Math.max(v.right, x); v.top = Math.min(v.top, y); v.bottom = Math.max(v.bottom, y); }
     }

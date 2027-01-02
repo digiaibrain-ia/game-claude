@@ -365,7 +365,7 @@
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
       }
-      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
+      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8 && !CCR.weather.captured(run)) {
         this.skyWait -= dt;
         if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k * (this.feat ? CCR.PHASES.sky : 1) : 0.3; }
       }

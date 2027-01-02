@@ -29,7 +29,7 @@
           } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' || it.k === 'ticket' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else if (it.k === 'ticket') this.takeTicket(it); else this.refill(it); }
           continue;
         }
-        if (it.k === 'ramp' || this.held) continue;
+        if (it.k === 'ramp' || this.held || this.spent) continue;            // esgotado: os brinquedos não lançam mais
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
         if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
@@ -93,6 +93,7 @@
     }
     gain(n, x, y) { n *= this.ticket; this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
+      if (this.over) return;                                    // depois do resumo, nada mais conta
       const n = it.v * this.points;
       this.stars += n;
       this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;

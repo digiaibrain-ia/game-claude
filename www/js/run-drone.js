@@ -37,6 +37,7 @@
       return true;
     }
     callDrone() {
+      if (CCR.weather.captured(this)) return false;
       if (this.sos > 0) return this.rescue();
       const d = this.drone;
       if (this.callsLeft <= 0 || this.over || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;

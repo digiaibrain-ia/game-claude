@@ -89,7 +89,7 @@
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
-    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
+    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -150,7 +150,9 @@
     WEATHER: {
       first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 22,
       high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
-      trick: { every: 1.2, dur: 0.8, stars: 3 },
+      trick: { dur: 0.5, cd: 0.22, auto: 2.2, stars: 3, combo: 5, step: 0.45 },   // manobra: duração, intervalo mínimo, estrelas, teto do combo, quanto o risco move
+      stay: 7,                                             // segundos preso antes de ser expulso
+      out: { v: 700, per: 60, max: 1500, up: 500 },        // expulsão: velocidade, bônus por manobra, teto e empurrão para cima
       things: 8, stars: 22, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
@@ -158,7 +160,7 @@
         galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
       },
       soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 5400, push: 900, to: 950 },
-      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 4500, push: 420, to: 300 },
+      dust: { name: 'MINUANO', sub: 'turbilhão de serragem', len: 4500, push: 420, to: 300 },
       hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 4800, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
       fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 4600, push: 400, to: 650 }
     },
@@ -377,7 +379,7 @@
     /* depois da pancada: quanto tempo rola como bola (s) e quanto do atrito sobra */
     ball: { time: 0.9, roll: 0.25 },
     /* pancada que desmonta o veículo e quanto dela vira quique */
-    hard: 760, bounce: 0.46, rest: 0.5
+    hard: 760, gap: 10, bounce: 0.46, rest: 0.5
   };
   /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
   CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };

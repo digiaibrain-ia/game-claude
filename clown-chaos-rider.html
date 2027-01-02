@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.31.0">
+<meta name="version" content="0.32.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -950,7 +950,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.31.0';
+  CCR.VERSION = '0.32.0';
   CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1046,7 +1046,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* desgaste (s): as rodinhas esquentam, quicam e rolam menos, e as recargas rareiam; assim
        toda corrida longa termina sozinha. MAX_TIME é só a última garantia. */
     WEAR_LO: 75, WEAR_HI: 165,
-    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
+    TIRED_LO: 150, TIRED_HI: 190, TIRED_K: 0.7, TIRED_STOP: 320, TIRED_FALL: 900,      // último fôlego: a partir de `LO` s o embalo some, com força total em `HI`
 
     /* fim de corrida */
     STOP_V: 26, STOP_T: 0.8, STOP_T_CHARGED: 2.6, MAX_TIME: 420,
@@ -1107,7 +1107,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     WEATHER: {
       first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 22,
       high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
-      trick: { every: 1.2, dur: 0.8, stars: 3 },
+      trick: { dur: 0.5, cd: 0.22, auto: 2.2, stars: 3, combo: 5, step: 0.45 },   // manobra: duração, intervalo mínimo, estrelas, teto do combo, quanto o risco move
+      stay: 7,                                             // segundos preso antes de ser expulso
+      out: { v: 700, per: 60, max: 1500, up: 500 },        // expulsão: velocidade, bônus por manobra, teto e empurrão para cima
       things: 8, stars: 22, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
@@ -1115,7 +1117,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
       },
       soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 5400, push: 900, to: 950 },
-      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 4500, push: 420, to: 300 },
+      dust: { name: 'MINUANO', sub: 'turbilhão de serragem', len: 4500, push: 420, to: 300 },
       hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 4800, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
       fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 4600, push: 400, to: 650 }
     },
@@ -1334,7 +1336,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* depois da pancada: quanto tempo rola como bola (s) e quanto do atrito sobra */
     ball: { time: 0.9, roll: 0.25 },
     /* pancada que desmonta o veículo e quanto dela vira quique */
-    hard: 760, bounce: 0.46, rest: 0.5
+    hard: 760, gap: 10, bounce: 0.46, rest: 0.5
   };
   /* Ingresso Dourado: aparece em `chance` das corridas, entre estes segundos de voo, e vale `mult`. */
   CCR.TICKET = { chance: 0.4, first: [10, 32], mult: 2 };
@@ -2743,7 +2745,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.airWait -= dt;
         if (this.airWait <= 0) this.airWait = this.airPiece(run) ? this.airRnd.range(0.85, 1.5) : 0.25;
       }
-      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
+      if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8 && !CCR.weather.captured(run)) {
         this.skyWait -= dt;
         if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k * (this.feat ? CCR.PHASES.sky : 1) : 0.3; }
       }
@@ -3194,8 +3196,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
    soda  refrigerante: a mais rápida        hail  pipoca: dá pulinhos que pagam estrelas
    fog   algodão-doce: macia, mais estrelas  dust  serragem: sopra contra e freia (sai por cima ou por baixo)
    Dentro vêm coisas absurdas (vaca de boia, piano, privada, galinha de capacete, cama, dentadura) e bônus
-   (estrelas, buzina, ímã de circo e, raramente, diamante e carta). Riscar para sair: a corrente solta por um
-   instante. Atravessar do começo ao fim sem sair paga "surfou o vento". */
+   (estrelas, buzina, ímã de circo e, raramente, diamante e carta).
+   Quem entra fica preso por `stay` segundos: cada toque ou risco vira uma manobra (sem gastar buzina), e no fim
+   a corrente cospe o palhaço para a frente, mais longe quanto mais manobras ele fez. */
 (function (root) {
   'use strict';
   const CCR = root.CCR, K = CCR.CFG.WEATHER;
@@ -3209,7 +3212,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   }
   function begin(run, w) {
     w.s = 'on'; w.t = 0; w.in = w.live = false; w.len = K[KINDS[w.k]].len; w.things = [];
-    Object.assign(w, { trickT: 0, trickN: 2, trickIn: 0.4, pop: 0, free: 0, out: 0, left: false, early: false, done: false, mag: 0, hen: 0, peck: 0, boosts: run.boosts });
+    Object.assign(w, { trickT: 0, trickN: 0, pop: 0, free: 0, done: false, cap: false, hold: 0, n: 0, combo: 0, cd: 0, idle: 0, aim: 0, gone: 0, mag: 0, hen: 0, peck: 0, boosts: run.boosts });
     park(run, w);
   }
   /* Logo fora da tela, esperando o palhaço voltar para perto. A faixa é reta: a altura se mede pelo ponto mais alto da pista embaixo dela. */
@@ -3231,12 +3234,33 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     run.bigT = run.t; run.emit('weather', k);
   }
   function finish(run, w) {
-    w.s = 'wait'; w.things = []; w.mag = w.hen = w.trickT = 0; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não entrou nela: tenta de novo logo adiante
+    w.s = 'wait'; w.cap = false; w.things = []; w.mag = w.hen = w.trickT = 0; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não entrou nela: tenta de novo logo adiante
     w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]) * (run.feat ? CCR.PHASES.wind : 1);
   }
 
   /* Atrás do carrinho do assalto a corrente espera, senão levaria o palhaço para longe dele. */
   const busy = run => (!!run.heist && run.heist.s === 'chase') || (!!run.tw && run.tw.s !== 'wait');      // nem junto com o furacão
+  const captured = run => !!run.sky && run.sky.s === 'on' && run.sky.cap && run.phase === 'FLYING' && !run.held && !run.over;
+  /* Um toque (dx = dy = 0) ou um risco lá dentro. Manobras diferentes em sequência valem mais. */
+  function trick(run, dx, dy) {
+    const w = run.sky, T = K.trick; if (!captured(run) || w.cd > 0) return false;
+    const n = !dx && !dy ? 0 : Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 2 : 3) : 1;      // pirueta, olé, mortal duplo, mortal de costas
+    if (n >= 2) w.aim = clamp(w.aim + (n === 2 ? -T.step : T.step), -0.7, 0.7);
+    w.combo = w.n && n !== w.trickN ? Math.min(T.combo, w.combo + 1) : 1; w.n++; w.trickN = n; w.trickT = T.dur; w.cd = T.cd; w.idle = 0;
+    run.gain(T.stars * w.combo * run.bonus, run.body.x, run.body.y - 70); run.emit('stream-trick', n, run.body.x, run.body.y, w.combo);
+    return true;
+  }
+  /* Fim do tempo: a corrente cospe o palhaço para a frente. */
+  function spit(run, w) {
+    const b = run.body, O = K.out; w.cap = false; w.done = true;
+    b.vx = Math.min(O.max, Math.max(b.vx, O.v) + w.n * O.per); b.vy = -O.up - Math.min(15, w.n) * 20;
+    const prize = (K.surf + 5 * Math.min(20, w.n)) * run.bonus; run.gain(prize, b.x, b.y - 80); run.emit('surf', b.x, b.y, prize);
+  }
+  /* Quanto a tela se endireita (0 a 1): o fenômeno é deitado, mesmo no morro. */
+  function level(run) {
+    const w = run.sky; if (!w || w.s !== 'on' || !w.live) return 0;
+    const x = run.body.x; return clamp((x - (w.x - 900)) / 700, 0, 1) * clamp((w.x + w.len + 700 - x) / 700, 0, 1);
+  }
   /* Bateu numa coisa do vento. Nunca acaba a corrida. */
   function hit(run, w, o) {
     const b = run.body, T = K.odd[o.k]; o.on = false; o.t = 0; o.vx = b.vx * 0.6 + 200; o.vy = -500;
@@ -3252,46 +3276,43 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function step(run, dt) {
     const w = run.sky; if (!w) return;
     const b = run.body, T = run.terrain, fly = run.phase === 'FLYING' && !run.galaxy && !run.over && !run.held && run.drone.mode !== 'lift';
-    if (w.s === 'wait') { if (fly && !busy(run) && b.x > w.next && T.base(b.x) - b.y < K.low && CCR.phases.clear(run)) begin(run, w); return; }
+    if (w.s === 'wait') { if (fly && !busy(run) && !(run.feat && run.t > CCR.CFG.TIRED_LO - K.stay) && b.x > w.next && T.base(b.x) - b.y < K.low && CCR.phases.clear(run)) begin(run, w); return; }
     const k = KINDS[w.k], D = K[k];
+    if (w.cap && !fly) { w.cap = false; w.done = true; }
     if (!w.in && (!fly || busy(run) || b.y < w.y - K.half - K.over)) { if (!run.over) park(run, w); return; }
     if (!w.live) show(run, w);
-    w.t += dt; w.free -= dt; w.trickT -= dt;
+    w.t += dt; w.free -= dt; w.trickT -= dt; w.cd -= dt;
     for (const o of w.things) { o.t += dt; if (o.on) o.x -= K.drift * dt; else { o.x += o.vx * dt; o.y += o.vy * dt; o.vy += 900 * dt; } }
-    if (w.t > K.time || b.x > w.x + w.len + 900 || b.x < w.x - 2600) { finish(run, w); return; }
+    if (w.done) w.gone += dt;
+    if (!w.cap && (w.gone > 3 || w.t > K.time || b.x > w.x + w.len + 900 || b.x < w.x - 2600)) { finish(run, w); return; }
 
     // galinha de capacete na cabeça: bate as asas, segura a queda e bota estrela
     if (w.hen > 0) { w.hen -= dt; if (fly) { if (b.vy > 220) b.vy = damp(b.vy, 220, 6, dt); w.peck -= dt; if (w.peck <= 0) { w.peck = 0.35; run.gain(1, b.x, b.y - 90); } } }
     // ímã de circo: as estrelas em volta vêm até ele
     if (w.mag > 0) { w.mag -= dt; for (const it of run.world.items) if (it.on && it.k === 'star' && !it.home && Math.abs(it.x - b.x) < 600 && Math.hypot(it.x - b.x, it.y - b.y) < K.reach) { it.home = true; it.orb = null; it.free = false; } }
     if (!fly) return;
-    if (run.boosts !== w.boosts) { w.boosts = run.boosts; w.free = K.free; }       // riscou: a corrente solta por um instante
+    if (!w.in && run.boosts !== w.boosts) { w.boosts = run.boosts; w.free = K.free; }       // riscou antes de entrar: desvia da subida
 
     // subida de vento na entrada: da pista até a faixa
-    if (b.x > w.x - 120 && b.x < w.x + K.mouth && b.y > w.y + K.half * 0.5 && w.free <= 0) {
+    if (b.x > w.x - 120 && b.x < w.x + K.mouth && b.y > w.y + K.half * 0.5 && w.free <= 0 && !w.in) {
       b.vy = damp(b.vy, -clamp((b.y - w.y) * 2.6, 420, 920), 9, dt); b.touchT = b.wheelT = 0.1;
     }
     for (const o of w.things) if (o.on && Math.hypot(o.x - b.x, o.y - (b.y - 18)) < K.odd.r) hit(run, w, o);
 
-    const inside = b.x > w.x && b.x < w.x + w.len && Math.abs(b.y - w.y) < K.half + 30;
-    if (!inside) {
-      if (w.in && !w.done && b.x >= w.x + w.len) {                            // saiu pelo fim
-        w.done = true; if (w.early && !w.left) { run.gain(K.surf * run.bonus, b.x, b.y - 80); run.emit('surf', b.x, b.y, K.surf); }
-      } else if (w.in && !w.done) { w.out += dt; if (w.out > 0.7) w.left = true; }
-      return;
+    if (!w.cap) {
+      if (w.in || !(b.x > w.x && b.x < w.x + w.len && Math.abs(b.y - w.y) < K.half + 30)) return;
+      w.in = w.cap = true; run.emit('weather-in', k, b.x, b.y);
     }
-    if (!w.in) { w.in = true; w.early = b.x < w.x + w.len * 0.35; run.emit('weather-in', k, b.x, b.y); }
-    w.out = 0;
-    // o show: pirueta, pose de surfista e mortal duplo, em rodízio
-    w.trickIn -= dt; if (w.trickIn <= 0) { const T = K.trick; w.trickIn = T.every; w.trickT = T.dur; w.trickN = (w.trickN + 1) % 3; run.gain(T.stars * run.bonus, b.x, b.y - 70); run.emit('stream-trick', w.trickN, b.x, b.y); }
-    const fresh = 1 - 0.6 * run.wear;
-    if (k === 'dust') { if (b.vx > D.to) b.vx = Math.max(D.to, b.vx - D.push * dt); }
-    else if (b.vx < D.to) b.vx = Math.min(D.to, b.vx + D.push * fresh * dt);
-    if (w.free <= 0) {                                                        // flutua no meio da faixa
-      const g = CCR.CFG.G * run.gf * dt;
-      if (k === 'dust') b.vy -= g * 0.5;
-      else { b.vy -= g; b.vy = damp(b.vy, (w.y - b.y) * K.center + Math.sin(w.t * 4) * 60, K.grip, dt); }
-    }
+    w.hold += dt; w.free = 0;
+    w.idle += dt; if (w.idle > K.trick.auto) { w.idle = 0; w.trickN = (w.trickN + 1) % 3; w.trickT = K.trick.dur; run.gain(K.trick.stars * run.bonus, b.x, b.y - 70); run.emit('stream-trick', w.trickN, b.x, b.y, 0); }      // parado, ele faz o show sozinho
+    if (w.hold >= K.stay) { spit(run, w); return; }
+    w.len = Math.max(w.len, b.x - w.x + 500);                                  // a faixa não acaba antes da hora
+    // anda no passo de chegar à ponta na hora de cuspir; a serragem vai aos trancos
+    const to = clamp((w.x + w.len - 300 - b.x) / (K.stay - w.hold), 320, Math.max(320, D.to));
+    b.vx = damp(b.vx, k === 'dust' ? to + Math.sin(w.hold * 9) * 220 : to, 4, dt);
+    const goal = w.y + w.aim * K.half + Math.sin(w.t * 4) * 22, g = CCR.CFG.G * run.gf * dt;
+    b.vy -= g; b.vy = damp(b.vy, clamp((goal - b.y) * K.center, -600, 600), K.grip, dt);
+    b.y = Math.min(b.y, run.terrain.height(b.x) - 150);
     if (k === 'hail' && w.t > w.pop && run.wear < 0.9) {
       w.pop = w.t + D.every; b.vy -= D.hop; run.gain(D.stars * run.bonus, b.x, b.y - 50); run.emit('hail-pop', b.x, b.y);
     }
@@ -3301,9 +3322,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   function spin(run) {
     const w = run.sky; if (!w || w.s !== 'on' || !(w.trickT > 0) || run.held) return 0;
     const q = 1 - w.trickT / K.trick.dur, turn = q * q * (3 - 2 * q) * Math.PI * 2;
-    return w.trickN === 0 ? turn : w.trickN === 2 ? -turn * 2 : -Math.sin(q * Math.PI) * 0.6 + Math.sin(q * 18) * 0.12;
+    return w.trickN === 0 ? turn : w.trickN === 2 ? -turn * 2 : w.trickN === 3 ? turn * 2 : -Math.sin(q * Math.PI) * 0.6 + Math.sin(q * 18) * 0.12;
   }
-  CCR.weather = { KINDS, ODD, start, step, spin };
+  CCR.weather = { KINDS, ODD, start, step, spin, captured, trick, level };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -3399,6 +3420,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return chase && (this.phase === 'FLYING' || this.phase === 'DRONE_ASCENT') ? C.CHASE_HORN : 0;
     }
     get hornFill() { const e = this.hornEvery; return e ? Math.min(1, this.hornT / e) : 0; }
+    /* Passou de todo o fôlego: só falta parar. */
+    get spent() { return this.tired && this.t > CCR.CFG.TIRED_HI; }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
@@ -3407,7 +3430,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
     get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
     /* Dedo no Gás longe do chão: está descendo para a pista. */
-    get diving() { return this.gas && this.holdGas >= C.DIVE_T && !this.over && !this.held && !this.sos && this.phase === 'FLYING' && !this.galaxy && !this.grounded && !this.lowFly; }
+    get diving() { return this.gas && !CCR.weather.captured(this) && this.holdGas >= C.DIVE_T && !this.over && !this.held && !this.sos && this.phase === 'FLYING' && !this.galaxy && !this.grounded && !this.lowFly; }
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -3503,6 +3526,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
     boost(dx, dy, power, gold) {
+      if (CCR.weather.captured(this)) return CCR.weather.trick(this, dx, dy);      // preso na corrente: vira manobra, sem gastar buzina
       const k = power > 0 ? clamp(power, C.SWIPE_MIN, C.SWIPE_MAX) : 1;     // sem força informada (teclado, robô): normal
       if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
@@ -3602,18 +3626,20 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (now > C.SPEED_MAX) { b.vx *= C.SPEED_MAX / now; b.vy *= C.SPEED_MAX / now; }
 
       // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
-      if (this.feat && !this.over && this.phase === 'FLYING' && this.t > C.TIRED_LO) {
+      if (this.feat && !this.over && (this.phase === 'FLYING' || this.phase === 'SPACE_PINBALL') && this.t > C.TIRED_LO) {
         if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
         b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+        if (this.phase === 'SPACE_PINBALL') { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
+        if (this.spent) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
       }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
 
       const px = b.x, y0 = b.y, wasAir = b.touchT, vBefore = b.vx > 0 ? b.speed : 0;
       b.move(h);
-      if (this.world.field) this.hitPlanets(h);
+      if (this.world.field && !this.spent) this.hitPlanets(h);
       const spinBefore = b.w;
-      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
+      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear) * (this.spent ? 0.3 : 1), rolling = launch || (ramp && wasAir < 0.25);
       b.collide(T, rolling ? 0.12 : this.veh.pogo && this.wear < 0.6 ? 0.03 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
       if (b.y > T.height(b.x) - 9) this.sank++;
       if (air) this.spun += spinBefore * h;
@@ -3727,7 +3753,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         this.gain(turns * 3, b.x, b.y - 60);
         this.emit('flip', turns);
       }
-      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
+      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60 && !this.spent) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
       if (hit > 120) { this.hits++; if (this.themes.springs && hit > 260) this.springShow(hit); this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
     }
 
@@ -3737,8 +3763,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Pancada forte: o veículo se desmonta (só na tela) e o piloto quica como uma bola. */
     fallApart(hit) {
       const b = this.body, H = CCR.CHAOS;
-      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0) return;
-      this.breakCd = 0.6; this.ballT = this.wear < 0.9 ? H.ball.time : 0;
+      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0 || this.gas || this.spent) return;      // quem desceu no Gás quis pousar: não cai
+      this.breakCd = H.gap; this.ballT = this.wear < 0.9 ? H.ball.time : 0;
       const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
       this.emit('break', b.hitX, b.y + FOOT, hit);
     }
@@ -3842,7 +3868,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
+        const still = b.touchT < 0.12 && (b.speed < C.STOP_V * (1 + this.wear * 0.9) || (this.tired && this.t > C.TIRED_HI && b.speed < C.TIRED_STOP)) && !this.gassing;      // cansado, balançar num vale também é parar      // rodinha gasta: engatinhar também conta como parado
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.t > C.MAX_TIME) this.finish();
@@ -3911,6 +3937,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       return true;
     }
     callDrone() {
+      if (CCR.weather.captured(this)) return false;
       if (this.sos > 0) return this.rescue();
       const d = this.drone;
       if (this.callsLeft <= 0 || this.over || (this.tw && this.tw.s === 'chase') || this.phase !== 'FLYING' || this.held || d.mode === 'lift' || d.mode === 'call') return false;
@@ -4053,7 +4080,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
           } else if (d < (lift ? 120 : it.k === 'gift' || it.k === 'card' || it.k === 'ticket' ? 92 : 74)) { it.on = false; it.life = 0; if (it.k === 'gift') this.openGift(it); else if (it.k === 'card') this.takeCard(it); else if (it.k === 'ticket') this.takeTicket(it); else this.refill(it); }
           continue;
         }
-        if (it.k === 'ramp' || this.held) continue;
+        if (it.k === 'ramp' || this.held || this.spent) continue;            // esgotado: os brinquedos não lançam mais
         if (dx > 420 || dx < -420) continue;
         if (circus.KINDS[it.k]) { if (!lift) circus.touch(this, it, dx); continue; }
         if (CCR.chaos.KINDS[it.k]) { if (!lift) CCR.chaos.touch(this, it, dx); continue; }
@@ -4117,6 +4144,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     gain(n, x, y) { n *= this.ticket; this.stars += n; this.emit('gain', n, x, y); }
     pickStar(it) {
+      if (this.over) return;                                    // depois do resumo, nada mais conta
       const n = it.v * this.points;
       this.stars += n;
       this.streak = Math.min(24, this.streak + 1); this.streakT = 0.9;
@@ -7838,16 +7866,16 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(`${D.name} À VISTA!`, 32, col, 1.6); g.later(0.5, () => parts.shout(D.sub, 20, CREAM, 1.4));
       },
       'weather-in'(k, x, y) {
-        sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout(k === 'dust' ? 'VENTO CONTRA!' : 'PEGOU A CORRENTE!', 32, CREAM, 1);
+        sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout('TOQUE E RISQUE!', 34, CREAM, 1.4); g.later(0.5, () => parts.shout('faça manobras', 20, CREAM, 1.4));
         if (k === 'soda') { sound.hydrant(); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); }
         else if (k === 'dust') parts.dust(x, y, 16, 'rgba(224,164,88,.9)');
         else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
       dodge(x, y, n) { sound.tap(); g.buzz(10); g.rider.impact(220, true); parts.ring(x, y, 10, 70, 0.25, 8, CREAM); if (n % 5 === 1) parts.shout('RISQUE PARA FUGIR!', 28, YELLOW, 1.2); },
-      'stream-trick'(n, x, y) {
-        const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK]][n];
-        sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
+      'stream-trick'(n, x, y, combo) {
+        const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK], ['MORTAL DE COSTAS!', '#7de9ff']][n];
+        sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(combo > 1 ? `${T[0]} x${combo}` : T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
       },
       'stream-hit'(k, x, y) {
         const H = { vaca: ['MUUU!', 'moo'], piano: ['PLIM PLOM!', 'fanfare'], privada: ['TCHUÁ!', 'hydrant'], galinha: ['CÓ CÓ CÓ!', 'boing'], cama: ['PÓIM!', 'boing'], dentadura: ['AI!', 'snap'] }[k];
@@ -7855,7 +7883,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         parts.confetti(x, y, 24, -PI / 2, PI, 760); if (k === 'privada') parts.water(x, y, 20, 0, 1, 700); if (k === 'piano') parts.sparks(x, y, 22, -PI / 2, PI, 700);
       },
       'stream-bonus'(k, x, y) { sound.perfect(); g.punch(0.06); parts.shout('ÍMÃ DE CIRCO!', 34, YELLOW, 1.1); parts.ring(x, y, 20, 220, 0.45, 16, YELLOW); },
-      surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`SURFOU O VENTO! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
+      surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`VOOU LONGE! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
       'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
       'twister-see'(k) { sound.gust(); sound.siren(); g.shake(0.35); g.buzz([30, 30, 30, 30]); parts.shout('FURACÃO CATARINA!', 32, k.color, 1.5); g.later(0.6, () => parts.shout('NÃO TEM COMO FUGIR!', 26, CREAM, 1.4)); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('CATARINA PEGOU!', 38, k.color, 1.2); },
@@ -8263,7 +8291,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
+    pressing() { if (this.g.run && CCR.weather.captured(this.g.run)) return false; if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
     /* O risco é feito na tela, que está inclinada no morro: desfaz o giro para o impulso sair para onde o dedo apontou. */
     level(dx, dy) { const a = this.g.view.tilt || 0, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, dy * c - dx * s]; }
@@ -8311,6 +8339,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
+      else if (f.mode === 'FLYING' && CCR.weather.captured(g.run)) { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else CCR.weather.trick(g.run, 0, 0); }      // lá dentro, toque é manobra
       else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); else CCR.police.dodge(g.run, x - g.view.sx(g.run.body.x), y - g.view.sy(g.run.body.y)); }      // toque curto: desvia da nave
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
@@ -9539,7 +9568,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const r = this.run, b = r.body;
       // mira no ar: câmera lenta enquanto o dedo arrasta (entra suave e sai na hora)
       this.input.update(dt);
-      const aim = this.inRun && !this.robot && !r.over && !r.held && b.touchT > 0.07 && (r.charges > 0 || !!r.galaxy) ? this.input.aimTime() : -1;
+      const aim = this.inRun && !this.robot && !r.over && !r.held && b.touchT > 0.07 && !CCR.weather.captured(r) && (r.charges > 0 || !!r.galaxy) ? this.input.aimTime() : -1;
       this.aiming = aim >= 0 && aim < CCR.CFG.SLOW_MAX;
       this.slowAim = this.aiming ? damp(this.slowAim || 1, CCR.CFG.SLOW, 20, dt) : 1;
       k *= this.slowAim;
@@ -9631,6 +9660,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       m.punch = damp(m.punch, 0, 5.5, dt); m.shake = Math.max(0, m.shake - dt * 1.7);
       if (this.state === 'DRONE_ASCENT') m.shake = Math.max(m.shake, this.calm ? 0.06 : 0.34);
 
+      m.level = damp(m.level || 0, this.inRun ? CCR.weather.level(r) : 0, 3, dt);      // no fenômeno a tela se endireita
       v.z = m.z * (1 + m.punch);
       const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
@@ -9641,7 +9671,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     }
     /* O retângulo do mundo que a tela mostra. No morro a tela é girada: pega os quatro cantos de volta. */
     bounds() {
-      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y);
+      const v = this.view, b = this.run.body, hw = v.w / 2 / v.z, hh = v.h / 2 / v.z; v.px = b.x; v.py = b.y; v.tilt = CCR.tilt(b.x, b.y) * (1 - (this.cam.level || 0));
       const c = Math.cos(v.tilt), s = Math.sin(v.tilt); v.left = v.top = Infinity; v.right = v.bottom = -Infinity;
       for (const ex of [-hw, hw]) for (const ey of [-hh, hh]) { const dx = v.x + ex - v.px, dy = v.y + ey - v.py, x = v.px + dx * c + dy * s, y = v.py - dx * s + dy * c; v.left = Math.min(v.left, x); v.right = Math.max(v.right, x); v.top = Math.min(v.top, y); v.bottom = Math.max(v.bottom, y); }
     }

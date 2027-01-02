@@ -1,6 +1,6 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.31.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.32.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
@@ -18,7 +18,7 @@ Etapa 1, versão 0.30.0: limpeza e ritmo
 - [x] Relatório de grandes momentos por minuto (abaixo)
 - [ ] Testar no celular: a partida 1 é divertida sozinha? A Fase completa ainda parece bagunçada?
 
-Etapa 2, versão 0.32.0: tela em pé
+Etapa 2, versão 0.33.0: tela em pé
 - [ ] Buzinas, calor das rodinhas e Gás embaixo (uns 18% da tela)
 - [ ] Centro livre; distância, altitude e recorde no topo; botão de pausa
 - [ ] Som de buzina murcha e rastro que some quando acabam as buzinas
@@ -45,6 +45,14 @@ Conta canhão, globo, carona, cabine da Monga, corrente de vento, subida com o d
 | Partidas 10 a 19 | 2,1 | 99 s |
 | Partida 20 em diante | 2,2 | 116 s |
 | Fase completa | 2,5 | 119 s |
+
+## Checklist da versão 0.32.0
+- [x] Corrente de vento prende por 7 s e o dedo vira manobra
+- [x] Tela reta durante o fenômeno
+- [x] Menos desmontes e corridas que acabam de verdade
+- [x] Documento para o especialista (`docs/DOCUMENTO_GEMINI.md`)
+- [ ] Testar no celular: a corrente é gostosa? 7 s é bom? Ainda desmonta muito?
+- [ ] Levar o documento ao especialista e decidir as próximas mudanças
 
 ## Checklist da versão 0.31.0
 - [x] Pista inclinada em 20° com as ondas por cima (`CCR.TILT` em `config.js`)

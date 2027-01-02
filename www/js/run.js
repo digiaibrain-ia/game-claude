@@ -90,6 +90,8 @@
       return chase && (this.phase === 'FLYING' || this.phase === 'DRONE_ASCENT') ? C.CHASE_HORN : 0;
     }
     get hornFill() { const e = this.hornEvery; return e ? Math.min(1, this.hornT / e) : 0; }
+    /* Passou de todo o fôlego: só falta parar. */
+    get spent() { return this.tired && this.t > CCR.CFG.TIRED_HI; }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
@@ -98,7 +100,7 @@
        (GAS_MIN) que some com o calor, para a corrida longa ainda terminar. */
     get gasK() { const min = C.GAS_MIN * (1 - this.wear), f = clamp(this.fuel / (C.FUEL * C.GAS_LOW), 0, 1); return (min + (1 - min) * f) * (1 - C.GAS_WEAR * this.wear); }
     /* Dedo no Gás longe do chão: está descendo para a pista. */
-    get diving() { return this.gas && this.holdGas >= C.DIVE_T && !this.over && !this.held && !this.sos && this.phase === 'FLYING' && !this.galaxy && !this.grounded && !this.lowFly; }
+    get diving() { return this.gas && !CCR.weather.captured(this) && this.holdGas >= C.DIVE_T && !this.over && !this.held && !this.sos && this.phase === 'FLYING' && !this.galaxy && !this.grounded && !this.lowFly; }
     get gassing() { return this.gas && !this.over && !this.held && this.phase === 'FLYING' && !this.galaxy && (this.grounded || this.lowFly); }
 
     setPhase(p) { if (this.phase !== p) { const old = this.phase; this.phase = p; this.emit('phase', p, old); } }
@@ -194,6 +196,7 @@
        Se o piloto vinha no sentido contrário, freia primeiro — ainda ao longo do mesmo
        eixo, então o vetor aplicado aponta sempre para onde o dedo riscou. */
     boost(dx, dy, power, gold) {
+      if (CCR.weather.captured(this)) return CCR.weather.trick(this, dx, dy);      // preso na corrente: vira manobra, sem gastar buzina
       const k = power > 0 ? clamp(power, C.SWIPE_MIN, C.SWIPE_MAX) : 1;     // sem força informada (teclado, robô): normal
       if (this.sos > 0) return this.rescue();                       // riscar também pede socorro
       if (this.over || (this.phase !== 'FLYING' && this.phase !== 'SPACE_PINBALL')) return false;
@@ -293,18 +296,20 @@
       if (now > C.SPEED_MAX) { b.vx *= C.SPEED_MAX / now; b.vy *= C.SPEED_MAX / now; }
 
       // último fôlego: passou do tempo de uma corrida, o embalo vai sumindo até parar (só no jogo, com as etapas)
-      if (this.feat && !this.over && this.phase === 'FLYING' && this.t > C.TIRED_LO) {
+      if (this.feat && !this.over && (this.phase === 'FLYING' || this.phase === 'SPACE_PINBALL') && this.t > C.TIRED_LO) {
         if (!this.tired) { this.tired = true; this.emit('tired', b.x, b.y); }
         b.vx = damp(b.vx, 0, C.TIRED_K * ease(C.TIRED_LO, C.TIRED_HI, this.t), h);
+        if (this.phase === 'SPACE_PINBALL') { b.vy += C.TIRED_FALL * ease(C.TIRED_LO, C.TIRED_HI, this.t) * h; if (b.vy < -400) b.vy = damp(b.vy, -400, 3, h); }      // no espaço, os planetas deixam de segurar
+        if (this.spent) { if (b.vy < -250) b.vy = damp(b.vy, -250, 6, h); b.vx = damp(b.vx, 0, 0.8, h); }      // sem fôlego nenhum, nada mais joga para cima
       }
       const air = b.touchT > 0.045;
       if (air) this.airTurn(h, alt); else this.groundRun(h, g, launch);
 
       const px = b.x, y0 = b.y, wasAir = b.touchT, vBefore = b.vx > 0 ? b.speed : 0;
       b.move(h);
-      if (this.world.field) this.hitPlanets(h);
+      if (this.world.field && !this.spent) this.hitPlanets(h);
       const spinBefore = b.w;
-      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear), rolling = launch || (ramp && wasAir < 0.25);
+      const ramp = this.rampUnder(b.x), rest = this.rest * (1 - 0.6 * this.wear) * (this.spent ? 0.3 : 1), rolling = launch || (ramp && wasAir < 0.25);
       b.collide(T, rolling ? 0.12 : this.veh.pogo && this.wear < 0.6 ? 0.03 : rest, launch ? 0.2 : Math.max(0.38 - 0.2 * this.wear, rest * 0.9), px);
       if (b.y > T.height(b.x) - 9) this.sank++;
       if (air) this.spun += spinBefore * h;
@@ -418,7 +423,7 @@
         this.gain(turns * 3, b.x, b.y - 60);
         this.emit('flip', turns);
       }
-      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
+      if (wheels && hit > 160 && this.phase === 'FLYING' && b.vx > 60 && !this.spent) { b.vx += this.spring * (1 - this.wear) * Math.min(hit, 1100); this.spring *= C.TIRE; }
       if (hit > 120) { this.hits++; if (this.themes.springs && hit > 260) this.springShow(hit); this.emit('land', hit, wheels, b.hitX); if (hit > CCR.CHAOS.hard) this.fallApart(hit); }
     }
 
@@ -428,8 +433,8 @@
     /* Pancada forte: o veículo se desmonta (só na tela) e o piloto quica como uma bola. */
     fallApart(hit) {
       const b = this.body, H = CCR.CHAOS;
-      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0) return;
-      this.breakCd = 0.6; this.ballT = this.wear < 0.9 ? H.ball.time : 0;
+      if (this.phase !== 'FLYING' || this.over || this.veh.pogo || this.breakCd > 0 || this.gas || this.spent) return;      // quem desceu no Gás quis pousar: não cai
+      this.breakCd = H.gap; this.ballT = this.wear < 0.9 ? H.ball.time : 0;
       const up = Math.min(hit, 1300) * H.bounce * (1 - this.wear); if (this.wear < H.rest && b.vx > 120 && -b.vy < up) { b.vy = -up; b.touchT = b.wheelT = 0.05; }
       this.emit('break', b.hitX, b.y + FOOT, hit);
     }
@@ -533,7 +538,7 @@
       if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
-        const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado
+        const still = b.touchT < 0.12 && (b.speed < C.STOP_V * (1 + this.wear * 0.9) || (this.tired && this.t > C.TIRED_HI && b.speed < C.TIRED_STOP)) && !this.gassing;      // cansado, balançar num vale também é parar      // rodinha gasta: engatinhar também conta como parado
         this.stopT = still ? this.stopT + dt : Math.max(0, this.stopT - dt * 2);
         const limit = this.charges > 0 || this.callsLeft > 0 ? C.STOP_T_CHARGED : C.STOP_T;
         if (this.t > C.MAX_TIME) this.finish();

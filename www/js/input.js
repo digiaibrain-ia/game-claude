@@ -53,7 +53,7 @@
     /* Segundos da mira mais nova em andamento, ou -1 se ninguém está mirando. */
     aimTime() { let t = -1; for (const f of this.fingers.values()) if (f.aimT > 0 && !f.fired && f.mode === this.mode() && (t < 0 || f.aimT < t)) t = f.aimT; return t; }
     /* Há um dedo parado, segurando? */
-    pressing() { if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
+    pressing() { if (this.g.run && CCR.weather.captured(this.g.run)) return false; if (this.gasBtn) return true; for (const f of this.fingers.values()) if (!f.fired && f.mode === 'FLYING' && f.mode === this.mode() && f.age >= C.GAS_T && f.aimT === 0) return true; return false; }
     get full() { const v = this.g.view; return Math.max(130, Math.min(230, Math.min(v.w, v.h) * 0.45)); }
     /* O risco é feito na tela, que está inclinada no morro: desfaz o giro para o impulso sair para onde o dedo apontou. */
     level(dx, dy) { const a = this.g.view.tilt || 0, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, dy * c - dx * s]; }
@@ -101,6 +101,7 @@
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
+      else if (f.mode === 'FLYING' && CCR.weather.captured(g.run)) { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else CCR.weather.trick(g.run, 0, 0); }      // lá dentro, toque é manobra
       else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); else CCR.police.dodge(g.run, x - g.view.sx(g.run.body.x), y - g.view.sy(g.run.body.y)); }      // toque curto: desvia da nave
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }

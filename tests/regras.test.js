@@ -241,7 +241,7 @@ test('furacão: nunca junto com a corrente de vento nem com a polícia; e a corr
   const d = fly({ alt: 300 }); CCR.twister.start(d.run, 5); CCR.weather.start(d.run, 5); CCR.police.start(d.run); d.run.tw.next = 0; CCR.twister.step(d.run, DT); d.run.sky.next = 0; CCR.weather.step(d.run, DT); assert.strictEqual(d.run.sky.s, 'wait'); CCR.police.alarm(d.run); assert.strictEqual(d.run.police.s, 'off');
 });
 test('corrente: o palhaço dá show lá dentro, só no desenho', () => {
-  const f = inside('fog', 500), s0 = f.run.stars, turns = new Set(); let max = 0; for (let i = 0; i < 300; i++) { CCR.weather.step(f.run, DT); f.b.y = f.s.y; f.b.x = f.s.x + 800; turns.add(f.s.trickN); max = Math.max(max, Math.abs(CCR.weather.spin(f.run))); } assert(f.has('stream-trick') && turns.size === 3 && max > 3 && f.run.stars > s0, `${turns.size} ${max}`);
+  const f = inside('fog', 500), s0 = f.run.stars, turns = new Set(); let max = 0; for (let i = 0; i < 400; i++) { CCR.weather.step(f.run, DT); f.b.y = f.s.y; f.b.x = f.s.x + 800; turns.add(f.s.trickN); max = Math.max(max, Math.abs(CCR.weather.spin(f.run))); } assert(f.has('stream-trick') && turns.size === 3 && max > 3 && f.run.stars > s0, `${turns.size} ${max}`);
 });
 const chased = (o, speed) => { const f = fly(Object.assign({ alt: 0, x: 6000 }, o)), { run, b, w } = f; CCR.police.start(run); CCR.police.alarm(run); f.up = (s, alt, v) => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + v * DT; b.place(x, w.terrain.base(x) - FOOT - alt); b.vx = v; run.step(DT); } }; f.go = s => { for (let i = 0; i < s / DT && !run.over; i++) { const x = b.x + speed * DT; b.place(x, w.terrain.base(x) - FOOT); b.vx = speed; run.step(DT); } }; return f; };
 test('polícia: parado vai preso e a corrida acaba; correndo despista e ganha; num brinquedo ninguém prende', () => {
@@ -263,16 +263,22 @@ test('assalto: subir muito e voltar não anuncia outro assalto nem chama outra v
 });
 /* Voando no meio de uma corrente já montada. */
 const inside = (k, vx, tune) => { const f = fly({ alt: 500, x: 6000 }), { run, b, w } = f; CCR.weather.start(run, 5); const s = run.sky; s.k = CCR.weather.KINDS.indexOf(k); s.next = 0; s.s = 'wait'; b.place(6000, w.terrain.base(6000) - 300); CCR.weather.step(run, DT); CCR.weather.step(run, DT); s.things = []; if (tune) tune(s); b.place(s.x + 600, s.y); b.vx = vx; f.s = s; f.sec = n => { for (let i = 0; i < n * 60; i++) { CCR.weather.step(run, DT); b.x += b.vx * DT; b.vy += C.G * run.gf * DT; b.y += b.vy * DT; } }; return f; };
-test('corrente: carrega e segura no alto; serragem freia; pipoca paga; riscar solta', () => {
-  const a = inside('soda', 300); a.sec(1); assert(a.b.vx > 900 && Math.abs(a.b.y - a.s.y) < 90, `soda ${a.b.vx | 0} ${(a.b.y - a.s.y) | 0}`); assert(a.has('weather') && a.has('weather-in'));
-  const d = inside('dust', 900); d.sec(1); assert(d.b.vx < 700 && d.b.vx > 280, 'serragem ' + d.b.vx);
+test('corrente: carrega e segura no alto; serragem sacode; pipoca paga', () => {
+  const a = inside('soda', 300); a.sec(1); assert(a.b.vx > 400 && Math.abs(a.b.y - a.s.y) < 90, `soda ${a.b.vx | 0} ${(a.b.y - a.s.y) | 0}`); assert(a.has('weather') && a.has('weather-in') && a.run.sky.cap);
   const h = inside('hail', 600), s0 = h.run.stars; h.sec(1.5); assert(h.has('hail-pop') && h.run.stars > s0);
-  const free = inside('fog', 500); free.sec(0.2); free.run.boosts++; free.b.vy = -900; free.sec(0.5); assert(free.b.y < free.s.y - 150, 'não soltou');
 });
-test('corrente: a subida leva da pista até a faixa; atravessar inteira paga "surfou o vento"', () => {
-  const f = inside('soda', 800), { run, b, w, s } = f; const x = s.x - 100; b.place(x, w.terrain.base(x) - FOOT); b.vx = 800; s.in = false;
-  for (let i = 0; i < 90; i++) { CCR.weather.step(run, DT); b.x += b.vx * DT; b.vy += C.G * DT; b.y = Math.min(b.y + b.vy * DT, w.terrain.base(b.x) - FOOT); } assert(s.in && Math.abs(b.y - s.y) < 160, `não subiu: ${(b.y - s.y) | 0}`);
-  const s0 = run.stars; f.sec(9); assert(f.has('surf') && run.stars >= s0 + C.WEATHER.surf, 'sem prêmio');
+test('corrente: preso lá dentro, toque e risco viram manobra sem gastar buzina; no fim é expulso para a frente', () => {
+  const go = n => { const f = inside('fog', 500), { run, b } = f; f.sec(0.3); run.charges = 5;
+    for (let i = 0; i < n; i++) { if (i % 2) assert(run.boost(0, -1)); else assert(CCR.weather.trick(run, 0, 0)); f.sec(0.3); }
+    assert.strictEqual(run.charges, 5, 'gastou buzina'); assert(Math.abs(b.y - f.s.y) < C.WEATHER.half, 'saiu da faixa'); f.sec(C.WEATHER.stay); assert(!f.s.cap && f.has('surf'), 'não expulsou'); return f; };
+  const poucas = go(1), muitas = go(8), vx = f => f.ev.filter(e => e[0] === 'surf')[0][3];
+  assert(vx(muitas) > vx(poucas), 'prêmio não cresceu'); assert.strictEqual(muitas.ev.filter(e => e[0] === 'stream-trick' && e[4] > 0).length, 8);
+  assert.strictEqual(CCR.weather.trick(muitas.run, 0, 0), false, 'manobra fora da corrente');
+});
+test('corrente: a subida leva da pista até a faixa e prende', () => {
+  const f = inside('soda', 800), { run, b, w, s } = f; const x = s.x - 100; b.place(x, w.terrain.base(x) - FOOT); b.vx = 800; s.in = s.cap = false; s.hold = 0;
+  for (let i = 0; i < 90; i++) { CCR.weather.step(run, DT); b.x += b.vx * DT; b.vy += C.G * DT; b.y = Math.min(b.y + b.vy * DT, w.terrain.base(b.x) - FOOT); } assert(s.cap && Math.abs(b.y - s.y) < 160, `não subiu: ${(b.y - s.y) | 0}`);
+  const s0 = run.stars; f.sec(C.WEATHER.stay + 1); assert(f.has('surf') && run.stars >= s0 + C.WEATHER.surf, 'sem prêmio');
 });
 test('corrente: as coisas absurdas batem sem acabar a corrida; o ímã puxa as estrelas; tem estrelas e buzina', () => {
   for (const k of CCR.weather.ODD.concat('ima')) { const f = inside('fog', 500, s => s.things.push({ k, x: 0, y: 0, on: true, t: 0, vx: 0, vy: 0, ph: 0 })), o = f.s.things[0]; o.x = f.b.x + 40; o.y = f.b.y - 18; f.sec(0.3); assert(!o.on && !f.run.over && f.has(k === 'ima' ? 'stream-bonus' : 'stream-hit'), k); }

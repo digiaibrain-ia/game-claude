@@ -115,16 +115,16 @@
         sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(`${D.name} À VISTA!`, 32, col, 1.6); g.later(0.5, () => parts.shout(D.sub, 20, CREAM, 1.4));
       },
       'weather-in'(k, x, y) {
-        sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout(k === 'dust' ? 'VENTO CONTRA!' : 'PEGOU A CORRENTE!', 32, CREAM, 1);
+        sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout('TOQUE E RISQUE!', 34, CREAM, 1.4); g.later(0.5, () => parts.shout('faça manobras', 20, CREAM, 1.4));
         if (k === 'soda') { sound.hydrant(); parts.water(x, y + 20, 22, -PI / 2, 1.6, 640); }
         else if (k === 'dust') parts.dust(x, y, 16, 'rgba(224,164,88,.9)');
         else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
       dodge(x, y, n) { sound.tap(); g.buzz(10); g.rider.impact(220, true); parts.ring(x, y, 10, 70, 0.25, 8, CREAM); if (n % 5 === 1) parts.shout('RISQUE PARA FUGIR!', 28, YELLOW, 1.2); },
-      'stream-trick'(n, x, y) {
-        const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK]][n];
-        sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
+      'stream-trick'(n, x, y, combo) {
+        const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK], ['MORTAL DE COSTAS!', '#7de9ff']][n];
+        sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(combo > 1 ? `${T[0]} x${combo}` : T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
       },
       'stream-hit'(k, x, y) {
         const H = { vaca: ['MUUU!', 'moo'], piano: ['PLIM PLOM!', 'fanfare'], privada: ['TCHUÁ!', 'hydrant'], galinha: ['CÓ CÓ CÓ!', 'boing'], cama: ['PÓIM!', 'boing'], dentadura: ['AI!', 'snap'] }[k];
@@ -132,7 +132,7 @@
         parts.confetti(x, y, 24, -PI / 2, PI, 760); if (k === 'privada') parts.water(x, y, 20, 0, 1, 700); if (k === 'piano') parts.sparks(x, y, 22, -PI / 2, PI, 700);
       },
       'stream-bonus'(k, x, y) { sound.perfect(); g.punch(0.06); parts.shout('ÍMÃ DE CIRCO!', 34, YELLOW, 1.1); parts.ring(x, y, 20, 220, 0.45, 16, YELLOW); },
-      surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`SURFOU O VENTO! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
+      surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`VOOU LONGE! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
       'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
       'twister-see'(k) { sound.gust(); sound.siren(); g.shake(0.35); g.buzz([30, 30, 30, 30]); parts.shout('FURACÃO CATARINA!', 32, k.color, 1.5); g.later(0.6, () => parts.shout('NÃO TEM COMO FUGIR!', 26, CREAM, 1.4)); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('CATARINA PEGOU!', 38, k.color, 1.2); },

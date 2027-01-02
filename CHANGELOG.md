@@ -4,6 +4,13 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.32.0 (02/01/2027)
+- **Preso na corrente:** quem entra no fenômeno de vento fica 7 segundos lá dentro. Toque e risco viram manobras, sem gastar buzina; no fim ele é expulso para a frente, mais longe quanto mais manobras fez.
+- **Fenômeno deitado:** a tela se endireita enquanto a corrente aparece.
+- **Menos desmontes:** no máximo um a cada 10 s, e nunca para quem está no Gás.
+- **Último fôlego vale também no espaço:** os planetas e brinquedos deixam de jogar o palhaço para cima, e a corrida acaba.
+- **Documento para o especialista:** `docs/DOCUMENTO_GEMINI.md`.
+
 ## 0.31.0 (02/01/2027)
 - **Morro abaixo:** depois da largada a pista inteira desce, inclinada em 20°, com as ondas de antes por cima. Casas e postes continuam em pé; no alto e no espaço a tela volta a ficar reta.
 - **A descida embala** o palhaço. O risco continua saindo para onde o dedo aponta.

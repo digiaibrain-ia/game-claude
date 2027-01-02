@@ -219,7 +219,7 @@ Níveis e números em `CCR.THEMES`, `CCR.SPRINGS`, `CCR.ROOF` e `CCR.CLOSE` (`ww
 ## Ribanceira, furacão, polícia e correntes de vento
 Regras em `www/js/gully.js`, `twister.js`, `police.js` e `weather.js`; desenho em `perils-art.js`, `police-art.js` e `weather-art.js`; números em `CCR.CFG.GULLY`, `TWISTER`, `POLICE` e `WEATHER`.
 
-As correntes de vento (`weather.js`) flutuam no alto: o que vem dentro e os efeitos ficam em `CCR.CFG.WEATHER`.
+As correntes de vento (`weather.js`) flutuam no alto: quem entra fica preso por `stay` segundos, cada toque ou risco vira manobra (`trick`) e no fim é expulso. Os números ficam em `CCR.CFG.WEATHER`.
 
 O furacão Catarina (`twister.js`) persegue por trás e joga o palhaço nos planetas; nunca vem junto com a corrente, a polícia ou o assalto.
 
