@@ -14,7 +14,7 @@
 
   function start(run) { run.police = { s: 'off', k: 'car', x: 0, y: 0, vx: 0, vy: 0, t: 0, grab: 0, near: 0, swap: 0, wins: 0, flew: false, said: false }; run.cause = ''; }
   /* O assalto começou: a viatura sai daqui a pouco, uma vez por assalto. */
-  function alarm(run) { const p = run.police, H = run.heist; if (p && p.s === 'off' && run.wear < P.tired && !(H && H.cop)) { p.s = 'wait'; p.k = 'car'; p.t = 0; } }
+  function alarm(run) { const p = run.police, H = run.heist; if (p && p.s === 'off' && !(run.tw && run.tw.s !== 'wait') && run.wear < P.tired && !(H && H.cop)) { p.s = 'wait'; p.k = 'car'; p.t = 0; } }
 
   /* Não dá para prender quem está dentro de um brinquedo, no drone ou esperando socorro. */
   const free = run => !run.held && run.drone.mode !== 'lift' && !run.sos && !run.drone.rescue && !run.over;

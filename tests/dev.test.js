@@ -67,10 +67,13 @@ test('testador: pergunta o nome na primeira visita, guarda e assina os logs', as
   await g.page.reload(); await g.page.waitForFunction(() => window.__ccr && __ccr.state === 'MENU'); assert(await g.page.locator('#testador').isHidden());
   await click(g, '#b-testador'); assert.strictEqual(await g.page.locator('#t-nome').inputValue(), 'Bia M'); await click(g, '#b-t-pular');
   const ids = await g.page.evaluate(() => ['Bia M', ' josé da  silva', 'Ana Lúcia', '', '!!!'].map(CCR.playerId)); assert.deepStrictEqual(ids, ['idJogadorBiaM', 'idJogadorJoseDaSilva', 'idJogadorAnaLucia', 'idJogadorSemNome', 'idJogadorSemNome']);
-  await click(g, '#b-testador'); assert.strictEqual(await g.page.locator('#t-id').textContent(), 'idJogadorBiaM'); await click(g, '#t-zap'); const text = await g.page.locator('#t-texto').inputValue();
-  for (const s of ['ID: idJogadorBiaM', 'Jogador: Bia M', 'Veículo:', 'Partidas:', 'Distância máx:', 'Altitude máx:']) assert(text.includes(s), s + ' | ' + text);
-  const href = await g.page.locator('#t-abre').getAttribute('href'); assert(href.startsWith('https://wa.me/?text=') && decodeURIComponent(href).includes('Bia M'));
-  await click(g, '#t-log'); assert((await g.page.locator('#t-texto').inputValue()).includes('ID: idJogadorBiaM')); assert.deepStrictEqual(g.errors, []);
+  await click(g, '#b-testador'); assert.strictEqual(await g.page.locator('#t-id').textContent(), 'idJogadorBiaM'); await click(g, '#t-log'); const text = await g.page.locator('#t-texto').inputValue();
+  for (const s of ['ID: idJogadorBiaM', 'Jogador: Bia M', 'Partidas:']) assert(text.includes(s), s + ' | ' + text); assert.strictEqual(await g.page.locator('#t-zap, #t-abre').count(), 0); assert.deepStrictEqual(g.errors, []);
+});
+test('jogador: numa tela baixa o painel e o quadro rolam com o dedo', async () => {
+  const g = await open({ w: 375, h: 560, save: JSON.stringify({ tester: 'Vivi', asked: true }) }); await click(g, '#b-testador'); await click(g, '#t-ver');
+  const r = await g.page.evaluate(() => ['#testador .caixa', '#t-lista', '#t-log'].map(s => { const e = document.querySelector(s), ev = new Event('touchmove', { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: [{}] }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
+  assert.deepStrictEqual(r, [false, false, false], 'o arrastar está bloqueado'); assert(await g.page.evaluate(() => { const c = document.querySelector('#testador .caixa'); c.scrollTop = 9999; return c.scrollTop > 0 && document.querySelector('#b-t-pular').getBoundingClientRect().bottom <= innerHeight; }), 'o fim do painel não aparece');
 });
 test('jogador: cada pessoa tem o seu log; apagar pede dois toques e não toca no dos outros', async () => {
   const g = await open({ save: SAVE }), who = async n => { await click(g, '#b-testador'); await g.page.locator('#t-nome').fill(n); await click(g, '#b-t-salvar'); };

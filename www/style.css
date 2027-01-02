@@ -465,7 +465,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 @media (orientation: landscape) and (max-height: 340px) { .meta { display: none; } }
 /* menu do jogador e painel DEV de três botões */
 #t-mais { display: grid; gap: 8px; } #t-mais[hidden], #t-mais [hidden] { display: none; }
-#testador .t-id b { overflow-wrap: anywhere; } #testador .zap { background: #25d366; }
+#testador .t-id b { overflow-wrap: anywhere; }
 #t-texto { width: 100%; height: 110px; border: 3px solid var(--ink); border-radius: 12px; font: 12px/1.35 monospace; -webkit-user-select: text; user-select: text; }
 .tema { display: block; font-style: normal; opacity: .8; } .tema.tem { opacity: 1; }
 #t-grava[aria-pressed="true"], .t-filtro .bt[aria-pressed="true"] { background: #17c3b2; }
@@ -493,3 +493,4 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 /* sem buzina: as silhuetas piscam em vermelho; a primeira vai enchendo quando há recarga */
 #h-buz.vazio .vazia { animation: semBuzina .6s steps(1) infinite; }
 @keyframes semBuzina { 50% { filter: drop-shadow(0 0 5px #ff2338) drop-shadow(0 0 3px #ff2338); transform: scale(1.12); } }
+#t-lista.rola { scrollbar-width: thin; } #t-lista.rola::-webkit-scrollbar { display: block; width: 6px; } #t-lista.rola::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 3px; }

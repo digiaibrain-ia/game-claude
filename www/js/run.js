@@ -522,6 +522,7 @@
       if (this.sos > 0) { this.sos -= dt; if (this.sos <= 0) this.finish(); return; }
       // só espera o socorro enquanto o drone está mesmo vindo ou subindo (a Galáxia pode mandá-lo embora)
       if (this.drone.rescue) { if (this.drone.mode === 'call' || this.drone.mode === 'lift') { this.stopT = 0; return; } this.drone.rescue = false; }
+      if (this.tw && this.tw.s === 'chase') this.stopT = 0;                 // com o furacão atrás, a corrida não acaba antes
       if (b.touchT > 0.05) this.airT += dt; else this.airT = 0;
       if (this.phase === 'FLYING') {
         const still = b.touchT < 0.12 && b.speed < C.STOP_V * (1 + this.wear * 0.9) && !this.gassing;      // rodinha gasta: engatinhar também conta como parado

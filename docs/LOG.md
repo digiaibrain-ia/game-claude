@@ -6,11 +6,11 @@ Um log só, no menu **Jogador**. Junta as partidas (com o INDI) e o que o jogo f
 1. No menu, toque em **Jogador**.
 2. **Ver o que aconteceu** mostra os problemas. Toque num deles para ver os 12 acontecimentos de antes. **Tudo** mostra a linha do tempo.
 3. Se quiser, escreva o que sentiu em **Anotar um problema**.
-4. **Copiar log completo** e cole na conversa.
+4. **Copiar** e cole na conversa.
 
 Se o jogo travar de vez, abra de novo: o registro fica guardado e aparece "A sessão anterior NÃO fechou".
 
-"Copiar resumo" continua curto, para o WhatsApp. "Gravação" liga e desliga tudo. "Apagar log" apaga as partidas da pessoa e todo o registro de baixo.
+"Gravação" liga e desliga tudo. "Apagar log" apaga as partidas da pessoa e todo o registro de baixo.
 
 ## O que cada tipo quer dizer
 | Card | Tipos | O que é |

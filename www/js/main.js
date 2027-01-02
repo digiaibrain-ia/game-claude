@@ -286,7 +286,8 @@
         z = z0 * f * (this.slow > 0 ? 1.12 : 1);
         ax = this.state === 'DRONE_ASCENT' ? 0.5 : this.state === 'SPACE_PINBALL' ? clamp(0.5 - b.vx / 1600 * 0.10, 0.4, 0.6) : clamp(0.5 - b.vx / 1200 * 0.24, 0.27, 0.62);
         const cop = r.police && r.police.s === 'chase' && this.state !== 'LAUNCH' ? b.x - r.police.x : 0;
-        if (cop > 0) { z *= 0.94; ax = Math.max(ax, Math.min(0.54, (cop + 95) * z / v.w)); }      // abre espaço atrás dele: quem persegue aparece na tela
+        const storm = r.tw && r.tw.s === 'chase' ? b.x - r.tw.x : 0, chaser = Math.max(cop, Math.min(storm, 330));
+        if (chaser > 0) { z *= 0.94; ax = Math.max(ax, Math.min(0.54, (chaser + 95) * z / v.w)); }      // abre espaço atrás dele: quem persegue aparece na tela
         ox = (0.5 - ax) * v.w / z;
         oy = this.state === 'DRONE_ASCENT' ? (d.t < 0.62 ? (v.tall ? -70 : -92) : -(0.12 * v.h) / z) : clamp(b.vy * 0.20, -0.16 * v.h / z, 0.24 * v.h / z);
         if (this.state === 'FLYING') oy = lerp(oy, clamp(Math.max(oy, gap - 0.36 * v.h / m.z), oy, (v.tall ? 0.23 : 0.32) * v.h / z), 1 - ease(1500, 2600, gap));      // desce o quadro até o chão aparecer
@@ -374,9 +375,10 @@
     /* O piloto cresce um pouco quando a câmera se afasta, apoiado nas rodinhas. */
     pilot(c, b, holding) {
       const f = this.view.z / this.view.z0, space = this.state === 'SPACE_PINBALL', tight = this.run.held && this.run.held.k === 'cannon', k = this.run.held && this.run.held.k === 'hole' ? 1.2 - this.run.held.t : tight ? 0.86 : this.inRun ? clamp(1.5 - (f - 0.46) * 1.28, 1, space ? 1.26 : 1.5) : 1, py = holding ? -92 : space ? 0 : 30;
-      c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
+      const turn = this.inRun ? CCR.weather.spin(this.run) : 0, ang = b.a + turn;
+      c.save(); c.translate(b.x, b.y); c.rotate(ang); c.translate(0, py); c.scale(k, k); c.translate(0, -py);
       if (this.hot > 0.05) { const a = Math.atan2(b.vy, b.vx) - b.a, q = this.hot * (0.9 + 0.1 * Math.sin(this.t * 50)); c.save(); c.rotate(a); c.globalAlpha = 0.6 * q; c.fillStyle = '#ff7a1f'; c.beginPath(); c.moveTo(66, 0); c.bezierCurveTo(60, -62, -30, -66, -150 * q, 0); c.bezierCurveTo(-30, 66, 60, 62, 66, 0); c.fill(); c.globalAlpha = 0.65 * q; c.fillStyle = '#ffd94a'; c.beginPath(); c.moveTo(58, 0); c.bezierCurveTo(52, -48, -14, -50, -80 * q, 0); c.bezierCurveTo(-14, 50, 52, 48, 58, 0); c.fill(); c.restore(); }
-      c.save(); c.rotate(-b.a); c.translate(-b.x, -b.y); if (this.inRun) CCR.themeArt.draw(c, this.run, b); c.restore();
+      c.save(); c.rotate(-ang); c.translate(-b.x, -b.y); if (this.inRun) CCR.themeArt.draw(c, this.run, b); c.restore();
       this.rider.bodyA = b.a; this.rider.draw(c); c.restore();
     }
     shadow(c, T, b) {

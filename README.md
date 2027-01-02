@@ -220,5 +220,7 @@ Regras em `www/js/gully.js`, `twister.js`, `police.js` e `weather.js`; desenho e
 
 As correntes de vento (`weather.js`) flutuam no alto: o que vem dentro e os efeitos ficam em `CCR.CFG.WEATHER`.
 
+O furacão Catarina (`twister.js`) persegue por trás e joga o palhaço nos planetas; nunca vem junto com a corrente, a polícia ou o assalto.
+
 ## Corrida interrompida
 `www/js/resume.js` guarda a corrida em andamento (a cada 5 s e ao sair da tela) e a retoma pelo botão "Continuar corrida" do menu. Robô e ladeira de largada não são guardados.

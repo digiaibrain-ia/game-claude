@@ -1,9 +1,16 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.27.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.28.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Checklist da versão 0.28.0
+- [x] Um só botão Copiar no menu Jogador
+- [x] Janelas rolam com o dedo
+- [x] Furacão persegue e joga nos planetas, nunca junto com a corrente
+- [x] Correntes mais longas e show do palhaço
+- [ ] Testar no celular de Vivi: o painel rola até o fim? A perseguição do furacão agrada?
 
 ## Checklist da versão 0.27.0
 - [x] Aviso de buzina vazia e recarga visível no topo

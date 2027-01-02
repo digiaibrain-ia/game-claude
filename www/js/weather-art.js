@@ -100,6 +100,12 @@
     const w = run.sky; if (!w || w.s !== 'on' || !w.live) return;
     const b = run.body;
     if (front) {
+      const inside = w.in && b.x > w.x && b.x < w.x + w.len && Math.abs(b.y - w.y) < K.half + 30, col = LOOK[CCR.weather.KINDS[w.k]][0];
+      if (inside) {                                              // rastro na cor do fenômeno e estrelas em volta
+        c.save(); c.lineCap = 'round'; for (let i = -2; i <= 2; i++) { const y = b.y - 20 + i * 17, x = b.x - 48 - mod(t * 300 + i * 47, 60); line(c, x, y, x - 90 + Math.abs(i) * 14, y, 9, INK); line(c, x, y, x - 90 + Math.abs(i) * 14, y, 5, i % 2 ? '#fff' : col); }
+        if (w.trickT > 0) for (let i = 0; i < 6; i++) { const a = t * 7 + i * TAU / 6, x = b.x + Math.cos(a) * 74, y = b.y - 22 + Math.sin(a) * 62; dot(c, x, y, 9, INK); dot(c, x, y, 6, i % 2 ? YELLOW : '#fff'); }
+        c.restore();
+      }
       if (w.hen > 0) { c.save(); c.translate(b.x - 6, b.y - 96 + Math.sin(t * 16) * 5); c.scale(0.75, 0.75); c.lineCap = c.lineJoin = 'round'; THING.galinha(c); c.restore(); }
       if (w.mag > 0) { c.save(); c.translate(b.x, b.y - 20); c.globalAlpha = 0.6; for (let i = 0; i < 2; i++) { const q = 1 - mod(t * 1.5 + i / 2, 1); c.beginPath(); c.arc(0, 0, 40 + q * 130, 0, TAU); c.lineWidth = 5; c.strokeStyle = YELLOW; c.stroke(); } c.restore(); }
       return;

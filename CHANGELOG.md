@@ -4,6 +4,11 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.28.0 (02/01/2027)
+- **Furacão Catarina:** agora persegue o palhaço por trás, sempre alcança e o joga nos planetas. Vem poucas vezes por corrida, nunca junto com a corrente, a polícia ou o assalto.
+- **Correntes de vento:** 60% mais longas, com mais estrelas e coisas, e o palhaço dá show lá dentro (pirueta, olé e mortal duplo).
+- **Menu Jogador:** um só botão "Copiar" e rolagem com o dedo em todas as janelas.
+
 ## 0.27.0 (02/01/2027)
 - **Sem buzina agora se vê:** aviso grande "SEM BUZINA!", buzinas do topo piscando em vermelho e a próxima enchendo até voltar.
 - **Recarga:** no espaço volta em 1,5 s; com a polícia atrás, uma volta a cada 3 s perto do chão.

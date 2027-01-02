@@ -123,8 +123,10 @@
        `lip`: quanto os pés podem ficar abaixo da beirada sem cair. `near`: altura máxima que ainda paga `prize`.
        `before` e `after`: pista livre dos dois lados. `out`: velocidade de saída (frente, cima). */
     GULLY: { first: 2300, every: [6800, 10500], w: [380, 620], depth: 340, net: 90, lip: 36, near: 700, prize: 15, time: 1.15, before: 340, after: 260, out: [560, 860] },
-    /* furacão: altura `h`, meia largura `r` embaixo e em cima, passeio `roam`; arremessa a `v` px/s num ângulo `a` (graus) */
-    TWISTER: { first: [6200, 9200], every: [9000, 15000], h: 2700, r: [55, 250], roam: 380, speed: 0.5, see: 1500, miss: 3500, time: 1.3, turns: 3.5, rise: 520, v: [1250, 1750], a: [25, 70] },
+    /* furacão Catarina: o primeiro entre `first` s de corrida, outro a cada `every`. Surge `back` px atrás e alcança em `chase` s, sempre.
+       Espera `rest` s sem corrente de vento e não vem com as rodinhas acima de `wear`. Preso: `time` s, `turns` voltas, avançando `drift` px/s,
+       até `top` px acima da entrada do espaço; solta com velocidade `v` e ângulo `a` (graus). `h` e `r`: altura e meia largura do funil. */
+    TWISTER: { first: [28, 42], every: [100, 140], h: 2700, r: [55, 250], back: 800, chase: 5, rest: 5, wear: 0.8, time: 2.8, turns: 5, drift: 320, top: 900, v: [1300, 1700], a: [50, 75] },
     /* polícia: sai `delay` s depois do assalto, a `back` px atrás, e persegue por `time` s, de v[0] a v[1] px/s, nunca a mais
        de `far`. Prende quem fica a menos de `reach` px e `up` px do chão por `grab` s. `tired`: rodinhas quentes demais, desiste. */
     POLICE: {
@@ -145,18 +147,19 @@
        Dentro: `things` coisas absurdas (`odd`: raio `r` de batida e o efeito de cada uma), `stars` estrelas, ímã por `magnet` s com alcance
        `reach`, chance de diamante `gem` e de carta `card`; `surf`: prêmio por atravessar inteira. Cada tipo: comprimento, `push` e velocidade `to`. */
     WEATHER: {
-      first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 14,
+      first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 22,
       high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
-      things: 5, stars: 14, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
+      trick: { every: 1.2, dur: 0.8, stars: 3 },
+      things: 8, stars: 22, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
         vaca: { up: 520, stars: 5, free: 0.7 }, piano: { stars: 12 }, privada: { push: 380, stars: 4 },
         galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
       },
-      soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 3400, push: 900, to: 950 },
-      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 2800, push: 420, to: 300 },
-      hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
-      fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 2900, push: 400, to: 650 }
+      soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 5400, push: 900, to: 950 },
+      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 4500, push: 420, to: 300 },
+      hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 4800, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
+      fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 4600, push: 400, to: 650 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */

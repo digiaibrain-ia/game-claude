@@ -120,6 +120,10 @@
         else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      'stream-trick'(n, x, y) {
+        const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK]][n];
+        sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
+      },
       'stream-hit'(k, x, y) {
         const H = { vaca: ['MUUU!', 'moo'], piano: ['PLIM PLOM!', 'fanfare'], privada: ['TCHUÁ!', 'hydrant'], galinha: ['CÓ CÓ CÓ!', 'boing'], cama: ['PÓIM!', 'boing'], dentadura: ['AI!', 'snap'] }[k];
         sound[H[1]](); if (k === 'cama') sound.tramp(1500); g.freeze(45); g.shake(0.45); g.buzz([20, 20, 30]); g.rider.impact(640, k !== 'dentadura'); parts.shout(H[0], 40, k === 'dentadura' ? RED : CREAM, 0.9);
@@ -128,9 +132,9 @@
       'stream-bonus'(k, x, y) { sound.perfect(); g.punch(0.06); parts.shout('ÍMÃ DE CIRCO!', 34, YELLOW, 1.1); parts.ring(x, y, 20, 220, 0.45, 16, YELLOW); },
       surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`SURFOU O VENTO! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
       'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
-      'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO CATARINA!', 32, k.color, 1.4); g.later(0.5, () => parts.shout(k.name, 20, CREAM, 1.2)); },
+      'twister-see'(k) { sound.gust(); sound.siren(); g.shake(0.35); g.buzz([30, 30, 30, 30]); parts.shout('FURACÃO CATARINA!', 32, k.color, 1.5); g.later(0.6, () => parts.shout('NÃO TEM COMO FUGIR!', 26, CREAM, 1.4)); },
       'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('CATARINA PEGOU!', 38, k.color, 1.2); },
-      'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
+      'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('PARA OS PLANETAS!', 34, TEAL, 1.3); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
       'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
       'police-swap'(k) { g.shake(0.2); g.buzz([20, 20, 20]); parts.shout(k === 'ship' ? 'NAVE DA POLÍCIA!' : 'HELICÓPTERO! FUJA!', 30, '#7db0ff', 1.3); },
       'police-near'() { sound.siren(); g.shake(0.2); g.buzz([25, 20, 25]); },

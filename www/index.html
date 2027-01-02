@@ -155,7 +155,7 @@
       <p id="l-nota"></p>
     </div>
     <div id="l-sim" role="dialog" aria-modal="true" aria-labelledby="l-tit" hidden>
-      <div class="caixa">
+      <div class="caixa rola">
         <div class="toldo"></div>
         <div class="balcao">
           <h2 id="l-tit">Compra de teste</h2>
@@ -170,7 +170,7 @@
 
   <!-- ================= baú diário ================= -->
   <div id="bau" role="dialog" aria-modal="true" aria-labelledby="u-tit" hidden>
-    <div class="caixa">
+    <div class="caixa rola">
       <div class="toldo"></div>
       <div class="balcao">
         <h2 id="u-tit">Baú diário</h2>
@@ -184,7 +184,7 @@
 
   <!-- ================= pausa ================= -->
   <div id="pausa" role="dialog" aria-modal="true" aria-labelledby="p-tit" hidden>
-    <div class="caixa">
+    <div class="caixa rola">
       <div class="toldo"></div>
       <div class="balcao">
         <h2 id="p-tit">Pausa</h2>
@@ -198,7 +198,7 @@
   </div>
 
   <div id="testador" role="dialog" aria-modal="true" aria-labelledby="t-tit" hidden>
-    <div class="caixa">
+    <div class="caixa rola">
       <div class="toldo"></div>
       <div class="balcao">
         <h2 id="t-tit">Jogador</h2>
@@ -209,14 +209,12 @@
         <div id="t-mais" hidden>
           <p id="t-quantas"></p>
           <button class="bt" id="t-grava" aria-pressed="true">Gravação ligada</button>
-          <button class="bt" id="t-zap">Copiar resumo</button>
-          <a class="bt zap" id="t-abre" target="_blank" rel="noopener" hidden>Abrir o WhatsApp</a>
-          <button class="bt" id="t-log">Copiar log completo</button>
+          <button class="bt" id="t-log">Copiar</button>
           <button class="bt" id="t-ver" aria-expanded="false">Ver o que aconteceu</button>
           <div id="t-painel" hidden>
             <p id="t-soma"></p>
             <div class="t-filtro" role="group" aria-label="O que mostrar"><button class="bt" id="t-prob" aria-pressed="true">Problemas</button><button class="bt" id="t-tudo" aria-pressed="false">Tudo</button></div>
-            <div id="t-lista"></div>
+            <div id="t-lista" class="rola"></div>
             <input id="t-nota" type="text" maxlength="120" autocomplete="off" aria-label="Anotar um problema" placeholder="Anotar um problema">
             <button class="bt" id="t-anota">Anotar no log</button>
           </div>
@@ -231,7 +229,7 @@
 
   <!-- ================= cartão da corrida e desafio ================= -->
   <div id="cartao" role="dialog" aria-modal="true" aria-labelledby="k-tit" hidden>
-    <div class="caixa">
+    <div class="caixa rola">
       <div class="toldo"></div>
       <div class="balcao">
         <h2 id="k-tit">Cartão da corrida</h2>
@@ -246,7 +244,7 @@
     </div>
   </div>
   <div id="desafio" role="dialog" aria-modal="true" aria-labelledby="d-tit" hidden>
-    <div class="caixa">
+    <div class="caixa rola">
       <div class="toldo"></div>
       <div class="balcao">
         <h2 id="d-tit">Desafio</h2>

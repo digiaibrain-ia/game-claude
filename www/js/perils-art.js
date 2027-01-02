@@ -43,17 +43,17 @@
   /* Metade de trás ou da frente das voltas, para o palhaço girar no meio delas. */
   function funnel(c, run, w, v, t, front) {
     const fade = w.on ? 1 : clamp(1 - w.gone / 0.7, 0, 1); if (fade <= 0) return;
-    const g0 = run.terrain.base(w.x), wide = 1 + (1 - fade) * 0.8, col = w.kind.color, N = 30, { radius, lean } = CCR.twister;
+    const g0 = run.terrain.base(w.x), wide = 1 + (1 - fade) * 0.8, col = w.kind.color, H = Math.max(W.h, (w.top || 0) + 400), N = Math.ceil(H / 90), { radius, lean } = CCR.twister;
     if (w.x < v.left - 460 || w.x > v.right + 460) return;
     c.save(); c.globalAlpha = fade * (front ? 0.6 : 0.95);
     if (!front) {
-      c.beginPath(); for (let i = 0; i <= N; i++) { const alt = W.h * i / N; c.lineTo(w.x + lean(w, alt) - radius(alt) * wide, g0 - alt); } for (let i = N; i >= 0; i--) { const alt = W.h * i / N; c.lineTo(w.x + lean(w, alt) + radius(alt) * wide, g0 - alt); } c.closePath();
+      c.beginPath(); for (let i = 0; i <= N; i++) { const alt = H * i / N; c.lineTo(w.x + lean(w, alt) - radius(alt) * wide, g0 - alt); } for (let i = N; i >= 0; i--) { const alt = H * i / N; c.lineTo(w.x + lean(w, alt) + radius(alt) * wide, g0 - alt); } c.closePath();
       c.save(); c.globalAlpha = fade * 0.8; c.fillStyle = col; c.fill(); c.globalAlpha = fade * 0.75; outline(c, 7); c.restore();
       for (let i = 0; i < 9; i++) { const q = (i / 9 + t * 0.8) % 1, s = i & 1 ? 1 : -1; dot(c, w.x + s * (30 + q * 130), g0 - 8 - q * 60, 22 * (1 - q) + 6, 'rgba(255,241,208,.75)'); }      // poeira no pé
     }
     c.lineCap = 'round';
     for (let i = 0; i < N; i++) {
-      const alt = W.h * (i + 0.5) / N, y = g0 - alt; if (y < v.top - 60 || y > v.bottom + 60) continue;
+      const alt = H * (i + 0.5) / N, y = g0 - alt; if (y < v.top - 60 || y > v.bottom + 60) continue;
       const r = radius(alt) * wide, x = w.x + lean(w, alt), a0 = t * 6 + i * 0.9, from = front ? 0 : Math.PI;
       if (!front && i & 1) { c.beginPath(); c.ellipse(x, y, r * 0.96, r * 0.24 + 14, 0, 0, TAU); c.fillStyle = 'rgba(255,241,208,.8)'; c.fill(); }
       c.beginPath(); c.ellipse(x, y, r, r * 0.24 + 6, 0, from, from + Math.PI); c.lineWidth = 12; c.strokeStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#7a3df0' : '#4b2a66'; c.setLineDash([r * 0.9, r * 0.35]); c.lineDashOffset = (front ? -1 : 1) * a0 * r; c.stroke();

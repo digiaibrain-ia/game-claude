@@ -12,8 +12,7 @@
       const e = this.at, on = (id, f) => { e[id].onclick = () => { game.sound.tap(); f(); }; };
       on('b-t-salvar', () => this.save(e['t-nome'].value)); on('b-t-pular', () => this.close());
       on('t-grava', () => { const D = game.dev; D.record(!D.log.on); this.refresh(); });
-      on('t-zap', () => { const t = this.log.zap(game.store.data); this.copy(t, 'Resumo copiado. Cole no WhatsApp ou toque no botão verde.'); e['t-abre'].href = 'https://wa.me/?text=' + encodeURIComponent(t); e['t-abre'].hidden = false; });
-      on('t-log', () => this.copy(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, game.store.data.tester) + '\n\n' + CCR.LOG.texto(), 'Log completo copiado: partidas e problemas.'));
+      on('t-log', () => this.copy(this.log.report(`${root.innerWidth}x${root.innerHeight} pontos`, game.store.data.tester) + '\n\n' + CCR.LOG.texto(), 'Copiado: partidas e problemas.'));
       on('t-ver', () => this.view(e['t-painel'].hidden)); on('t-prob', () => this.list(false)); on('t-tudo', () => this.list(true));
       on('t-anota', () => { const t = e['t-nota'].value.trim(); if (!t) return; const ok = CCR.LOG.reg('testador', 'anotacao', 'Anotação: ' + t, 'info'); e['t-diz'].textContent = ok ? 'Anotado no log.' : 'A gravação está desligada.'; if (ok) { e['t-nota'].value = ''; CCR.LOG.gravar(); } this.list(this.all); });
       // apagar pede um segundo toque
@@ -23,7 +22,7 @@
     }
     get log() { return this.g.dev.log; }
     open() { this.at['t-nome'].value = this.g.store.data.tester; this.clean(); this.refresh(); this.box.hidden = false; }
-    clean() { const e = this.at; this.sure = false; e['t-apaga'].textContent = 'Apagar log'; e['t-texto'].hidden = e['t-abre'].hidden = true; e['t-diz'].textContent = ''; this.view(false); }
+    clean() { const e = this.at; this.sure = false; e['t-apaga'].textContent = 'Apagar log'; e['t-texto'].hidden = true; e['t-diz'].textContent = ''; this.view(false); }
     /* ---------- o que aconteceu por baixo (log.js) ---------- */
     view(on) { const e = this.at; e['t-painel'].hidden = !on; e['t-ver'].setAttribute('aria-expanded', String(on)); e['t-ver'].textContent = on ? 'Esconder' : 'Ver o que aconteceu'; if (on) this.list(false); }
     list(all) {

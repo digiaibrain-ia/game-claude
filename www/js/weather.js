@@ -21,7 +21,7 @@
   }
   function begin(run, w) {
     w.s = 'on'; w.t = 0; w.in = w.live = false; w.len = K[KINDS[w.k]].len; w.things = [];
-    Object.assign(w, { pop: 0, free: 0, out: 0, left: false, early: false, done: false, mag: 0, hen: 0, peck: 0, boosts: run.boosts });
+    Object.assign(w, { trickT: 0, trickN: 2, trickIn: 0.4, pop: 0, free: 0, out: 0, left: false, early: false, done: false, mag: 0, hen: 0, peck: 0, boosts: run.boosts });
     park(run, w);
   }
   /* Logo fora da tela, esperando o palhaço voltar para perto. A faixa é reta: a altura se mede pelo ponto mais alto da pista embaixo dela. */
@@ -43,12 +43,12 @@
     run.emit('weather', k);
   }
   function finish(run, w) {
-    w.s = 'wait'; w.things = []; w.mag = w.hen = 0; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não entrou nela: tenta de novo logo adiante
+    w.s = 'wait'; w.things = []; w.mag = w.hen = w.trickT = 0; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não entrou nela: tenta de novo logo adiante
     w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]);
   }
 
-  /* Atrás do carrinho do assalto: a corrente espera, senão levaria o palhaço para longe dele. */
-  const busy = run => !!run.heist && run.heist.s === 'chase';
+  /* Atrás do carrinho do assalto a corrente espera, senão levaria o palhaço para longe dele. */
+  const busy = run => (!!run.heist && run.heist.s === 'chase') || (!!run.tw && run.tw.s !== 'wait');      // nem junto com o furacão
   /* Bateu numa coisa do vento. Nunca acaba a corrida. */
   function hit(run, w, o) {
     const b = run.body, T = K.odd[o.k]; o.on = false; o.t = 0; o.vx = b.vx * 0.6 + 200; o.vy = -500;
@@ -68,7 +68,7 @@
     const k = KINDS[w.k], D = K[k];
     if (!w.in && (!fly || busy(run) || b.y < w.y - K.half - K.over)) { if (!run.over) park(run, w); return; }
     if (!w.live) show(run, w);
-    w.t += dt; w.free -= dt;
+    w.t += dt; w.free -= dt; w.trickT -= dt;
     for (const o of w.things) { o.t += dt; if (o.on) o.x -= K.drift * dt; else { o.x += o.vx * dt; o.y += o.vy * dt; o.vy += 900 * dt; } }
     if (w.t > K.time || b.x > w.x + w.len + 900 || b.x < w.x - 2600) { finish(run, w); return; }
 
@@ -94,6 +94,8 @@
     }
     if (!w.in) { w.in = true; w.early = b.x < w.x + w.len * 0.35; run.emit('weather-in', k, b.x, b.y); }
     w.out = 0;
+    // o show: pirueta, pose de surfista e mortal duplo, em rodízio
+    w.trickIn -= dt; if (w.trickIn <= 0) { const T = K.trick; w.trickIn = T.every; w.trickT = T.dur; w.trickN = (w.trickN + 1) % 3; run.gain(T.stars * run.bonus, b.x, b.y - 70); run.emit('stream-trick', w.trickN, b.x, b.y); }
     const fresh = 1 - 0.6 * run.wear;
     if (k === 'dust') { if (b.vx > D.to) b.vx = Math.max(D.to, b.vx - D.push * dt); }
     else if (b.vx < D.to) b.vx = Math.min(D.to, b.vx + D.push * fresh * dt);
@@ -107,5 +109,11 @@
     }
     b.touchT = Math.max(b.touchT, 0.1); b.wheelT = Math.max(b.wheelT, 0.1);
   }
-  CCR.weather = { KINDS, ODD, start, step };
+  /* Quanto o desenho do palhaço gira por causa do show (a física não muda). */
+  function spin(run) {
+    const w = run.sky; if (!w || w.s !== 'on' || !(w.trickT > 0) || run.held) return 0;
+    const q = 1 - w.trickT / K.trick.dur, turn = q * q * (3 - 2 * q) * Math.PI * 2;
+    return w.trickN === 0 ? turn : w.trickN === 2 ? -turn * 2 : -Math.sin(q * Math.PI) * 0.6 + Math.sin(q * 18) * 0.12;
+  }
+  CCR.weather = { KINDS, ODD, start, step, spin };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
