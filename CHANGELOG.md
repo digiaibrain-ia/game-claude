@@ -4,6 +4,10 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.29.0 (02/01/2027)
+- **Fugir da nave tocando:** com a nave perto, cada toque dá um pequeno desvio para o lado do dedo (até 14 por perseguição) e aparece "RISQUE PARA FUGIR!".
+- **Log:** segurar o dedo no espaço não conta mais como aviso do Gás.
+
 ## 0.28.0 (02/01/2027)
 - **Furacão Catarina:** agora persegue o palhaço por trás, sempre alcança e o joga nos planetas. Vem poucas vezes por corrida, nunca junto com a corrente, a polícia ou o assalto.
 - **Correntes de vento:** 60% mais longas, com mais estrelas e coisas, e o palhaço dá show lá dentro (pirueta, olé e mortal duplo).

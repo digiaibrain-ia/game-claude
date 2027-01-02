@@ -138,7 +138,7 @@
       escape: 5, ease: 1.8,
       /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
       heli: { up: 420, far: 290, v: [320, 500], reach: 86, grab: 0.5 },
-      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520, horn: 1.2, dry: 0.65 }
+      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520, horn: 1.2, dry: 0.65, dodge: { push: 120, cd: 0.15, max: 14, near: 600 } }
     },
     /* correntes de vento no céu: a primeira entre `first` px, outra a cada `every`; só começa com o palhaço abaixo de `low` px de altura,
        aparece `gap` px à frente e dura até `time` s. Espera quem está num brinquedo, no drone, no espaço ou mais de `over` px acima dela; quem

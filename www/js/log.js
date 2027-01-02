@@ -159,7 +159,7 @@
   /* Um quadro do jogo: conta os quadros e confere se o Gás apertado acelerou mesmo. */
   const quadro = tenta((g, dt) => {
     quadros++; tempo += dt;
-    const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas);
+    const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas && r.phase === 'FLYING');      // no espaço e no drone o Gás nem existe
     if (apertado) { gas = gas || { dedo: 0, uso: 0, desce: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; if (r.diving) gas.desce += dt; }
     else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s, desceu ${gas.desce.toFixed(1)} s`, gas.uso || gas.desce ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
   });

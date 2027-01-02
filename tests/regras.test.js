@@ -292,6 +292,11 @@ test('sem buzina: o risco dá um sopro fraco só no ar, sem virar voo sem fim', 
   const f = fly({ alt: 600, vx: 300 }), { run, b, w } = f; run.charges = 0; b.vx = 300; b.vy = 0; b.touchT = 1; run.boost(1, 0); assert.strictEqual(Math.round(b.vx), 300 + C.PUFF); assert(f.has('empty')); run.boostCd = 0; run.boost(1, 0); assert.strictEqual(Math.round(b.vx), 300 + C.PUFF);
   run.puffCd = run.boostCd = 0; b.place(3000, w.terrain.base(3000) - FOOT); b.vx = 300; b.touchT = 0; run.boost(1, 0); assert.strictEqual(b.vx, 300);
 });
+test('nave: tocar desvia um pouco para o lado do dedo, com limite, e só com ela por perto', () => {
+  const f = fly({ alt: 14000 }), { run, b } = f, D = C.POLICE.ship.dodge; CCR.police.start(run); run.phase = 'SPACE_PINBALL'; assert.strictEqual(CCR.police.dodge(run, 1, 0), false);
+  Object.assign(run.police, { s: 'chase', k: 'ship', x: b.x - 200, y: b.y, dodges: 0, dodgeAt: 0 }); const vx = b.vx; assert(CCR.police.dodge(run, 5, 0) && Math.abs(b.vx - vx - D.push) < 1e-6 && f.has('dodge')); assert.strictEqual(CCR.police.dodge(run, 1, 0), false, 'sem pausa');
+  let n = 1; for (let i = 0; i < 40; i++) { run.t += 1; if (CCR.police.dodge(run, 0, -1)) n++; } assert.strictEqual(n, D.max); run.police.dodges = 0; run.police.x = b.x - D.near - 50; run.t += 1; assert.strictEqual(CCR.police.dodge(run, 1, 0), false, 'de longe');
+});
 test('nave: sem buzina ela alivia e a buzina volta antes', () => {
   const back = chase => { const f = fly({ alt: 14000 }), { run } = f; CCR.police.start(run); run.phase = 'SPACE_PINBALL'; run.charges = 0; if (chase) Object.assign(run.police, { s: 'chase', k: 'ship', x: f.b.x - 300, y: f.b.y }); let t = 0; while (!run.charges && t < 4) { run.step(DT); run.police.grab = 0; if (chase) run.police.x = f.b.x - 300; t += DT; } return t; };
   assert(back(true) < 1.35 && back(false) > 1.4, back(true) + ' ' + back(false));

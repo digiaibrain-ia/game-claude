@@ -120,6 +120,7 @@
         else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      dodge(x, y, n) { sound.tap(); g.buzz(10); g.rider.impact(220, true); parts.ring(x, y, 10, 70, 0.25, 8, CREAM); if (n % 5 === 1) parts.shout('RISQUE PARA FUGIR!', 28, YELLOW, 1.2); },
       'stream-trick'(n, x, y) {
         const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK]][n];
         sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);

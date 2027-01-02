@@ -20,7 +20,7 @@
   const free = run => !run.held && run.drone.mode !== 'lift' && !run.sos && !run.drone.rescue && !run.over;
   /* Quem estreia ganha folga; quem já despistou nesta corrida enfrenta uma polícia mais rápida. */
   const pace = (run, p) => (run.first ? 0.85 : 1) * Math.min(P.smart.max, 1 + P.smart.step * p.wins);
-  const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.swap = 0; p.said = false; };
+  const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.dodges = 0; p.dodgeAt = 0; p.swap = 0; p.said = false; };
   /* Troca de piloto no meio da perseguição; sobram alguns segundos para ele aparecer na tela. */
   function swap(run, p, k, t) {
     if (p.k === 'car') { p.y -= 200; p.vy = -300; } p.k = k; p.t = Math.min(p.t, t); p.grab = p.swap = 0; if (k === 'ship') p.flew = true;
@@ -101,5 +101,13 @@
     b.x = lerp(H.x0, c ? p.x - 46 : p.x, q); b.y = lerp(H.y0, c ? p.y - 118 : p.y + 128, q);
   }
 
-  CCR.police = { start, alarm, step, hold };
+  /* Toque na tela com a nave perto: um desvio curto para o lado do dedo, no máximo `max` por perseguição. */
+  function dodge(run, dx, dy) {
+    const p = run.police, b = run.body, D = P.ship.dodge, len = Math.hypot(dx, dy);
+    if (!p || p.s !== 'chase' || p.k !== 'ship' || run.phase !== 'SPACE_PINBALL' || run.galaxy || run.held || run.over || !(len > 0)) return false;
+    if (p.dodges >= D.max || run.t < p.dodgeAt || Math.hypot(p.x - b.x, p.y - b.y) > D.near) return false;
+    p.dodges++; p.dodgeAt = run.t + D.cd; b.vx += dx / len * D.push; b.vy += dy / len * D.push; run.emit('dodge', b.x, b.y, p.dodges);
+    return true;
+  }
+  CCR.police = { start, alarm, step, hold, dodge };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

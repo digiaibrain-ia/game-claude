@@ -99,7 +99,7 @@
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); else CCR.police.dodge(g.run, x - g.view.sx(g.run.body.x), y - g.view.sy(g.run.body.y)); }      // toque curto: desvia da nave
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 

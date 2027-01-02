@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.28.0">
+<meta name="version" content="0.29.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -930,7 +930,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   /* Um quadro do jogo: conta os quadros e confere se o Gás apertado acelerou mesmo. */
   const quadro = tenta((g, dt) => {
     quadros++; tempo += dt;
-    const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas);
+    const r = g.run, apertado = !!(g.inRun && !g.robot && !g.paused && r.gas && r.phase === 'FLYING');      // no espaço e no drone o Gás nem existe
     if (apertado) { gas = gas || { dedo: 0, uso: 0, desce: 0, fase: r.phase }; gas.dedo += dt; if (r.gassing) gas.uso += dt; if (r.diving) gas.desce += dt; }
     else if (gas) { if (gas.dedo >= 0.6) reg('controle', 'gas', `Gás: dedo ${gas.dedo.toFixed(1)} s, acelerou ${gas.uso.toFixed(1)} s, desceu ${gas.desce.toFixed(1)} s`, gas.uso || gas.desce ? 'ok' : 'aviso', { fase: gas.fase }); gas = null; }
   });
@@ -949,7 +949,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.28.0';
+  CCR.VERSION = '0.29.0';
   CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
@@ -1094,7 +1094,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       escape: 5, ease: 1.8,
       /* helicóptero: assume quando o palhaço passa de `up` px de altura. Nave: no espaço, com raio de alcance `beam` e força `pull` */
       heli: { up: 420, far: 290, v: [320, 500], reach: 86, grab: 0.5 },
-      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520, horn: 1.2, dry: 0.65 }
+      ship: { delay: 6, first: 12, from: 420, far: 330, time: 12, v: [300, 460], reach: 86, grab: 0.6, beam: 240, pull: 520, horn: 1.2, dry: 0.65, dodge: { push: 120, cd: 0.15, max: 14, near: 600 } }
     },
     /* correntes de vento no céu: a primeira entre `first` px, outra a cada `every`; só começa com o palhaço abaixo de `low` px de altura,
        aparece `gap` px à frente e dura até `time` s. Espera quem está num brinquedo, no drone, no espaço ou mais de `over` px acima dela; quem
@@ -3010,7 +3010,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const free = run => !run.held && run.drone.mode !== 'lift' && !run.sos && !run.drone.rescue && !run.over;
   /* Quem estreia ganha folga; quem já despistou nesta corrida enfrenta uma polícia mais rápida. */
   const pace = (run, p) => (run.first ? 0.85 : 1) * Math.min(P.smart.max, 1 + P.smart.step * p.wins);
-  const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.swap = 0; p.said = false; };
+  const begin = p => { p.s = 'chase'; p.t = 0; p.grab = 0; p.dodges = 0; p.dodgeAt = 0; p.swap = 0; p.said = false; };
   /* Troca de piloto no meio da perseguição; sobram alguns segundos para ele aparecer na tela. */
   function swap(run, p, k, t) {
     if (p.k === 'car') { p.y -= 200; p.vy = -300; } p.k = k; p.t = Math.min(p.t, t); p.grab = p.swap = 0; if (k === 'ship') p.flew = true;
@@ -3091,7 +3091,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     b.x = lerp(H.x0, c ? p.x - 46 : p.x, q); b.y = lerp(H.y0, c ? p.y - 118 : p.y + 128, q);
   }
 
-  CCR.police = { start, alarm, step, hold };
+  /* Toque na tela com a nave perto: um desvio curto para o lado do dedo, no máximo `max` por perseguição. */
+  function dodge(run, dx, dy) {
+    const p = run.police, b = run.body, D = P.ship.dodge, len = Math.hypot(dx, dy);
+    if (!p || p.s !== 'chase' || p.k !== 'ship' || run.phase !== 'SPACE_PINBALL' || run.galaxy || run.held || run.over || !(len > 0)) return false;
+    if (p.dodges >= D.max || run.t < p.dodgeAt || Math.hypot(p.x - b.x, p.y - b.y) > D.near) return false;
+    p.dodges++; p.dodgeAt = run.t + D.cd; b.vx += dx / len * D.push; b.vy += dy / len * D.push; run.emit('dodge', b.x, b.y, p.dodges);
+    return true;
+  }
+  CCR.police = { start, alarm, step, hold, dodge };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -4315,7 +4323,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const TOYS = ['cannon', 'trapeze', 'ring'], PICK = { horn: 1, spray: 1, gift: 1, star: 1 };
   /* Acontecimentos que contam como diversão, e o tipo de brinquedo de cada um. */
   const JOY = {
-    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-swap': 'policia', 'weather-in': 'clima', 'hail-pop': 'clima', 'stream-hit': 'clima', 'stream-bonus': 'clima', surf: 'clima', 'stream-trick': 'clima', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
+    'cannon-in': 'canhao', wind: 'vento', 'wind-pass': 'vento', 'gully-in': 'ribanceira', 'gully-over': 'ribanceira', 'twister-in': 'furacao', 'police-start': 'policia', 'police-swap': 'policia', 'weather-in': 'clima', 'hail-pop': 'clima', 'stream-hit': 'clima', 'stream-bonus': 'clima', surf: 'clima', dodge: 'policia', 'stream-trick': 'clima', 'police-away': 'policia', 'heist-booth': 'assalto', 'heist-hit': 'assalto', 'heist-win': 'assalto', 'heist-pin': 'atropelo', 'heist-boom': 'barril', 'heist-tent': 'tenda', 'trapeze-in': 'trapezio', ring: 'aro', tent: 'tenda', tramp: 'cama', barrel: 'barril', keg: 'barril', popcorn: 'pipoca', cow: 'atropelo', fence: 'atropelo', crates: 'atropelo', lona: 'lona', 'swirl-in': 'redemoinho', 'rock-top': 'pedra', rock: 'pedra', bonk: 'pedra', 'cart-in': 'carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco', party: 'confete', dodge: 'salto', hoop: 'argola', ticket: 'ingresso', crest: 'colina', hydrant: 'hidrante', ramp: 'rampa',
     boost: 'buzina', refill: 'recarga', gift: 'presente', grab: 'drone', planet: 'planeta', rescue: 'socorro', galaxy: 'galaxia', gem: 'diamante', sat: 'satelite', junk: 'sucata', meteor: 'meteoro', link: 'constelacao', constel: 'constelacao', flip: 'mortal', launch: 'largada'
   };
   const QUIET = 4;                                            // segundos sem nada acontecer até contar como tempo morto
@@ -7737,6 +7745,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         else parts.confetti(x, y, 20, PI, 1.2, 600);
       },
       'hail-pop'(x, y) { sound.corn(); g.rider.impact(300, true); g.buzz(12); parts.corn(x, y, 8, 420); },
+      dodge(x, y, n) { sound.tap(); g.buzz(10); g.rider.impact(220, true); parts.ring(x, y, 10, 70, 0.25, 8, CREAM); if (n % 5 === 1) parts.shout('RISQUE PARA FUGIR!', 28, YELLOW, 1.2); },
       'stream-trick'(n, x, y) {
         const T = [['PIRUETA!', TEAL], ['OLÉ!', YELLOW], ['MORTAL DUPLO!', PINK]][n];
         sound.gust(); sound.perfect(); g.buzz(14); if (n === 1) g.rider.honk(0.8, -0.5); parts.text(T[0], x, y - 110, 30, T[1], 0.8); parts.confetti(x, y, 14, -PI / 2, PI, 520);
@@ -8201,7 +8210,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       if (f.fired || f.mode !== this.mode()) return;
       if (f.mode === 'LAUNCH' && f.swipe) this.fire(f, x, y, t);
       else if (f.mode === 'LAUNCH') { if (t - f.t0 < TAP) { g.run.holdCancel(); g.run.tap(); } else g.run.holdEnd(); }
-      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); }
+      else if (f.mode === 'FLYING') { if (Math.hypot(x - f.x0, y - f.y0) > FLICK_MIN) this.fire(f, x, y, t); else if (f.age >= C.GAS_T) g.run.gasLaunch(); else CCR.police.dodge(g.run, x - g.view.sx(g.run.body.x), y - g.view.sy(g.run.body.y)); }      // toque curto: desvia da nave
     }
     cancel(id) { const f = this.fingers.get(id); if (!f) return; this.fingers.delete(id); this.g.run.holdCancel(); this.g.run.steer(0); }
 
@@ -8835,7 +8844,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const COUNT = {
     push: 'toques', perfect: 'perfeitas', hop: 'pulos', boost: 'riscos', empty: 'riscos sem buzina', grab: 'drone', 'drone-call': 'drone chamado',
     'cannon-in': 'canhão', 'cannon-gold': 'canhão na mosca', 'trapeze-in': 'trapézio', ring: 'aro de fogo', tent: 'tenda', tramp: 'cama elástica', constel: 'constelação', planet: 'planeta',
-    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'weather-in': 'clima pegou', 'police-near': 'polícia encostou', 'police-swap': 'polícia trocou de veículo', 'hail-pop': 'quicou no vento de pipoca', 'stream-hit': 'bateu em coisa no vento', 'stream-bonus': 'pegou o ímã', surf: 'surfou o vento', 'stream-trick': 'show no vento', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
+    sat: 'satélite', junk: 'lixo', meteor: 'meteoro', gold: 'canhão dourado visto', galaxy: 'galáxia', gem: 'diamante', 'swipe-gold': 'risco dourado', 'wind-pass': 'furou o vento', 'close-call': 'quase deu ruim', 'roof-cannon': 'canhão no teto', 'heist-start': 'assalto', 'gully-in': 'caiu na ribanceira', 'gully-over': 'pulou a ribanceira', 'twister-in': 'furacão', 'police-start': 'perseguição da polícia', 'police-away': 'despistou a polícia', busted: 'preso', weather: 'clima', 'weather-in': 'clima pegou', 'police-near': 'polícia encostou', 'police-swap': 'polícia trocou de veículo', 'hail-pop': 'quicou no vento de pipoca', 'stream-hit': 'bateu em coisa no vento', 'stream-bonus': 'pegou o ímã', surf: 'surfou o vento', dodge: 'desviou tocando', 'stream-trick': 'show no vento', 'heist-hit': 'batida no carrinho', 'heist-win': 'dinheiro recuperado', sos: 'socorro oferecido', rescue: 'socorro aceito', cow: 'vaca', card: 'carta', 'ferris-in': 'roda-gigante', 'globe-in': 'globo da morte', popcorn: 'pipoca', keg: 'barril no ar', barrel: 'barril', lona: 'lona', 'swirl-in': 'redemoinho', 'booth-in': 'cabine', bonk: 'pedra na cara', 'rock-top': 'pulou na pedra', rock: 'pedra esmagada', 'cart-in': 'carona no carrinho', fan: 'ventilador', comet: 'cometa', 'hole-in': 'buraco de gravidade', party: 'chuva de confete', nails: 'pregos', ouch: 'pisou nos pregos', snap: 'armadilha', dodge: 'salto por cima', hoop: 'argola', ticket: 'ingresso dourado', break: 'desmontou', fence: 'cerca', crates: 'caixas', boing: 'pulos de mola', 'booth-in': 'cabine', 'booth-swap': 'trocou de veículo', 'gas-launch': 'lançou ao soltar', hydrant: 'hidrante', crest: 'decolou na colina', flip: 'mortais', wear: 'rodinhas quentes', land: 'pousos'
   };
 
   /* "Ana Lúcia" vira idJogadorAnaLucia. */
