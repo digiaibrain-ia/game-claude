@@ -54,7 +54,7 @@
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.roofArmed = true; this.pressT = 0; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.puffCd = 0; this.roofArmed = true; this.pressT = 0; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -79,6 +79,15 @@
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
     get points() { return this.bonus * this.ticket; }
     get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
+    /* De quanto em quanto tempo volta uma buzina agora (0: não está recarregando). Com as rodinhas muito quentes
+       não volta: a corrida precisa acabar. */
+    get hornEvery() {
+      if (this.charges > 0 || this.over || this.galaxy || this.wear >= 0.7) return 0;
+      const chase = !!this.police && this.police.s === 'chase';
+      if (this.phase === 'SPACE_PINBALL') return chase && this.police.k === 'ship' ? CCR.CFG.POLICE.ship.horn : C.SPACE_HORN;
+      return chase && (this.phase === 'FLYING' || this.phase === 'DRONE_ASCENT') ? C.CHASE_HORN : 0;
+    }
+    get hornFill() { const e = this.hornEvery; return e ? Math.min(1, this.hornT / e) : 0; }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
@@ -192,7 +201,11 @@
       const len = Math.hypot(dx, dy);
       if (!(len > 0)) return false;
       dx /= len; dy /= len;
-      if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
+      if (this.charges <= 0 && !this.galaxy) {                       // sem buzina: só um sopro, para o dedo ter resposta
+        this.boostCd = 0.25; const b = this.body;
+        if (this.puffCd <= 0 && this.wear < 0.7 && !this.held && b.touchT > 0.1) { b.vx += dx * C.PUFF; b.vy += dy * C.PUFF; this.puffCd = C.PUFF_CD; }
+        this.emit('empty', dx, dy); return false;
+      }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
       this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
@@ -217,13 +230,13 @@
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
-      this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
+      this.puffCd -= dt; this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
       if (this.themes.cannon) this.roofCannon(dt);
       this.holdGas = this.gas ? this.holdGas + dt : 0;
-      // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
-      if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {
-        this.hornT += dt; if (this.hornT >= (this.police && this.police.s === 'chase' && this.police.k === 'ship' ? CCR.CFG.POLICE.ship.horn : C.SPACE_HORN)) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); }
-      } else this.hornT = 0;
+      // sem buzina nenhuma, no espaço ou com a polícia atrás, volta uma de tempos em tempos
+      const every = this.hornEvery;
+      if (every) { this.hornT += dt; if (this.hornT >= every) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); } }
+      else this.hornT = 0;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);

@@ -29,7 +29,7 @@ test('Galáxia: canhão dourado é raro, leva lá, dura 18 s, paga e devolve ao 
     run.start({ seed: s * 131, levels: { wheels: 3, horns: 3, bounce: 3, aero: 3, drone: 3 } }); const bot = new CCR.AutoPlayer(run, s, 1); let n = 0, charges = null;
     while (!run.over && n++ < 40000) { bot.step(DT); run.step(DT); if (run.galaxy) { assert.strictEqual(run.points % K.mult, 0); if (charges === null) charges = run.charges; assert(run.charges >= charges, 'gastou buzina na Galáxia'); assert(Math.abs(run.body.y - K.y) < K.half + 500, 'fugiu da faixa: ' + run.body.y); assert(!run.over); } }
     assert(run.over, 'não terminou ' + s); assert(ev.filter(e => e === 'galaxy').length <= 1); if (ev.includes('gold')) saw++;
-    if (ev.includes('galaxy')) { went++; assert(Math.abs(used - K.time) < 0.3, 'durou ' + used); assert(stars > 30, 'rendeu pouco: ' + stars); assert(!run.galaxy && !run.world.items.some(i => i.k === 'gem'), 'sobrou diamante'); }
+    if (ev.includes('galaxy')) { went++; assert(Math.abs(used - K.time) < 0.3, 'durou ' + used); assert(stars > 30, 'rendeu pouco: ' + stars); assert(!run.galaxy && !run.world.items.some(i => i.k === 'gem' && !i.wind), 'sobrou diamante'); }
   }
   assert(saw > 15 && saw < 40 && went > saw * 0.6, `viu ${saw}, entrou ${went} de 60`);
 });

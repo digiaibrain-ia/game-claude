@@ -28,6 +28,10 @@
       line(c, x, y, x + L, y, 7, ink); const tip = dir > 0 ? x + L : x; line(c, tip, y, tip - 18 * dir, y - 12, 6, ink); line(c, tip, y, tip - 18 * dir, y + 12, 6, ink);
     }
     c.restore();
+    // o nome do fenômeno, escrito ao longo da faixa
+    c.save(); c.font = '800 40px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.fillStyle = CREAM;
+    for (let x = w.x + 300; x < w.x + w.len - 200; x += 760) if (x > a - 120 && x < b + 120) { c.strokeText(K[k].name, x, w.y + H - 34); c.fillText(K[k].name, x, w.y + H - 34); }
+    c.restore();
     // o tempero de cada uma
     for (let n = Math.floor((a - speed * 0.7) / 90); n * 90 + speed * 0.7 < b; n++) {
       const x = n * 90 + speed * 0.7, y = w.y + (mod(n * 61, 200) - 100) / 100 * (H - 10); if (x < w.x || x > w.x + w.len) continue;

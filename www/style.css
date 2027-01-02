@@ -490,3 +490,6 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 @media (max-height: 640px) { #menu.meio .quem { display: none; } }
 @media (orientation: landscape) and (max-width: 600px) { #menu .par .bt { font-size: 15px; padding: 0 3px; } }
 @media (orientation: landscape) and (max-height: 340px) { #menu.meio .recorde { display: none; } }
+/* sem buzina: as silhuetas piscam em vermelho; a primeira vai enchendo quando há recarga */
+#h-buz.vazio .vazia { animation: semBuzina .6s steps(1) infinite; }
+@keyframes semBuzina { 50% { filter: drop-shadow(0 0 5px #ff2338) drop-shadow(0 0 3px #ff2338); transform: scale(1.12); } }

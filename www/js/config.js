@@ -102,8 +102,9 @@
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     /* Gás segurado no alto: depois de DIVE_T s mergulha (DIVE px/s², até DIVE_V px/s) para achar a pista.
-       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s. */
-    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 2.5,
+       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s; perto do chão, só com a polícia atrás, a cada CHASE_HORN s.
+       Riscar sem buzina solta um sopro de PUFF px/s (só no ar, uma vez a cada PUFF_CD s). */
+    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 1.5, CHASE_HORN: 3, PUFF: 60, PUFF_CD: 0.5,
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
        Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
@@ -145,17 +146,17 @@
        `reach`, chance de diamante `gem` e de carta `card`; `surf`: prêmio por atravessar inteira. Cada tipo: comprimento, `push` e velocidade `to`. */
     WEATHER: {
       first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 14,
-      high: 470, half: 150, mouth: 380, grip: 5, center: 2.4, free: 1.2, drift: 40,
+      high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
       things: 5, stars: 14, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
         vaca: { up: 520, stars: 5, free: 0.7 }, piano: { stars: 12 }, privada: { push: 380, stars: 4 },
         galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
       },
-      soda: { len: 3400, push: 900, to: 950 },
-      dust: { len: 2800, push: 420, to: 300 },
-      hail: { len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
-      fog: { len: 2900, push: 400, to: 650 }
+      soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 3400, push: 900, to: 950 },
+      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 2800, push: 420, to: 300 },
+      hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
+      fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 2900, push: 400, to: 650 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */

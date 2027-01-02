@@ -273,9 +273,17 @@ test('corrente: espera quem está num brinquedo, no drone ou no espaço, e volta
   run.held = { k: 'nada' }; for (let i = 0; i < 40 / DT; i++) CCR.weather.step(run, DT); assert(s.s === 'on' && !f.has('weather') && s.x > b.x); run.held = null; run.phase = 'SPACE_PINBALL'; CCR.weather.step(run, DT); assert(s.s === 'on' && !f.has('weather'));
   run.phase = 'FLYING'; CCR.weather.step(run, DT); assert(f.has('weather')); s.x = b.x - 9000; CCR.weather.step(run, DT); assert(s.s === 'wait' && s.next - b.x <= C.WEATHER.retry);
 });
+test('sem buzina: com a polícia atrás uma volta sozinha perto do chão; sem ela, não', () => {
+  const go = chase => { const f = fly({ alt: 600 }), { run, b, w } = f; CCR.police.start(run); run.charges = 0; if (chase) Object.assign(run.police, { s: 'chase', k: 'heli', x: b.x - 900, y: b.y }); for (let i = 0; i < (C.CHASE_HORN + 0.3) / DT; i++) { b.place(6000, w.terrain.base(6000) - 600); run.step(DT); run.police.grab = 0; if (chase) { run.police.x = b.x - 900; run.police.y = b.y; } } return run.charges; };
+  assert.strictEqual(go(true), 1); assert.strictEqual(go(false), 0);
+});
+test('sem buzina: o risco dá um sopro fraco só no ar, sem virar voo sem fim', () => {
+  const f = fly({ alt: 600, vx: 300 }), { run, b, w } = f; run.charges = 0; b.vx = 300; b.vy = 0; b.touchT = 1; run.boost(1, 0); assert.strictEqual(Math.round(b.vx), 300 + C.PUFF); assert(f.has('empty')); run.boostCd = 0; run.boost(1, 0); assert.strictEqual(Math.round(b.vx), 300 + C.PUFF);
+  run.puffCd = run.boostCd = 0; b.place(3000, w.terrain.base(3000) - FOOT); b.vx = 300; b.touchT = 0; run.boost(1, 0); assert.strictEqual(b.vx, 300);
+});
 test('nave: sem buzina ela alivia e a buzina volta antes', () => {
   const back = chase => { const f = fly({ alt: 14000 }), { run } = f; CCR.police.start(run); run.phase = 'SPACE_PINBALL'; run.charges = 0; if (chase) Object.assign(run.police, { s: 'chase', k: 'ship', x: f.b.x - 300, y: f.b.y }); let t = 0; while (!run.charges && t < 4) { run.step(DT); run.police.grab = 0; if (chase) run.police.x = f.b.x - 300; t += DT; } return t; };
-  assert(back(true) < 1.4 && back(false) > 2.3, back(true) + ' ' + back(false));
+  assert(back(true) < 1.35 && back(false) > 1.4, back(true) + ' ' + back(false));
 });
 test('polícia: fica à vista na pista e segue o palhaço no drone e no espaço', () => {
   const f = chased({}, 1100), { run, b } = f; f.go(4); assert(run.police.s === 'chase' && b.x - run.police.x <= C.POLICE.far + 40, 'ficou longe: ' + (b.x - run.police.x));

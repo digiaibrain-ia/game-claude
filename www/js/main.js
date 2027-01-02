@@ -302,6 +302,7 @@
       v.z = m.z * (1 + m.punch);
       const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
+      if (this.state === 'FLYING') m.y = Math.min(m.y, b.y + 0.4 * v.h / v.z);      // subindo alto, ele nunca passa do topo
       const q = m.shake * m.shake * 26 / v.z, n = this.stateT * 47 + this.t * 31;
       v.x = m.x + q * (Math.sin(n) + Math.sin(n * 1.73 + 1)) * 0.5; v.y = m.y + q * (Math.cos(n * 1.19) + Math.sin(n * 2.31 + 2)) * 0.5;
       this.bounds();

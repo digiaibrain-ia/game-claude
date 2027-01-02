@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.26.0">
+<meta name="version" content="0.27.0">
 <title>Clown Chaos Rider</title>
 <meta name="claude:search" content="Jogo arcade de lançamento para celular, com som: um palhaço ou uma palhaça desce a ladeira, decola numa mega-rampa, voa riscando o dedo na tela, pega carona num Super Drone até o espaço e volta quicando em planetas como num pinball. Tem garagem de veículos, oficina de melhorias, Loja VIP de pacotes (simulada no navegador) e progresso salvo no aparelho. Visual de circo em cores fortes, com contorno grosso de desenho animado.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -505,6 +505,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 @media (max-height: 640px) { #menu.meio .quem { display: none; } }
 @media (orientation: landscape) and (max-width: 600px) { #menu .par .bt { font-size: 15px; padding: 0 3px; } }
 @media (orientation: landscape) and (max-height: 340px) { #menu.meio .recorde { display: none; } }
+/* sem buzina: as silhuetas piscam em vermelho; a primeira vai enchendo quando há recarga */
+#h-buz.vazio .vazia { animation: semBuzina .6s steps(1) infinite; }
+@keyframes semBuzina { 50% { filter: drop-shadow(0 0 5px #ff2338) drop-shadow(0 0 3px #ff2338); transform: scale(1.12); } }
 </style>
 <noscript><style>#parado { animation-delay: 0s; }</style></noscript>
 </head>
@@ -918,7 +921,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     if (g.iap) { const buy = g.iap.buy.bind(g.iap); g.iap.buy = id => { reg('loja', 'compra', 'Compra pedida: ' + corta(id, 40), 'info'); return buy(id).then(r => { reg('loja', 'compra', 'Compra ' + corta(id, 40) + ': ' + r.status, r.status === 'ok' ? 'ok' : r.status === 'error' ? 'falha' : 'aviso'); return r; }); }; }
   });
   /* Quem perseguiu e qual clima foi: entra no texto do acontecimento. */
-  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'refrigerante', dust: 'serragem', hail: 'pipoca', fog: 'algodão', vaca: 'vaca de boia', piano: 'piano', privada: 'privada', galinha: 'galinha', cama: 'cama', dentadura: 'dentadura' };
+  const QUAL = { car: 'viatura', heli: 'helicóptero', ship: 'nave', soda: 'El Niño', dust: 'Minuano', hail: 'Alísios', fog: 'La Niña', vaca: 'vaca de boia', piano: 'piano', privada: 'privada', galinha: 'galinha', cama: 'cama', dentadura: 'dentadura' };
   const evento = tenta((nome, a) => {
     if (jogo && jogo.robot) return;
     if (BARULHO[nome]) { conta.barulho++; return; }
@@ -947,8 +950,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 (function (root) {
   'use strict';
   const CCR = root.CCR = root.CCR || {};
-  CCR.VERSION = '0.26.0';
-  CCR.VERSION_DATE = '01/01/2027';
+  CCR.VERSION = '0.27.0';
+  CCR.VERSION_DATE = '02/01/2027';
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 </script>
 <script>
@@ -1056,8 +1059,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* soltar o dedo depois de acelerar no chão lança sozinho, sem gastar buzina: tempo mínimo (s), subida e avanço (px/s), espera (s) */
     /* planetas: chance de jogar para cima mesmo quicando por baixo, e giro aleatório do quique (rad) */
     /* Gás segurado no alto: depois de DIVE_T s mergulha (DIVE px/s², até DIVE_V px/s) para achar a pista.
-       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s. */
-    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 2.5,
+       No espaço, sem buzina nenhuma, volta 1 a cada SPACE_HORN s; perto do chão, só com a polícia atrás, a cada CHASE_HORN s.
+       Riscar sem buzina solta um sopro de PUFF px/s (só no ar, uma vez a cada PUFF_CD s). */
+    DIVE_T: 0.2, DIVE: 3200, DIVE_V: 1400, SPACE_HORN: 1.5, CHASE_HORN: 3, PUFF: 60, PUFF_CD: 0.5,
     PLANET_UP: 0.6, PLANET_JITTER: 0.7,
     /* risco no ar: o impulso vai no ângulo do dedo e o comprimento do risco dá a força (SWIPE_MIN a SWIPE_MAX).
        Vermelho: mais força, menos distância. Dentro das janelas (graus: 90 é para cima, 270 para baixo) a seta
@@ -1099,17 +1103,17 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
        `reach`, chance de diamante `gem` e de carta `card`; `surf`: prêmio por atravessar inteira. Cada tipo: comprimento, `push` e velocidade `to`. */
     WEATHER: {
       first: [1000, 1900], every: [6500, 9500], retry: 900, low: 900, gap: 620, over: 500, time: 14,
-      high: 470, half: 150, mouth: 380, grip: 5, center: 2.4, free: 1.2, drift: 40,
+      high: 564, half: 180, mouth: 456, grip: 5, center: 2.4, free: 1.2, drift: 40,
       things: 5, stars: 14, magnet: 5, reach: 430, gem: 0.18, card: 0.25, surf: 60,
       odd: {
         r: 74,
         vaca: { up: 520, stars: 5, free: 0.7 }, piano: { stars: 12 }, privada: { push: 380, stars: 4 },
         galinha: { hen: 4, stars: 3 }, cama: { up: 720, stars: 4, free: 0.9 }, dentadura: { keep: 0.86, stars: 3 }
       },
-      soda: { len: 3400, push: 900, to: 950 },
-      dust: { len: 2800, push: 420, to: 300 },
-      hail: { len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
-      fog: { len: 2900, push: 400, to: 650 }
+      soda: { name: 'EL NIÑO', sub: 'corrente de refrigerante', len: 3400, push: 900, to: 950 },
+      dust: { name: 'MINUANO', sub: 'vento contra de serragem', len: 2800, push: 420, to: 300 },
+      hail: { name: 'ALÍSIOS', sub: 'vento de pipoca', len: 3000, push: 450, to: 720, every: 0.5, hop: 240, stars: 2 },
+      fog: { name: 'LA NIÑA', sub: 'vento de algodão-doce', len: 2900, push: 400, to: 650 }
     },
     GAS_LAUNCH: { min: 0.3, full: 1.1, up: 760, upV: 0.22, fwd: 260, cd: 0.7 },
     /* velocidade mínima para atropelar vacas, barracas, cercas e caixas */
@@ -3124,7 +3128,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     for (let i = 0; i < stars; i++) W.star(at(i / stars) + 40, w.y + Math.sin(i * 0.8) * K.half * 0.6, i % 6 === 5);
     const h = W.add('horn', at(0.3), w.y - K.half * 0.4); h.air = true; h.v = 1;
     w.things.push({ k: 'ima', x: at(0.18), y: w.y + K.half * 0.3, ph: 0, on: true, vx: 0, vy: 0, t: 0 });
-    if (r.chance(K.gem)) { const g = W.add('gem', at(0.8), w.y - K.half * 0.5); g.air = true; }
+    if (r.chance(K.gem)) { const g = W.add('gem', at(0.8), w.y - K.half * 0.5); g.air = g.wind = true; }
     if (r.chance(K.card)) { const c = W.add('card', at(0.62), w.y + K.half * 0.5); c.air = true; c.tint = r.int(0, CCR.UPGRADES.length - 1); }
     run.emit('weather', k);
   }
@@ -3167,7 +3171,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
 
     // subida de vento na entrada: da pista até a faixa
     if (b.x > w.x - 120 && b.x < w.x + K.mouth && b.y > w.y + K.half * 0.5 && w.free <= 0) {
-      b.vy = damp(b.vy, -clamp((b.y - w.y) * 2.6, 420, 1150), 9, dt); b.touchT = b.wheelT = 0.1;
+      b.vy = damp(b.vy, -clamp((b.y - w.y) * 2.6, 420, 920), 9, dt); b.touchT = b.wheelT = 0.1;
     }
     for (const o of w.things) if (o.on && Math.hypot(o.x - b.x, o.y - (b.y - 18)) < K.odd.r) hit(run, w, o);
 
@@ -3253,7 +3257,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.holding = false; this.holdT = 0; this.meter = 0;
       this.pushCd = 0; this.boostCd = 0; this.queued = 0;
       this.thrustT = 0; this.tx = this.ty = 0; this.floatT = 0;
-      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.roofArmed = true; this.pressT = 0; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
+      this.loot = { gems: 0, cards: {} }; this.gas = false; this.gasT = 0; this.holdGas = 0; this.hornT = 0; this.springT = 0; this.roofT = 0; this.puffCd = 0; this.roofArmed = true; this.pressT = 0; this.closeT = 0; this.launchCd = 0; this.fuel = C.FUEL; this.wreck = 0; this.wreckT = 0; this.wrecks = 0;
       this.spun = 0;                         // rotação acumulada no ar, para contar mortais
       this.gf = 1;                           // fração da gravidade no ponto atual
       this.combo = 0; this.comboBest = 0; this.mult = 1;
@@ -3278,6 +3282,15 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
     /* Por quanto cada estrela vale agora: combo do espaço e aro de fogo se multiplicam. */
     get points() { return this.bonus * this.ticket; }
     get bonus() { return (this.galaxy ? CCR.galaxy.G.mult : this.phase === 'SPACE_PINBALL' ? this.mult : 1) * (this.fireT > 0 ? CCR.CIRCUS.ring.mult : 1); }
+    /* De quanto em quanto tempo volta uma buzina agora (0: não está recarregando). Com as rodinhas muito quentes
+       não volta: a corrida precisa acabar. */
+    get hornEvery() {
+      if (this.charges > 0 || this.over || this.galaxy || this.wear >= 0.7) return 0;
+      const chase = !!this.police && this.police.s === 'chase';
+      if (this.phase === 'SPACE_PINBALL') return chase && this.police.k === 'ship' ? CCR.CFG.POLICE.ship.horn : C.SPACE_HORN;
+      return chase && (this.phase === 'FLYING' || this.phase === 'DRONE_ASCENT') ? C.CHASE_HORN : 0;
+    }
+    get hornFill() { const e = this.hornEvery; return e ? Math.min(1, this.hornT / e) : 0; }
     get grounded() { return this.body.touchT < 0.07; }
     /* Acelerando com o dedo parado no chão (sem gastar buzina). */
     /* Pouco acima da pista (colinas grandes soltam o palhaço o tempo todo): o gás ainda vale. */
@@ -3391,7 +3404,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       const len = Math.hypot(dx, dy);
       if (!(len > 0)) return false;
       dx /= len; dy /= len;
-      if (this.charges <= 0 && !this.galaxy) { this.boostCd = 0.25; this.emit('empty'); return false; }
+      if (this.charges <= 0 && !this.galaxy) {                       // sem buzina: só um sopro, para o dedo ter resposta
+        this.boostCd = 0.25; const b = this.body;
+        if (this.puffCd <= 0 && this.wear < 0.7 && !this.held && b.touchT > 0.1) { b.vx += dx * C.PUFF; b.vy += dy * C.PUFF; this.puffCd = C.PUFF_CD; }
+        this.emit('empty', dx, dy); return false;
+      }
       if (!this.galaxy) this.charges--;                             // na Galáxia a buzina não gasta
       this.boosts++; this.ballT = 0; this.lastK = k;
       this.boostCd = C.BOOST_CD;
@@ -3416,13 +3433,13 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       this.t += dt;
       this.pushCd -= dt; this.boostCd -= dt; this.streakT -= dt; this.wreckT -= dt; this.crestCd -= dt; this.breakCd -= dt; this.ballT = Math.max(0, this.ballT - dt);
       if (this.gassing) { this.fuel = Math.max(0, this.fuel - dt); this.gasT += dt; } else if (!this.gas) { this.gasT = Math.max(0, this.gasT - dt * 4); if (this.fuel < C.FUEL) this.fuel = Math.min(C.FUEL, this.fuel + C.FUEL_REGEN * dt); }      // solto o dedo, o fôlego volta aos poucos
-      this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
+      this.puffCd -= dt; this.launchCd -= dt; this.closeT -= dt; this.springT -= dt; this.roofT -= dt;
       if (this.themes.cannon) this.roofCannon(dt);
       this.holdGas = this.gas ? this.holdGas + dt : 0;
-      // no espaço ninguém fica sem buzina para sempre (com as rodinhas muito quentes, fica: a corrida precisa acabar)
-      if (this.phase === 'SPACE_PINBALL' && !this.galaxy && !this.over && this.charges <= 0 && this.wear < 0.7) {
-        this.hornT += dt; if (this.hornT >= (this.police && this.police.s === 'chase' && this.police.k === 'ship' ? CCR.CFG.POLICE.ship.horn : C.SPACE_HORN)) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); }
-      } else this.hornT = 0;
+      // sem buzina nenhuma, no espaço ou com a polícia atrás, volta uma de tempos em tempos
+      const every = this.hornEvery;
+      if (every) { this.hornT += dt; if (this.hornT >= every) { this.hornT = 0; this.charges = 1; this.emit('refill', 1, this.body.x, this.body.y, 'horn'); } }
+      else this.hornT = 0;
       if (this.streakT <= 0) this.streak = 0;
       if (this.fireT > 0) { this.fireT -= dt; if (this.fireT <= 0) this.emit('ring-end'); }
       this.wear = ease(C.WEAR_LO, C.WEAR_HI, this.t - this.healed);
@@ -6918,6 +6935,10 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       line(c, x, y, x + L, y, 7, ink); const tip = dir > 0 ? x + L : x; line(c, tip, y, tip - 18 * dir, y - 12, 6, ink); line(c, tip, y, tip - 18 * dir, y + 12, 6, ink);
     }
     c.restore();
+    // o nome do fenômeno, escrito ao longo da faixa
+    c.save(); c.font = '800 40px Grandstander, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.fillStyle = CREAM;
+    for (let x = w.x + 300; x < w.x + w.len - 200; x += 760) if (x > a - 120 && x < b + 120) { c.strokeText(K[k].name, x, w.y + H - 34); c.fillText(K[k].name, x, w.y + H - 34); }
+    c.restore();
     // o tempero de cada uma
     for (let n = Math.floor((a - speed * 0.7) / 90); n * 90 + speed * 0.7 < b; n++) {
       const x = n * 90 + speed * 0.7, y = w.y + (mod(n * 61, 200) - 100) / 100 * (H - 10); if (x < w.x || x > w.x + w.len) continue;
@@ -7586,6 +7607,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
   const PUFF = [SMOKE, ['#e08a4a', '#ffd9a0', CREAM], ['#ffc629', '#fff3b0', '#ffe45c'], ['#ff7ad0', '#7de9ff', '#ffe45c', '#b48bff']];
 
   CCR.juice = g => {
+    let emptyAt = -9;
     const { parts, sound } = g;
     const body = () => g.run.body;
     const feet = () => { const b = body(); return [b.x - Math.sin(b.a) * 30, b.y + Math.cos(b.a) * 30]; };
@@ -7616,7 +7638,11 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       spring() { sound.boing(); g.shake(0.12); },
       'roof-cannon'(x, y) { sound.cannon(); g.freeze(50); g.shake(0.6); g.punch(0.08); g.buzz([20, 30, 40]); parts.shout('CANHÃO!', 46, YELLOW, 0.9); parts.sparks(x, y, 22, PI, 0.8, 800); parts.smoke(x - 30, y, 14, PI, 0.5, 420, SMOKE, 30); },
       'close-call'(x, y, n) { sound.fanfare(); g.freeze(60); g.slowmo(0.2); g.shake(0.5); g.buzz([30, 40, 60]); g.blink('#ff8a1f', 0.3); parts.shout(`QUASE DEU RUIM! +${n}`, 38, YELLOW, 1.4); parts.ring(x, y, 20, 220, 0.45, 18, RED); },
-      empty() { sound.empty(); parts.text('Sem buzina!', body().x, body().y - 90, 22, CREAM, 0.7); g.ui.nudge('horns'); },
+      empty(dx, dy) {                                                  // o aviso não se repete a cada risco
+        const b = body(); g.ui.nudge('horns'); if (dx !== undefined) parts.smoke(b.x - dx * 40, b.y - dy * 40, 5, Math.atan2(-dy, -dx), 0.8, 220, SMOKE, 18);
+        if (g.clock - emptyAt < 1) return; emptyAt = g.clock; sound.empty(); g.buzz([40, 30, 40]); g.shake(0.2);
+        parts.text('SEM BUZINA!', b.x, b.y - 110, 38, RED, 0.9);
+      },
       refill(n, x, y) { sound.refill(); parts.text(n > 1 ? `+${n} BUZINAS!` : '+1 BUZINA!', x, y - 40, 26, TEAL, 1.1); parts.twinkle(x, y, 10, 260, TEAL); parts.ring(x, y, 12, 90, 0.3, 10, TEAL); g.ui.nudge('horns'); },
 
       /* ---------- brindes ---------- */
@@ -7679,8 +7705,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'gully-out'(x, y) { sound.boing(); sound.fling(); g.shake(0.4); g.punch(0.08); parts.shout('A REDE SALVOU!', 34, TEAL, 1.1); parts.ring(x, y, 16, 170, 0.35, 16, CREAM); },
       'gully-over'(x, y) { sound.perfect(); g.punch(0.06); g.buzz(20); parts.shout('PULOU A RIBANCEIRA!', 28, YELLOW, 1.1); parts.confetti(x, y, 22, -PI / 2, 1.2, 640); },
       weather(k) {
-        const W = { soda: ['CORRENTE DE REFRI!', '#ff9a5a'], dust: ['VENTO DE SERRAGEM!', '#ffcf7a'], hail: ['VENTO DE PIPOCA!', YELLOW], fog: ['VENTO DE ALGODÃO!', PINK] }[k];
-        sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(W[0], 28, W[1], 1.5);
+        const D = CCR.CFG.WEATHER[k], col = { soda: '#ff9a5a', dust: '#ffcf7a', hail: YELLOW, fog: PINK }[k];
+        sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout(`${D.name} À VISTA!`, 32, col, 1.6); g.later(0.5, () => parts.shout(D.sub, 20, CREAM, 1.4));
       },
       'weather-in'(k, x, y) {
         sound.gust(); g.rider.impact(500, true); g.shake(0.4); g.punch(0.08); parts.shout(k === 'dust' ? 'VENTO CONTRA!' : 'PEGOU A CORRENTE!', 32, CREAM, 1);
@@ -7697,8 +7723,8 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       'stream-bonus'(k, x, y) { sound.perfect(); g.punch(0.06); parts.shout('ÍMÃ DE CIRCO!', 34, YELLOW, 1.1); parts.ring(x, y, 20, 220, 0.45, 16, YELLOW); },
       surf(x, y, n) { sound.constel(); g.blink('#7de9ff', 0.3); g.punch(0.1); g.buzz([30, 30, 60]); parts.shout(`SURFOU O VENTO! +${n}`, 34, '#7de9ff', 1.5); parts.confetti(x, y, 44, -PI / 2, PI, 900); },
       'heist-back'() { sound.moo(); parts.shout('LÁ VAI ELE!', 32, YELLOW, 1); },
-      'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO À VISTA!', 32, k.color, 1.3); },
-      'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('FURACÃO!', 50, k.color, 1.2); },
+      'twister-see'(k) { sound.gust(); g.shake(0.25); g.buzz([15, 25, 15]); parts.shout('FURACÃO CATARINA!', 32, k.color, 1.4); g.later(0.5, () => parts.shout(k.name, 20, CREAM, 1.2)); },
+      'twister-in'(k) { sound.swirl(); sound.gust(); g.shake(0.6); g.rider.impact(700, false); g.buzz([20, 15, 20, 15, 20, 15, 40]); parts.shout('CATARINA PEGOU!', 38, k.color, 1.2); },
       'twister-out'(x, y) { sound.fling(); sound.barrel(); g.freeze(55); g.shake(0.8); g.punch(0.12); g.buzz([30, 20, 60]); parts.shout('UUUÔÔÔ!', 50, TEAL, 1.1); parts.confetti(x, y, 46, -PI / 3, 1.6, 1000); parts.ring(x, y, 20, 240, 0.42, 22, CREAM); },
       'police-start'(k) { sirenT = 0; g.shake(0.3); g.buzz([30, 30, 30, 30]); parts.shout({ heli: 'HELICÓPTERO! FUJA!', ship: 'NAVE DA POLÍCIA!' }[k] || 'POLÍCIA! FUJA!', k === 'car' ? 36 : 30, '#7db0ff', 1.5); },
       'police-swap'(k) { g.shake(0.2); g.buzz([20, 20, 20]); parts.shout(k === 'ship' ? 'NAVE DA POLÍCIA!' : 'HELICÓPTERO! FUJA!', 30, '#7db0ff', 1.3); },
@@ -8756,6 +8782,9 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
       }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
+      const dry = this.g.inRun && !r.over && !r.galaxy && r.charges <= 0, fill = Math.round(r.hornFill * 20) * 5, next = this.horns[0].lastElementChild;
+      if (L.dry !== dry) { L.dry = dry; e['h-buz'].classList.toggle('vazio', dry); }
+      if (L.f !== fill) { L.f = fill; next.style.clipPath = next.style.webkitClipPath = fill ? `inset(${100 - fill}% 0 0 0)` : ''; next.style.transition = fill ? 'none' : ''; }
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
@@ -9447,6 +9476,7 @@ h2 { font: 23px/1.05 var(--title); color: var(--cream); text-shadow: var(--conto
       v.z = m.z * (1 + m.punch);
       const free = b.y + m.oy, lim = m.gy - ((v.tall ? (this.state === 'LAUNCH' ? 0.69 : 0.75) : 0.78) - 0.5) * v.h / v.z;
       m.x = b.x + m.ox; m.y = lerp(free, softMin(free, lim, 60 / v.z), m.k);
+      if (this.state === 'FLYING') m.y = Math.min(m.y, b.y + 0.4 * v.h / v.z);      // subindo alto, ele nunca passa do topo
       const q = m.shake * m.shake * 26 / v.z, n = this.stateT * 47 + this.t * 31;
       v.x = m.x + q * (Math.sin(n) + Math.sin(n * 1.73 + 1)) * 0.5; v.y = m.y + q * (Math.cos(n * 1.19) + Math.sin(n * 2.31 + 2)) * 0.5;
       this.bounds();

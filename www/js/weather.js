@@ -38,7 +38,7 @@
     for (let i = 0; i < stars; i++) W.star(at(i / stars) + 40, w.y + Math.sin(i * 0.8) * K.half * 0.6, i % 6 === 5);
     const h = W.add('horn', at(0.3), w.y - K.half * 0.4); h.air = true; h.v = 1;
     w.things.push({ k: 'ima', x: at(0.18), y: w.y + K.half * 0.3, ph: 0, on: true, vx: 0, vy: 0, t: 0 });
-    if (r.chance(K.gem)) { const g = W.add('gem', at(0.8), w.y - K.half * 0.5); g.air = true; }
+    if (r.chance(K.gem)) { const g = W.add('gem', at(0.8), w.y - K.half * 0.5); g.air = g.wind = true; }
     if (r.chance(K.card)) { const c = W.add('card', at(0.62), w.y + K.half * 0.5); c.air = true; c.tint = r.int(0, CCR.UPGRADES.length - 1); }
     run.emit('weather', k);
   }
@@ -81,7 +81,7 @@
 
     // subida de vento na entrada: da pista até a faixa
     if (b.x > w.x - 120 && b.x < w.x + K.mouth && b.y > w.y + K.half * 0.5 && w.free <= 0) {
-      b.vy = damp(b.vy, -clamp((b.y - w.y) * 2.6, 420, 1150), 9, dt); b.touchT = b.wheelT = 0.1;
+      b.vy = damp(b.vy, -clamp((b.y - w.y) * 2.6, 420, 920), 9, dt); b.touchT = b.wheelT = 0.1;
     }
     for (const o of w.things) if (o.on && Math.hypot(o.x - b.x, o.y - (b.y - 18)) < K.odd.r) hit(run, w, o);
 

@@ -4,6 +4,12 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.27.0 (02/01/2027)
+- **Sem buzina agora se vê:** aviso grande "SEM BUZINA!", buzinas do topo piscando em vermelho e a próxima enchendo até voltar.
+- **Recarga:** no espaço volta em 1,5 s; com a polícia atrás, uma volta a cada 3 s perto do chão.
+- **Risco sem buzina:** solta um sopro fraco, só no ar.
+- **Corrente de vento:** 20% mais alta e 20% mais grossa, com o nome do fenômeno: El Niño, La Niña, Alísios e Minuano. O furacão se chama Catarina.
+
 ## 0.26.0 (01/01/2027)
 - **Correntes de vento:** o clima saiu da pista e virou uma faixa horizontal no céu, como uma corrente marítima. Uma subida de vento na entrada leva o palhaço até lá; riscar solta.
 - **Quatro tipos:** refrigerante (rápida), algodão-doce (mais estrelas), pipoca (pulinhos que pagam) e serragem (sopra contra).

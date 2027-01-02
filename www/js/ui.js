@@ -380,6 +380,9 @@
         const full = i < r.charges, was = !h.classList.contains('off'); h.hidden = i >= r.maxCharges; h.classList.toggle('off', !full);
         if (first) h.classList.remove('usa', 'ganha'); else if (full !== was) { h.classList.remove('usa', 'ganha'); void h.offsetWidth; h.classList.add(full ? 'ganha' : 'usa'); }
       }); e['h-buz'].setAttribute('aria-label', `Cargas de buzina: ${r.charges} de ${r.maxCharges}`); }
+      const dry = this.g.inRun && !r.over && !r.galaxy && r.charges <= 0, fill = Math.round(r.hornFill * 20) * 5, next = this.horns[0].lastElementChild;
+      if (L.dry !== dry) { L.dry = dry; e['h-buz'].classList.toggle('vazio', dry); }
+      if (L.f !== fill) { L.f = fill; next.style.clipPath = next.style.webkitClipPath = fill ? `inset(${100 - fill}% 0 0 0)` : ''; next.style.transition = fill ? 'none' : ''; }
       const help = r.sos > 0 && !r.over; if (e['b-sos'].hidden === help) e['b-sos'].hidden = !help; if (help) e['b-sos'].lastElementChild.style.width = Math.max(0, r.sos / 3 * 100) + '%';
       const gb = e['b-gas'], gasOk = this.g.inRun && r.phase === 'FLYING' && !r.over && !r.galaxy && !r.held;
       if (gb.hidden === gasOk) gb.hidden = !gasOk;
