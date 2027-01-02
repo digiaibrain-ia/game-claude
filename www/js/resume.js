@@ -36,7 +36,7 @@
     /* Guarda a corrida de agora. Na ladeira ainda não há o que perder; a do robô não conta. */
     take() {
       const g = this.g, r = g.run; this.wait = EVERY; if (!g.counting || !g.inRun || r.over || r.phase === 'LAUNCH') return;
-      this.data = { v: 1, when: Date.now(), seed: g.seed, veh: r.veh.id, levels: r.levels, first: r.first, pro: r.pro, gifts: r.world.gifts, owned: r.owned, banked: g.banked, loot: r.loot, tally: g.tally, done: g.done, run: r.snapshot(), log: g.dev ? g.dev.log.snapshot() : null };
+      this.data = { v: 1, when: Date.now(), seed: g.seed, veh: r.veh.id, levels: r.levels, first: r.first, phase: r.feat, pro: r.pro, gifts: r.world.gifts, owned: r.owned, banked: g.banked, loot: r.loot, tally: g.tally, done: g.done, run: r.snapshot(), log: g.dev ? g.dev.log.snapshot() : null };
       this.write();
     }
     tick(dt) { if ((this.wait -= dt) <= 0) this.take(); }

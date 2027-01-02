@@ -1,9 +1,50 @@
 # Clown Chaos Rider: documento do projeto
 
-Versão atual: **0.29.0** (31/12/2026). O histórico completo está no `CHANGELOG.md`.
+Versão atual: **0.30.0** (02/01/2027). O histórico completo está no `CHANGELOG.md`.
 
 ## O jogo em uma frase
 Um palhaço desce uma ladeira de circo, é lançado, quica em brinquedos malucos e tenta chegar ao espaço. Corridas de 1 a 3 minutos, para celular.
+
+## Centro do jogo
+Riscar a tela na hora certa para lançar um palhaço cada vez mais longe, usando a pista e os planetas como trampolim, em partidas rápidas de um dedo. Três coisas intocáveis: risco com buzinas, subida da ladeira até o espaço, e brinquedos que dão impulso.
+
+## Checklist da limpeza (três etapas)
+Etapa 1, versão 0.30.0: limpeza e ritmo
+- [x] Desligar o excesso por chave, sem apagar (`CCR.PHASES` em `config.js`)
+- [x] Liberar por partida: 1, 5, 10 e 20; Galáxia com recorde de 10.000 m
+- [x] Respiro de 12 s entre grandes momentos
+- [x] Aviso de novidade no fim da corrida
+- [x] Botões "Fase completa" e "Partida 1" no painel DEV
+- [x] Relatório de grandes momentos por minuto (abaixo)
+- [ ] Testar no celular: a partida 1 é divertida sozinha? A Fase completa ainda parece bagunçada?
+
+Etapa 2, versão 0.31.0: tela em pé
+- [ ] Buzinas, calor das rodinhas e Gás embaixo (uns 18% da tela)
+- [ ] Centro livre; distância, altitude e recorde no topo; botão de pausa
+- [ ] Som de buzina murcha e rastro que some quando acabam as buzinas
+
+Etapa 3: ajuste com os logs
+- [ ] Jogar partidas 1 a 5 com pessoas novas e comparar os logs
+- [ ] Decidir o que volta das desligadas
+- [ ] Conferir se dá para comprar uma melhoria a cada 1 ou 2 partidas
+
+Ideias guardadas (especialista Gemini), sem data
+- [ ] Trapezista ou balão que devolve à ladeira, no lugar do socorro do drone
+- [ ] Veículo gigante por 8 s, que amassa os obstáculos
+- [ ] Poça grudenta de 1 s
+- [ ] Volta do espaço quicando com risco para baixo
+
+### Grandes momentos por minuto (robô)
+Conta canhão, globo, carona, cabine da Monga, corrente de vento, subida com o drone e canhão dourado. O "antes" conta também os que foram desligados.
+
+| Etapa | Por minuto | Duração média |
+|---|---|---|
+| Antes (0.29.0) | 6,4 | 137 s |
+| Partidas 1 a 4 | 0 | 50 a 60 s |
+| Partidas 5 a 9 | 1,7 | 87 s |
+| Partidas 10 a 19 | 2,1 | 99 s |
+| Partida 20 em diante | 2,2 | 116 s |
+| Fase completa | 2,5 | 119 s |
 
 ## Checklist da versão 0.29.0
 - [x] Toque desvia da nave, com aviso para riscar

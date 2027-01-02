@@ -25,7 +25,7 @@
       return;
     }
     const space = run.phase === 'SPACE_PINBALL';
-    if (run.t < run.goldAt || !(space || (run.phase === 'FLYING' && b.touchT > 0.3 && run.wear < 0.8))) return;
+    if (run.t < run.goldAt || !(space || (run.phase === 'FLYING' && b.touchT > 0.3 && run.wear < 0.8 && CCR.phases.calm(run)))) return;
     const x = b.x + clamp(b.vx, 300, 1200) * 1.15;
     let y = b.y + clamp(b.vy * 0.6, -300, 300) + run.goldRnd.range(-120, 80);
     if (!space) y = Math.min(y, w.terrain.base(x) - 320);

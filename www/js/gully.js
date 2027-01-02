@@ -12,7 +12,7 @@
   /* Sorteio à parte. Chamado ao gerar a pista: devolve quanto de pista o buraco ocupou (0 = nenhum agora). */
   function reset(w, rnd) { w.gapRnd = rnd; w.gapNext = K.first; }
   function extend(w, x) {
-    if (x < w.gapNext) return 0;
+    if (x < w.gapNext || !CCR.phases.on(w, 'gully')) return 0;
     const r = w.gapRnd, len = r.range(K.w[0], K.w[1]), x0 = x + K.before;
     w.terrain.gaps.push({ x0, x1: x0 + len, depth: K.depth, paid: false, hit: 9 });
     w.gapNext = x + r.range(K.every[0], K.every[1]);

@@ -12,7 +12,7 @@
   /* { seed, dist, first } -> 'XXXX-XXXX-XXXX' */
   function encode(q) {
     const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push(Math.floor(v / Math.pow(2, i)) % 2); };
-    put(q.seed >>> 0, 32); put(Math.max(0, Math.min(MAX, Math.floor(q.dist))), 20); put(q.first ? 1 : 0, 1); put(0, 2);
+    put(q.seed >>> 0, 32); put(Math.max(0, Math.min(MAX, Math.floor(q.dist))), 20); put(q.first ? 1 : 0, 1); put(q.tier & 3, 2);      // tier: a etapa do jogo muda os brinquedos da pista
     let s = ''; for (let i = 0; i < 55; i += 5) s += ABC[bits.slice(i, i + 5).reduce((a, b) => a * 2 + b, 0)];
     s += check(s); return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8);
   }
@@ -24,7 +24,7 @@
       if (s.indexOf('U') < 0 && check(s.slice(0, 11)) === s[11]) {
         const bits = []; for (let i = 0; i < 11; i++) { const v = ABC.indexOf(s[i]); for (let k = 4; k >= 0; k--) bits.push(v >> k & 1); }
         const get = (a, n) => { let v = 0; for (let i = a; i < a + n; i++) v = v * 2 + bits[i]; return v; };
-        if (get(53, 2) === 0) return { seed: get(0, 32), dist: get(32, 20), first: get(52, 1) === 1 };
+        return { seed: get(0, 32), dist: get(32, 20), first: get(52, 1) === 1, tier: get(53, 2) };
       }
       re.lastIndex = m.index + 1;                              // tenta a partir da letra seguinte
     }

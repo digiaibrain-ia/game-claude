@@ -341,7 +341,7 @@
     copyIcons(from, to) { const a = from.querySelectorAll('canvas'), b = to.querySelectorAll('canvas'); a.forEach((cv, i) => { if (b[i]) b[i].getContext('2d').drawImage(cv, 0, 0); }); }
     /* O canhoto antigo se solta e cai. */
     tear(btn, old) { if (this.g.calm) return; old.classList.add('rasga'); old.addEventListener('animationend', () => old.remove()); root.setTimeout(() => old.remove(), 900); btn.appendChild(old); }
-    toast(s) { this.el.aviso.textContent = s; this.el.aviso.classList.add('on'); this.toastT = 2.2; }
+    toast(s, time) { this.el.aviso.textContent = s; this.el.aviso.classList.add('on'); this.toastT = time || 2.2; }
     /* Pequeno tranco num item do painel. */
     nudge(what) { const n = what === 'horns' ? this.el['h-buz'] : this.el['h-mult']; n.classList.remove('pulo'); void n.offsetWidth; n.classList.add('pulo'); }
 

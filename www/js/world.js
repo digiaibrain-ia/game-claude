@@ -11,6 +11,7 @@
 
   const AHEAD = 3400, BEHIND = 2600;      // janela de pista mantida em volta do jogador (px)
   const CELL_W = 760, CELL_H = 700;       // células do campo de planetas
+  const TOY = { canhao: 'cannon', globo: 'globe', roda: 'ferris' };      // peças da pista que podem estar desligadas
   const FIELD_LO = 12900;                 // altitude onde os planetas começam
 
   class World {
@@ -121,7 +122,7 @@
     buildHill() {
       const r = this.rnd, spots = [-3180, -2640, -2170, -1640, -1120];
       // na primeira corrida a ladeira é gentil; depois, no máximo 2 obstáculos ruins
-      const plans = this.first ? [['trilha', 'rampa', 'trilha', 'cones', 'canhao']] : [
+      const gun = CCR.phases.on(this, 'cannon'), plans = (this.first ? [['trilha', 'rampa', 'trilha', 'cones', gun ? 'canhao' : 'cama']] : [
         ['trilha', 'cones', 'rampa', 'lama', 'trilha'], ['cones', 'rampa', 'trilha', 'barril', 'trilha'],
         ['trilha', 'barreira', 'rampa', 'trilha', 'cones'], ['rampa', 'lama', 'trilha', 'cama', 'trilha'],
         ['trilha', 'hidrante', 'cones', 'rampa', 'trilha'], ['cones', 'trilha', 'barreira', 'rampa', 'trilha'],
@@ -129,7 +130,7 @@
         ['rampa', 'trilha', 'cones', 'cama', 'trilha'],
         ['trilha', 'cones', 'rampa', 'trilha', 'tenda'], ['cones', 'rampa', 'trilha', 'tenda', 'trilha'],
         ['rampa', 'trilha', 'cones', 'trilha', 'canhao'], ['trilha', 'barreira', 'rampa', 'trilha', 'canhao'], ['trilha', 'lama', 'rampa', 'trilha', 'tenda']
-      ];
+      ]).filter(p => gun || p.indexOf('canhao') < 0);
       const plan = r.pick(plans);
       spots.forEach((x, i) => {
         switch (plan[i]) {
@@ -169,7 +170,7 @@
         ['cones', 0.9 + far * 0.5], ['barreira', 0.65 + far * 0.7], ['lama', 0.6 + far * 0.6],
         ['bate-e-voa', 0.5 + far * 0.5], ['circuito', 0.6],
         ['canhao', 0.75 * this.tune.cannon.freq], ['tenda', 0.7], ['feira', 1.1], ['roda', 0.45], ['globo', 0.55]
-      ];
+      ].filter(b => !TOY[b[0]] || CCR.phases.on(this, TOY[b[0]])).map(b => (this.feat && TOY[b[0]] ? [b[0], b[1] * CCR.PHASES.toys[b[0]]] : b));
       let sum = 0;
       for (const b of bag) if (b[0] !== this.last) sum += b[1];
       let t = r() * sum, kind = 'trilha';
@@ -190,7 +191,8 @@
         case 'globo': circus.add.globe(this, x + 260); this.starArc(x + 400, T.base(x + 400) - 280, 1000, -900, 8, 0.1); return 620;
         case 'feira': {                    // um trecho cheio de coisas para atropelar
           const what = r.int(0, 3);
-          if (what === 0) { this.cow(x + 120); this.cow(x + 300); } else if (what === 1) { this.popcorn(x + 140); this.crates(x + 330); } else if (what === 2) { this.fence(x + 100); this.fence(x + 196); this.cow(x + 380); } else { this.crates(x + 120); this.crates(x + 200); this.popcorn(x + 370); }
+          if (this.feat) { const k = ['cow', 'popcorn', 'fence', 'crates'][what]; this[k](x + 110); this[k](x + 300); if (what > 1) this[k](x + 400); }      // um tipo só por trecho
+          else if (what === 0) { this.cow(x + 120); this.cow(x + 300); } else if (what === 1) { this.popcorn(x + 140); this.crates(x + 330); } else if (what === 2) { this.fence(x + 100); this.fence(x + 196); this.cow(x + 380); } else { this.crates(x + 120); this.crates(x + 200); this.popcorn(x + 370); }
           this.starLine(x + 80, 6, 62, 130); return 700;
         }
         case 'barril': this.barrel(x + 80); this.starArc(x + 80, T.base(x + 80) - 60, 940, -940, 8, 0.15); return 980;
@@ -291,6 +293,7 @@
     constelAt(i, j) {
       const L = i & ~1, t = this.tune.constel, mid = (L + 1 + (j & 1 ? 0.5 : 0)) * CELL_W, d = ((j + 0.5) * CELL_H - t.alt) / 1700;
       if (mid - CELL_W < C.WALL_X + 200) return null;
+      if (!CCR.phases.on(this, 'constel')) return null;
       if (L * 4096 + j === this.forced) return L;
       return rng(hash3(this.seed ^ 0x5C0B, L, j))() < 0.19 * t.freq * (0.45 + 0.9 * Math.exp(-d * d)) ? L : null;
     }
@@ -364,7 +367,7 @@
       }
       if (run.phase === 'FLYING' && run.body.touchT > 0.3 && !run.over && !run.held && run.wear < 0.8) {
         this.skyWait -= dt;
-        if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k : 0.3; }
+        if (this.skyWait <= 0) { const t = this.tune, k = 3 / (t.cannon.freq + t.trapeze.freq + t.ring.freq); this.skyWait = circus.sky(this, run) ? this.skyRnd.range(CCR.CIRCUS.every[0], CCR.CIRCUS.every[1]) * k * (this.feat ? CCR.PHASES.sky : 1) : 0.3; }
       }
       if (this.ticketWait < Infinity && !run.over && !run.held && run.phase === 'FLYING' && run.body.touchT > 0.3) {
         this.ticketWait -= dt;
@@ -400,7 +403,7 @@
         if (it.k === 'booth' && it.on) it.t += dt;
         if ((it.k === 'trapeze' || it.k === 'hydrant' || it.k === 'ferris') && !(run.held && run.held.it === it)) circus.update(it, dt);
         if (this.probe && it.on) this.probe.see(it, run);
-        const far = it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
+        const far = CCR.phases.early(run, it) ? true : it.orb || it.con || it.cell !== null ? false : it.air ? Math.hypot(it.x - px, it.y - py) > 4600 : it.x < px - BEHIND;
         if (it.life <= 0 || far) this.drop(i);
       }
       if (this.field) {

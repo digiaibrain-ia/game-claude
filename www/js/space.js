@@ -16,6 +16,7 @@
     const r = rng(hash3(seed ^ 0x5A7E11, i, j));
     if (r() > 0.76) return;
     const roll = r(), k = roll < 0.24 ? 'sat' : roll < 0.56 ? 'junk' : roll < 0.73 ? 'meteor' : roll < 0.83 ? 'comet' : roll < 0.91 ? 'hole' : 'party';
+    if (!CCR.phases.on(world, k)) return;
     for (let n = 0; n < 6; n++) {
       const x = cx + r.range(-0.42, 0.42) * w, y = cy + r.range(-0.4, 0.4) * h;
       if (x < CCR.CFG.WALL_X + 160) continue;

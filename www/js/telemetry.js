@@ -35,7 +35,7 @@
     const g = r.ground || {}, k = r.skill || {}, has = r.has || {}, one = v => Math.min(1, v || 0);
     const flow = 1 - clamp(r.dead / 0.3, 0, 1);
     // caos no solo: só conta o que a corrida podia ter (a Monga pede dois veículos; a primeira não tem vento nem assalto)
-    const chaos = [[has.wind, one(g.wind), 0.2], [has.heist, one(g.heist / 3), 0.35], [has.monga, one(g.monga), 0.15], [true, one(g.globe), 0.1], [true, one(g.crash / 10), 0.2]].filter(q => q[0]);
+    const chaos = [[has.wind, one(g.wind), 0.2], [has.heist, one(g.heist / 3), 0.35], [has.monga, one(g.monga), 0.15], [has.globe !== false, one(g.globe), 0.1], [true, one(g.crash / 10), 0.2]].filter(q => q[0]);
     const ground = chaos.reduce((a, q) => a + q[1] * q[2], 0) / chaos.reduce((a, q) => a + q[2], 0);
     const variety = one(r.kinds / 30);
     const hand = 0.4 * one(k.gold / 4) + 0.15 * one(k.short) + 0.15 * one(k.long) + 0.3 * one(k.feat / 12);
@@ -104,7 +104,7 @@
       const top = []; for (let i = 0; i < this.peak.length; i += 2) top.push([this.peak[i], this.peak[i + 1]]); top.sort((p, q) => p[1] - q[1]);
       const seen = Object.assign({}, this.seen), got = Object.assign({}, this.got), sum = o => Object.keys(o).reduce((q, k) => q + o[k], 0), off = {};
       for (const k in this.off) off[k] = Math.round(median(this.off[k]));
-      const has = { wind: !!run.wind, heist: !!run.heist, monga: run.owned.length > 1 };
+      const has = { wind: !!run.wind, heist: !!run.heist, monga: run.world.swapOk, globe: CCR.phases.on(run, 'globe') };
       const r = { v: 2, has, ground: this.ground, skill: this.skill, bot: this.bot, d: s.distance, a: s.altitude, s: s.stars, t: Math.round(s.time), dead: clamp(this.dead / Math.max(1, s.time), 0, 1), kinds: Object.keys(this.kinds).length, pick: sum(seen) ? sum(got) / sum(seen) : 0, seen, got, off, sp: Math.round(median(this.space)), con: run.drawn, path: this.path, loss: this.loss, peak: [].concat(...top.slice(0, 3)) };
       r.fun = fun(r); return r;
     }
@@ -183,7 +183,7 @@
     let raw = null; try { raw = JSON.parse(root.localStorage.getItem(KEY)); } catch (e) { raw = null; } raw = raw && typeof raw === 'object' ? raw : {};
     const m = raw.max || {}, top = v => (isFinite(v) && v > 0 ? Number(v) : 0);
     const at = p => (p && isFinite(p.x) && isFinite(p.y) ? { x: Number(p.x), y: Number(p.y) } : null), q = raw.pos || {};
-    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, test: raw.test === true, pos: { win: at(q.win), mini: at(q.mini) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
+    return { max: { n: top(m.n), d: top(m.d), a: top(m.a) }, test: raw.test === true, mode: raw.mode === 'tudo' || raw.mode === 'inicio' ? raw.mode : '', pos: { win: at(q.win), mini: at(q.mini) }, on: raw.on === true, lines: raw.lines === true, runs: (Array.isArray(raw.runs) ? raw.runs : []).slice(-KEEP).map(cleanRun).filter(Boolean), tune: raw.tune ? CCR.cleanTuning(raw.tune) : null };
   }
   function save(d) { const s = JSON.stringify(d); for (const box of ['localStorage', 'sessionStorage']) try { root[box].setItem(KEY, s); return true; } catch (e) { /* cheio ou bloqueado: tenta o outro */ } return false; }
 

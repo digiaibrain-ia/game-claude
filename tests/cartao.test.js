@@ -7,7 +7,7 @@ const SEEN = { launch: 9, boost: 9, steer: 9, space: 9, drone: 9, gas: 9, cannon
 test('desafio: o código volta igual, some erro de digitação e se acha no meio da mensagem', () => {
   const r = CCR.math.rng(9);
   for (let i = 0; i < 400; i++) {
-    const q = { seed: Math.floor(r() * 4294967296) >>> 0, dist: Math.floor(r() * 60000), first: r() < 0.5 }, code = CH.encode(q); assert(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code)); assert.deepStrictEqual(CH.decode(code), q);
+    const q = { seed: Math.floor(r() * 4294967296) >>> 0, dist: Math.floor(r() * 60000), first: r() < 0.5, tier: Math.floor(r() * 4) }, code = CH.encode(q); assert(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(code)); assert.deepStrictEqual(CH.decode(code), q);
     assert.deepStrictEqual(CH.decode(`Fiz 3.200 m no Clown Chaos Rider! Sobreviveu a 2 vacas. Código: ${code.toLowerCase()} vem!`), q);
   }
   const good = CH.encode({ seed: 123456, dist: 4000, first: false }); let pass = 0; for (let i = 0; i < 14; i++) for (const x of '0123456789ABCDEFGHJKMNPQRSTVWXYZ') { if (good[i] === '-' || good[i] === x) continue; if (CH.decode(good.slice(0, i) + x + good.slice(i + 1))) pass++; } assert(pass < 20, 'letras trocadas aceitas: ' + pass + ' de 372');
@@ -29,7 +29,7 @@ test('versão: a mesma no jogo, no app e no histórico, e visível no menu e na 
 test('cartão: aparece no fim da corrida, com imagem, mensagem e código que abre a mesma pista', async () => {
   const g = await open({ save: SAVE }); assert.strictEqual(await g.page.evaluate(() => document.getElementById('b-cartao').hidden), true);
   const r = await g.page.evaluate(async () => { const G = __ccr; G.play(); const seed = G.seed; __until(x => x.state === 'SHOP', 60000); __ticks(200); await new Promise(ok => setTimeout(ok, 420)); document.getElementById('b-cartao').click(); const im = document.getElementById('k-img'); for (let i = 0; i < 100 && !im.naturalWidth; i++) await new Promise(ok => setTimeout(ok, 50)); return { seed, dist: G.last.s.distance, code: CCR.challenge.decode(G.last.code), size: [im.naturalWidth, im.naturalHeight], open: !document.getElementById('cartao').hidden, zap: document.getElementById('k-zap').href, msg: G.card.message(G.last), send: document.getElementById('k-envia').hidden, down: document.getElementById('k-baixa').hidden }; });
-  assert.deepStrictEqual([r.size, r.open, r.code], [[1080, 1350], true, { seed: r.seed, dist: r.dist, first: false }]); assert(r.zap.startsWith('https://wa.me/?text=') && decodeURIComponent(r.zap).includes(r.msg)); assert(!/#d=/.test(r.msg), 'arquivo solto não tem endereço para mandar'); assert(r.send !== r.down, 'um dos dois jeitos de guardar a imagem');
+  assert.deepStrictEqual([r.size, r.open, r.code], [[1080, 1350], true, { seed: r.seed, dist: r.dist, first: false, tier: 3 }]); assert(r.zap.startsWith('https://wa.me/?text=') && decodeURIComponent(r.zap).includes(r.msg)); assert(!/#d=/.test(r.msg), 'arquivo solto não tem endereço para mandar'); assert(r.send !== r.down, 'um dos dois jeitos de guardar a imagem');
   await g.page.click('#k-fecha'); assert(await g.page.evaluate(() => document.getElementById('cartao').hidden)); assert.deepStrictEqual(g.errors, []); assert.deepStrictEqual(g.ctx.blocked, []);
 });
 test('desafio: aceitar joga a pista de quem mandou, mostra a bandeira e avisa quem venceu', async () => {

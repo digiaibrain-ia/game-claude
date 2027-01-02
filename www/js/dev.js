@@ -16,6 +16,8 @@
   const HTML = `
     <div class="d-topo" title="Arraste para mover"><span class="d-pega" aria-hidden="true"></span><b>Auto-Aprendiz</b><small>ID: DEV</small><button class="d-x" data-d="fecha" aria-label="Minimizar o painel DEV"><svg><use href="#i-x"/></svg></button></div>
     <div class="d-corpo rola">
+    <div class="d-linha"><button data-d="tudo" aria-pressed="false">Fase completa</button><button data-d="inicio" aria-pressed="false">Partida 1</button></div>
+    <p class="d-fase"></p>
     <button class="d-ok" data-d="aplica">Testar</button>
     <div class="d-barra" hidden><i></i></div>
     <p class="d-diz" role="status"></p>
@@ -48,9 +50,10 @@
       b.id = 'b-dev'; b.innerHTML = '<span>DEV</span>'; b.setAttribute('aria-label', 'Abrir o painel DEV'); b.onclick = () => this.toggle(!this.open);
       p.id = 'dev'; p.hidden = true; p.innerHTML = HTML; ui.appendChild(b); ui.appendChild(p);
       this.at = {}; for (const n of p.querySelectorAll('[data-d]')) this.at[n.dataset.d] = n; for (const n of p.querySelectorAll('[data-n]')) this.at['n-' + n.dataset.n] = n;
-      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes'); this.more = p.querySelector('.d-mais');
+      this.vel = Array.from(p.querySelectorAll('[data-v]')); this.say = p.querySelector('.d-diz'); this.bar = p.querySelector('.d-barra'); this.text = p.querySelector('textarea'); this.body = p.querySelector('.d-corpo'); this.why = p.querySelector('.d-partes'); this.fase = p.querySelector('.d-fase'); this.more = p.querySelector('.d-mais');
       const on = (k, f) => { this.at[k].onclick = () => { this.g.sound.tap(); f(); }; };
       on('fecha', () => this.toggle(false)); on('auto', () => this.auto(!this.g.robot)); on('linhas', () => { this.data.lines = !this.data.lines; this.save(); this.refresh(); });
+      on('tudo', () => this.phase('tudo')); on('inicio', () => this.phase('inicio'));
       on('mais', () => this.expand(this.more.hidden));
       on('aplica', () => this.learn()); on('exporta', () => this.report()); on('padrao', () => this.reset());
       const m = this.mini = doc.createElement('div'); m.id = 'd-mini'; m.hidden = true; m.innerHTML = MINI; ui.appendChild(m);
@@ -86,7 +89,7 @@
       // confere onde caiu: a origem do CSS nem sempre é o canto da tela
       const q = el.getBoundingClientRect(); el.style.left = 2 * x - q.left + 'px'; el.style.top = 2 * y - q.top + 'px';
     }
-    save() { T.save({ test: this.data.test, pos: this.data.pos, max: this.data.max, on: this.data.on, lines: this.data.lines, runs: this.data.runs, tune: this.data.tune }); }
+    save() { T.save({ test: this.data.test, mode: this.data.mode, pos: this.data.pos, max: this.data.max, on: this.data.on, lines: this.data.lines, runs: this.data.runs, tune: this.data.tune }); }
     toggle(on) {
       this.open = on; this.box.hidden = !on; doc.getElementById('ui').classList.toggle('dev-aberto', on);
       if (on && !this.data.on) { this.data.on = true; this.save(); }      // a partir daqui as partidas passam a ser medidas
@@ -94,6 +97,9 @@
     }
     /* Só no menu e na corrida, onde o canto está livre. */
     show(state) { const ok = state === 'MENU' || !!CCR.Game.RUNNING[state]; this.btn.hidden = !ok; if (!ok && this.open) this.toggle(false); else this.refresh(); for (const n of [this.box, this.btn]) n.classList.toggle('no-menu', state === 'MENU'); }
+
+    /* Liga ou desliga um dos dois modos de teste; com os dois desligados, o jogo segue pela evolução. */
+    phase(m) { this.data.mode = this.data.mode === m ? '' : m; this.save(); if (this.g.state === 'MENU') this.g.idle(); this.refresh(); }
 
     /* ================= jogador de verdade ================= */
     /* Liga ou desliga a gravação; quem chama é o menu Jogador. */
@@ -131,7 +137,7 @@
     learn() {
       const g = this.g; if (this.trial) return; if (g.inRun) g.quit();
       const d = g.store.data; this.text.hidden = true; this.bar.hidden = false; this.base = null;
-      this.seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0); this.opts = { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true };
+      this.seeds = Array.from({ length: TRACKS }, (_, i) => (g.newSeed() + i * 7919) >>> 0); this.opts = { vehicle: d.vehicle, levels: CCR.powers(d.levels), gifts: true, phase: g.phase() };
       this.trial = new T.Trial([CCR.tuning], this.seeds, this.opts); this.tell('Testando: o robô está jogando. Espere um pouco...'); this.refresh();
     }
     /* Um pedacinho por quadro. Devolve true enquanto estiver ocupado. */
@@ -178,6 +184,9 @@
       for (const n of this.vel) { n.setAttribute('aria-pressed', String(Number(n.dataset.v) === this.speed)); n.disabled = !on; }
       put('n', s.n); put('d', s.n ? num(s.d) + ' m' : '-'); put('a', s.n ? num(s.a) + ' m' : '-'); put('p', s.n ? pct(s.pick) : '-'); put('f', s.n ? dec(s.fun) : '-');
       for (const k of ['auto', 'aplica', 'padrao', 'exporta']) this.at[k].disabled = busy; this.at.aplica.textContent = busy ? 'Testando...' : 'Testar';
+      const m = this.data.mode, n = g.store.data.runs + 1, t = CCR.PHASES.tiers[CCR.phases.tierOf(n)], up = CCR.PHASES.tiers.find(q => q.run > n);
+      for (const k of ['tudo', 'inicio']) { this.at[k].setAttribute('aria-pressed', String(m === k)); this.at[k].disabled = busy; }
+      this.fase.textContent = m === 'tudo' ? 'Tudo liberado. Vale a partir da próxima partida.' : m === 'inicio' ? 'Como quem está na partida 1. Vale a partir da próxima partida.' : `Evolução: partida ${n}, etapa ${t.run}+.` + (up ? ` Na ${up.run}: ${up.news}.` : ' Última etapa.');
       this.btn.classList.toggle('on', on); this.btn.classList.toggle('rec', this.log.on && !on); this.btn.firstChild.textContent = 'DEV';
     }
 

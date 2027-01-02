@@ -40,8 +40,9 @@
       this.golds = 0; this.chain = 0;        // acertos na faixa dourada: total e em sequência
 
       this.world.tune = opts.tune || CCR.tuning;
+      this.feat = this.world.feat = opts.phase || null; this.bigT = -99;      // o que já está liberado (phases.js); null: tudo
       this.world.reset(opts.seed >>> 0, this.first);
-      this.world.gifts = !!opts.gifts; this.world.swapOk = this.owned.length > 1;
+      this.world.gifts = !!opts.gifts; this.world.swapOk = this.owned.length > 1 && CCR.phases.on(this, 'booth');
       this.terrain = this.world.terrain;
       const b = this.body;
       b.setVehicle(this.veh.id);
@@ -67,9 +68,10 @@
       this.fireT = 0;                        // segundos de rastro em chamas do aro de fogo
       this.drawn = 0;                        // constelações completas
       CCR.wind.start(this, opts.seed >>> 0); CCR.heist.start(this, opts.seed >>> 0); CCR.twister.start(this, opts.seed >>> 0); CCR.police.start(this); CCR.weather.start(this, opts.seed >>> 0); this.gapNow = null;
+      const has = k => CCR.phases.on(this, k); if (!has('wind')) this.wind = null; if (!has('heist')) this.heist = null; if (!has('twister')) this.tw = null; if (!has('police')) this.police = null; if (!has('weather')) this.sky = null;
       this.wear = 0; this.smoking = false;   // desgaste das rodinhas em corridas longas
-      this.sos = 0; this.sosUsed = false; this.healed = 0;      // socorro do drone, uma vez por corrida
-      CCR.galaxy.reset(this, opts.seed);
+      this.sos = 0; this.sosUsed = !CCR.phases.on(this, 'sos'); this.healed = 0;      // socorro do drone, uma vez por corrida
+      CCR.galaxy.reset(this, opts.seed); if (!has('galaxy')) this.goldDone = true;
       this.drone = { mode: 'off', x: 0, y: 0, vx: 0, vy: 0, t: 0, wait: this.first ? 1.1 : this.droneWait(0.4), steer: 0, tilt: 0, power: 0, sure: this.first, lag: 1.6 };
       this.emit('start');
     }
@@ -250,7 +252,7 @@
       CCR.twister.step(this, dt);
       CCR.police.step(this, dt);
       CCR.weather.step(this, dt);
-      this.world.update(dt, this);
+      CCR.phases.step(this); this.world.update(dt, this);
       this.track(dt);
     }
 

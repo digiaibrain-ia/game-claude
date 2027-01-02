@@ -91,9 +91,17 @@
       const d = this.store.data;
       this.rider.set(d.char, d.vehicle); this.rider.reset();
       this.counting = false; this.wins = null; this.last = null; this.clearStage();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: d.runs === 0, owned: d.owned });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: this.isFirst, phase: this.phase(), owned: d.owned });
       this.cam.snap = true;
     }
+    /* O que está liberado agora: pela partida em que a pessoa está, pelo botão do painel DEV ou, num desafio, pela pista de quem desafiou. */
+    phase(tier) {
+      if (root.__allOn) return null; const P = CCR.phases, d = this.store.data;
+      if (tier !== undefined) return P.make(tier, tier > 2 && d.best.distance >= CCR.PHASES.galaxyAt);
+      return P.of({ runs: d.runs, best: d.best.distance, mode: this.mode });
+    }
+    get mode() { return this.dev ? this.dev.data.mode : ''; }
+    get isFirst() { return this.mode ? this.mode === 'inicio' : this.store.data.runs === 0; }
     clearStage() { this.parts.clear(); this.queue.length = 0; this.trail.n = 0; this.frozen = this.slow = this.flash = 0; this.cam.shake = this.cam.punch = 0; this.endT = 0; }
 
     /* Começa (ou recomeça) uma corrida. É instantâneo: nada é recarregado. */
@@ -109,7 +117,7 @@
       this.last = null; this.wins = null; this.banked = 0; this.counting = !this.robot; this.done = {};
       this.clearStage();
       this.rider.set(d.char, d.vehicle); this.rider.reset();
-      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : d.runs === 0 && !this.robot, owned: this.robot ? undefined : d.owned });
+      this.run.start({ seed: this.seed, vehicle: d.vehicle, levels: CCR.powers(d.levels), calls: d.calls, dronePro: d.dronePro, gifts: !root.__noGifts, first: duel ? duel.first : this.isFirst && !this.robot, phase: this.phase(duel ? duel.tier : undefined), owned: this.robot ? undefined : d.owned });
       if (!this.robot) this.meio.clear();
       if (this.dev) this.dev.started(this.robot);
       if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', again ? 'Corrida recomeçada' : 'Corrida começou', 'info', { veiculo: d.vehicle, pista: this.seed, primeira: this.run.first });
@@ -122,7 +130,7 @@
       this.robot = false; this.seed = m.seed; if (this.challenge && this.challenge.seed !== m.seed) this.challenge = null;
       this.passed = !!this.challenge && m.run.maxX / CCR.CFG.PX_M > this.challenge.dist; this.replay.reset(); this.last = null; this.wins = null; this.done = m.done || {}; this.clearStage();
       this.rider.set(d.char, m.veh); this.rider.reset();
-      this.run.start({ seed: m.seed, vehicle: m.veh, levels: m.levels, calls: m.run.calls, dronePro: m.pro, gifts: m.gifts, first: m.first, owned: m.owned });
+      this.run.start({ seed: m.seed, vehicle: m.veh, levels: m.levels, calls: m.run.calls, dronePro: m.pro, gifts: m.gifts, first: m.first, phase: m.phase || this.phase(), owned: m.owned });
       if (this.dev) { this.dev.started(false); this.dev.log.resume(m.log); }
       this.run.restore(m.run); this.tally = m.tally || {}; this.banked = this.run.stars; this.counting = true;
       if (CCR.LOG) CCR.LOG.reg('corrida', 'inicio', `Corrida continuada aos ${this.meio.meters} m`, 'info', { veiculo: m.veh, pista: this.seed });
@@ -145,11 +153,12 @@
       // presente de recorde: só quando há uma marca anterior para bater
       const gift = !root.__noGifts && !rec.first && rec.distance && s.distance > 0 ? CCR.GIFTS.record : 0;
       if (gift) { this.store.earn(gift); this.store.save(); }
-      this.meio.clear(); this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first }) }; this.seed = this.newSeed();
+      this.meio.clear(); this.counting = false; this.last = { cause: this.run.cause, s, rec, gift, cards: won.n, vehicle: this.run.veh.id, seal: CCR.challenge.seal(this.tally, s.distance), code: CCR.challenge.encode({ seed: this.seed, dist: s.distance, first: this.run.first, tier: this.run.feat ? this.run.feat.tier : 3 }) }; this.seed = this.newSeed();
       if (this.challenge) { const goal = this.challenge.dist, ok = s.distance > goal; this.last.duel = { goal, won: ok }; if (ok) this.challenge = null; }
       this.go('SHOP');
       if (CCR.LOG) CCR.LOG.reg('corrida', 'fim', `Corrida acabou: ${s.distance} m, ${s.stars} estrelas em ${Math.round(this.run.t)} s`, 'ok', { m: s.distance, alt: s.altitude, t: Math.round(this.run.t) });
-      if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
+      const news = root.__allOn || this.mode ? '' : CCR.phases.news(this.store.data.runs + 1); if (news) this.ui.toast(`Próxima partida libera: ${news}!`, 4.5);
+      else if (gift) this.ui.toast(`Presente de recorde: +${gift} estrelas!`);
       if (this.last.duel) this.ui.toast(this.last.duel.won ? 'Desafio vencido! Mande o seu de volta' : `Faltaram ${CCR.Card.fmt(this.last.duel.goal - s.distance + 1)} m para vencer o desafio`);
     }
     records(s) { if (this.robot) return {}; const b = this.store.data.best, r = { first: this.store.data.runs === 0 }; for (const k of ['distance', 'altitude', 'combo', 'stars']) r[k] = s[k] > b[k]; return r; }

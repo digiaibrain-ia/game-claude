@@ -45,9 +45,9 @@
         if (late && at !== null) { if (roll < K.crest.nails) add.nails(w, at); else if (roll < K.crest.nails + K.crest.trap) add.trap(w, at); else if (roll < K.crest.nails + K.crest.trap + K.crest.rock) add.rock(w, at); }
         if (r.chance(K.sky)) { const kx = x + r.range(280, 620); add.keg(w, kx, T.base(kx) - r.range(230, 470)); }
       } else if (a > 0.15 && b <= a && T.baseSlope(x - STEP) < a) {      // o ponto mais inclinado da descida
-        const q = r(), at = q < K.down.lona + K.down.cart ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) { if (q < K.down.lona) add.lona(w, at); else if (x > 3500) add.cart(w, at); }
+        const q = r(), at = q < K.down.lona + K.down.cart ? spot(w, x, 120) : null; if (at !== null && T.baseSlope(at) > 0.08) { if (q < K.down.lona) add.lona(w, at); else if (x > 3500 && CCR.phases.on(w, 'cart')) add.cart(w, at); }
       } else if (a > 0 && b <= 0) {                            // vale
-        if (w.swapOk && x > K.booth.from && x - w.boothAt > K.booth.gap && r.chance(K.booth.chance)) { const bx = spot(w, x, 140); if (bx !== null) { w.boothAt = x; add.booth(w, bx); continue; } }
+        if (w.swapOk && x > K.booth.from && x - w.boothAt > K.booth.gap * (w.feat ? CCR.PHASES.booth.gap : 1) && r.chance(w.feat ? CCR.PHASES.booth.chance : K.booth.chance)) { const bx = spot(w, x, 140); if (bx !== null) { w.boothAt = x; add.booth(w, bx); continue; } }
         if (x > 2600 && x - w.swirlAt > K.swirl.gap && r.chance(K.swirl.chance)) { const sx = spot(w, x, K.swirl.roam + 60); if (sx !== null) { w.swirlAt = x; add.swirl(w, sx); continue; } }
         const roll = r(), at = spot(w, x + 60, 120); if (at !== null && roll < K.valley) { if (roll < K.valley / 2) w.popcorn(at); else w.barrel(at); } else if (at !== null && roll < K.valley + K.vent) add.fan(w, at);
       }

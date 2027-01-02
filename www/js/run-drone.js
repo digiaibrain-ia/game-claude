@@ -53,9 +53,9 @@
       d.t += dt;
       switch (d.mode) {
         case 'off':
-          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8 && !CCR.wind.holds(this)) {     // nem no começo (vento) nem no fim de uma corrida longa
+          if (this.phase === 'FLYING' && !this.over && this.wear < 0.8 && !CCR.wind.holds(this) && CCR.phases.on(this, 'space')) {     // nem no começo (vento) nem no fim de uma corrida longa
             d.wait -= dt;
-            if (d.wait <= 0 && b.speed > 120) this.sendDrone();
+            if (d.wait <= 0 && b.speed > 120 && CCR.phases.clear(this)) this.sendDrone();
           }
           break;
         case 'cross': {
@@ -96,7 +96,7 @@
       const x = b.x + ahead, floor = this.terrain.base(x) - HANG - 200;
       Object.assign(d, { mode: 'cross', t: 0, x, y: Math.min(floor, b.y - HANG + r.range(-260, 60)), vx: 0, vy: 0, tilt: 0, power: 0.4 });
       d.base = b.vx * 0.42; d.vx = d.base;
-      this.emit('drone-spawn');
+      this.bigT = this.t; this.emit('drone-spawn');
     }
     droneGone() { this.drone.mode = 'off'; this.drone.sure = false; this.drone.wait = this.droneWait(1); this.emit('drone-gone'); }
 

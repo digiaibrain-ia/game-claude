@@ -40,11 +40,11 @@
     w.things.push({ k: 'ima', x: at(0.18), y: w.y + K.half * 0.3, ph: 0, on: true, vx: 0, vy: 0, t: 0 });
     if (r.chance(K.gem)) { const g = W.add('gem', at(0.8), w.y - K.half * 0.5); g.air = g.wind = true; }
     if (r.chance(K.card)) { const c = W.add('card', at(0.62), w.y + K.half * 0.5); c.air = true; c.tint = r.int(0, CCR.UPGRADES.length - 1); }
-    run.emit('weather', k);
+    run.bigT = run.t; run.emit('weather', k);
   }
   function finish(run, w) {
     w.s = 'wait'; w.things = []; w.mag = w.hen = w.trickT = 0; if (!w.in) { w.next = run.body.x + K.retry; return; }      // não entrou nela: tenta de novo logo adiante
-    w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]);
+    w.in = false; w.k = (w.k + w.rnd.int(1, 3)) % 4; w.next = run.body.x + w.rnd.range(K.every[0], K.every[1]) * (run.feat ? CCR.PHASES.wind : 1);
   }
 
   /* Atrás do carrinho do assalto a corrente espera, senão levaria o palhaço para longe dele. */
@@ -64,7 +64,7 @@
   function step(run, dt) {
     const w = run.sky; if (!w) return;
     const b = run.body, T = run.terrain, fly = run.phase === 'FLYING' && !run.galaxy && !run.over && !run.held && run.drone.mode !== 'lift';
-    if (w.s === 'wait') { if (fly && !busy(run) && b.x > w.next && T.base(b.x) - b.y < K.low) begin(run, w); return; }
+    if (w.s === 'wait') { if (fly && !busy(run) && b.x > w.next && T.base(b.x) - b.y < K.low && CCR.phases.clear(run)) begin(run, w); return; }
     const k = KINDS[w.k], D = K[k];
     if (!w.in && (!fly || busy(run) || b.y < w.y - K.half - K.over)) { if (!run.over) park(run, w); return; }
     if (!w.live) show(run, w);

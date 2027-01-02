@@ -4,6 +4,15 @@ A versão aparece no menu do jogo, na pausa, nos logs e no nome do arquivo HTML.
 Regra: `0.x.0` a cada marco com novidade, `0.x.y` para correção. A `1.0.0` é a do lançamento nas lojas.
 As versões até a 0.8.0 foram numeradas depois, a partir do histórico do Git.
 
+## 0.30.0 (02/01/2027)
+Limpeza e ritmo, etapa 1 de 3.
+- **Jogo por evolução:** partida 1: ladeira, risco, buzinas, Gás, cama elástica e aro de fogo; partida 5: canhões, globo da morte, carona e espaço; partida 10: correntes de vento; partida 20: cabine da Monga e buraco de gravidade; Galáxia com recorde de 10.000 m. O fim da corrida avisa a próxima novidade.
+- **Respiro:** cerca de 12 s entre dois grandes momentos. No robô, caiu de 6,4 para cerca de 2 por minuto.
+- **Desligados, sem apagar:** furacão, polícia, assalto, vento do começo, trapézio, roda-gigante, ribanceiras, satélites, lixo, meteoros, cometas, estrela-surpresa, constelações do espaço comum e socorro do drone.
+- **Painel DEV:** botões "Fase completa" (libera tudo da evolução) e "Partida 1" (joga como quem acabou de chegar). Sem nenhum deles vale a evolução.
+- **Trechos da pista:** um só tipo de coisa para atropelar em cada trecho.
+- **Desafio e corrida continuada** guardam a etapa do jogo, para a pista ser a mesma. O log mostra a etapa.
+
 ## 0.29.0 (02/01/2027)
 - **Fugir da nave tocando:** com a nave perto, cada toque dá um pequeno desvio para o lado do dedo (até 14 por perseguição) e aparece "RISQUE PARA FUGIR!".
 - **Log:** segurar o dedo no espaço não conta mais como aviso do Gás.

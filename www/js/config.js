@@ -298,6 +298,26 @@
     balloon: { first: [5, 9], every: [12, 20], max: 4, stars: 25, horns: 3 },  // segundos de voo
     record: 60
   };
+  /* ---------- evolução do jogo: o que entra em cada partida (veja phases.js) ---------- */
+  CCR.PHASES = {
+    tiers: [
+      { run: 1, on: ['ring'], news: '' },
+      { run: 5, on: ['cannon', 'globe', 'cart', 'space'], news: 'canhões, globo da morte, carona e espaço' },
+      { run: 10, on: ['weather'], news: 'correntes de vento' },
+      { run: 20, on: ['booth', 'hole'], news: 'cabine da Monga e buraco de gravidade' }
+    ],
+    galaxyAt: 10000,                         // recorde (m) que abre a Galáxia, depois da última etapa
+    breath: 12,                              // segundos de respiro entre dois grandes momentos
+    big: { cannon: 1, globe: 1, cart: 1, booth: 1 },      // brinquedos da pista que contam como grande momento
+    look: [1400, 2100],                      // a que distância (px) um brinquedo que chegaria cedo demais some
+    sky: 2,                                  // brinquedos do céu: vezes mais espaçados
+    wind: 1.7,                               // correntes de vento: vezes mais espaçadas
+    toys: { canhao: 1.8, globo: 5 },         // canhão e globo da pista: vezes mais comuns (o respiro corta os que chegam cedo)
+    booth: { gap: 0.4, chance: 1 },          // cabine da Monga: distância menor e sempre que couber
+    /* desligadas por enquanto: o código continua aqui; para voltar, pôr o nome numa etapa acima */
+    off: ['wind', 'twister', 'police', 'heist', 'trapeze', 'ferris', 'gully', 'sat', 'junk', 'meteor', 'comet', 'party', 'constel', 'sos']
+  };
+
   CCR.MISSIONS = [
     { id: 'dist', key: 'distance', text: 'Voe # m', goals: [500, 1000, 2000, 3500, 6000], rewards: [30, 50, 80, 120, 180] },
     { id: 'combo', key: 'combo', text: 'Faça combo x#', goals: [5, 8, 12, 18, 25], rewards: [30, 50, 80, 120, 180] },

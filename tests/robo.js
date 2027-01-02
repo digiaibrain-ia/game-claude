@@ -2,7 +2,7 @@
    Uso: node tests/robo.js [corridas por configuração]
    Também é usado pelos testes automáticos (tests/regras.test.js). */
 'use strict';
-for (const f of ['version', 'config', 'physics', 'constellations', 'space', 'galaxy', 'circus', 'chaos', 'world', 'wind', 'heist', 'gully', 'twister', 'police', 'weather', 'run', 'run-drone', 'run-itens', 'resume', 'challenge', 'autoplay', 'telemetry', 'playlog']) require('../www/js/' + f + '.js');
+for (const f of ['version', 'config', 'physics', 'constellations', 'space', 'galaxy', 'phases', 'circus', 'chaos', 'world', 'wind', 'heist', 'gully', 'twister', 'police', 'weather', 'run', 'run-drone', 'run-itens', 'resume', 'challenge', 'autoplay', 'telemetry', 'playlog']) require('../www/js/' + f + '.js');
 const CCR = globalThis.CCR;
 const { rng, clamp } = CCR.math;
 

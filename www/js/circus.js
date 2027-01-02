@@ -35,8 +35,9 @@
   /* Um brinquedo no céu, perto de onde o piloto vai passar, com estrelas mostrando a saída. */
   function sky(w, run) {
     const r = w.skyRnd, b = run.body, g = C.G * run.gf, tune = w.tune, t = r.range(1.1, 1.55);
-    const bag = [['ring', 1.1], ['trapeze', 1], ['cannon', 0.85]].filter(q => q[0] !== w.lastSky).map(q => [q[0], q[1] * tune[q[0]].freq]);
-    let roll = r() * (bag[0][1] + bag[1][1]); const kind = (roll -= bag[0][1]) <= 0 ? bag[0][0] : bag[1][0];
+    const bag = [['ring', 1.1], ['trapeze', 1], ['cannon', 0.85]].filter(q => CCR.phases.on(w, q[0]) && (q[0] !== 'cannon' || CCR.phases.calm(run, t))).filter((q, i, a) => a.length < 2 || q[0] !== w.lastSky).map(q => [q[0], q[1] * tune[q[0]].freq]);
+    if (!bag.length) return false;
+    let roll = r() * bag.reduce((a, q) => a + q[1], 0); const kind = bag.length < 2 || (roll -= bag[0][1]) <= 0 ? bag[0][0] : bag[1][0];
     const x = b.x + b.vx * t, y = b.y + b.vy * t + 0.5 * g * t * t + r.range(-130, 120) + tune[kind].dy;
     const floor = w.terrain.base(x) - (kind === 'trapeze' ? 430 : 300);
     if (y > floor || -y > 10300 || x < 60 || Math.hypot(x - b.x, y - b.y) < 420) return false;

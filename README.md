@@ -65,6 +65,7 @@ como app usa o Capacitor e o RevenueCat.
 | `www/js/galaxy.js` | Canhão dourado e a Galáxia (fase especial) |
 | `www/js/playlog.js` | Caderno das partidas de um jogador de verdade |
 | `www/js/constellations.js` | Desenhos de estrelas: formas, letras e palavras |
+| `www/js/phases.js` (números em `CCR.PHASES`, `config.js`) | O que entra em cada partida, o que está desligado e o respiro entre grandes momentos |
 | `www/js/autoplay.js`, `www/js/telemetry.js`, `www/js/dev.js` | Modo DEV: robô que joga; medições e otimizador; painel |
 
 `config`, `physics`, `world`, `run`, `circus`, `chaos`, `constellations`, `autoplay` e `telemetry` não tocam na tela. Por isso a mesma regra roda no jogo e no Node,
